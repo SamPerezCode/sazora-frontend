@@ -305,6 +305,233 @@ export function OrderWorkspace({
     resource.setDraft(order.id, next);
   }
 
+  const orderFooter = !summary ? (
+    <footer className="sales-order-footer">
+      {quickSale && (
+        <details className="quick-payment-total">
+          <summary>
+            <span className="quick-payment-total-label">
+              {pendingCount || !order.id ? "Total estimado" : "Total"}
+
+              <span className="quick-payment-total-hint">
+                {" · "}
+                <span className="quick-payment-show">
+                  ver desglose
+                </span>
+                <span className="quick-payment-hide">
+                  ocultar desglose
+                </span>
+              </span>
+            </span>
+
+            <strong>
+              {order.total && !pendingCount
+                ? money(cents(order.total))
+                : money(total)}
+            </strong>
+          </summary>
+
+          <div className="quick-payment-breakdown">
+            <dl>
+              <div>
+                <dt>Subtotal neto</dt>
+                <dd>
+                  {order.id && !pendingCount && order.netSubtotal
+                    ? preciseOrderMoney(order.netSubtotal)
+                    : "Al guardar la orden"}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Impuestos</dt>
+                <dd>
+                  {order.id && !pendingCount && order.taxTotal
+                    ? preciseOrderMoney(order.taxTotal)
+                    : "Al guardar la orden"}
+                </dd>
+              </div>
+            </dl>
+
+            {(!order.id || pendingCount > 0) && (
+              <p>
+                Los importes definitivos se confirman al guardar la
+                orden.
+              </p>
+            )}
+          </div>
+        </details>
+      )}
+
+      {!quickSale && (
+        <>
+          <div className="sales-total">
+            <div>
+              <span>
+                {quickSale
+                  ? pendingCount || !order.id
+                    ? "Total estimado"
+                    : "Total"
+                  : pendingCount
+                    ? "Subtotal estimado"
+                    : "Subtotal"}
+                {" · "}
+                {items.reduce((sum, item) => sum + item.quantity, 0) +
+                  pendingCount}{" "}
+                unidades
+              </span>
+
+              <strong>
+                {quickSale && order.total && !pendingCount
+                  ? money(cents(order.total))
+                  : money(total)}
+              </strong>
+            </div>
+
+            {canAdd && pendingCount > 0 && (
+              <small>{pendingCount} por enviar</small>
+            )}
+          </div>
+
+          {(quickSale || tableOrder) && (
+            <details className="quick-disclosure" open={!quickSale}>
+              <summary>Ver desglose de impuestos</summary>
+
+              <dl className="preorder-totals">
+                <div>
+                  <dt>Subtotal neto</dt>
+
+                  <dd>
+                    {order.id && !pendingCount && order.netSubtotal
+                      ? preciseOrderMoney(order.netSubtotal)
+                      : "Estimación pendiente de confirmar"}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Impuestos</dt>
+
+                  <dd>
+                    {order.id && !pendingCount && order.taxTotal
+                      ? preciseOrderMoney(order.taxTotal)
+                      : "Se calculan al guardar"}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Total</dt>
+
+                  <dd>
+                    {order.id && !pendingCount && order.total
+                      ? money(cents(order.total))
+                      : "Se confirma antes del pago"}
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          )}
+        </>
+      )}
+
+      {invalidDraft && (
+        <p role="alert">
+          Un producto del borrador ya no está disponible. Retíralo
+          antes de enviar.
+        </p>
+      )}
+
+      {!quickSale && pendingCount > 0 && (
+        <p className="sales-price-note">
+          El servidor confirma los precios al enviar.
+        </p>
+      )}
+
+      <div className="sales-footer-actions">
+        {directDelivery && (
+          <Button
+            size="sm"
+            variant="soft"
+            disabled={blocked || pendingCount > 0}
+            onClick={() => setConfirmDelivery(true)}
+          >
+            <Check size={16} aria-hidden="true" />
+            Marcar pedido como entregado
+          </Button>
+        )}
+
+        {canAdd ? (
+          (prepaid || !order.id || pendingCount > 0) && (
+            <Button
+              size="sm"
+              className="sales-primary"
+              loading={resource.sending}
+              loadingText="Enviando…"
+              disabled={
+                blocked ||
+                invalidDraft ||
+                (!pendingCount && !items.length)
+              }
+              onClick={async () => {
+                if (
+                  prepaid &&
+                  Object.keys(customerErrors(order)).length
+                ) {
+                  setShowDetails(true);
+                  return;
+                }
+
+                onBeforeSave?.();
+
+                if (await resource.send()) {
+                  onSaved?.();
+                }
+              }}
+            >
+              <Send size={16} />
+
+              {quickSale
+                ? "Continuar al pago"
+                : prepaid
+                  ? "Guardar pedido"
+                  : order.status === "CONFIRMED"
+                    ? "Enviar adiciones"
+                    : "Enviar pedido"}
+            </Button>
+          )
+        ) : order.status === "DELIVERED" && onCheckout ? (
+          <Button
+            size="sm"
+            disabled={blocked || unsentAdditions.length > 0}
+            onClick={onCheckout}
+          >
+            <Check size={16} />
+            Cobrar y cerrar cuenta
+          </Button>
+        ) : null}
+      </div>
+
+      {(!prepaid ||
+        !order.id ||
+        ["PENDING", "REFUNDED"].includes(
+          order.paymentStatus ?? ""
+        )) && (
+        <OrderCancellationActions
+          resource={resource}
+          orderId={order.id}
+          status={order.status}
+          pendingCount={pendingCount}
+          hasDelivered={hasDelivered}
+          paymentStatus={order.paymentStatus}
+        />
+      )}
+
+      {order.status === "DELIVERED" && (
+        <p className="sales-price-note">
+          Registra el pago para cerrar la cuenta.
+        </p>
+      )}
+    </footer>
+  ) : null;
+
   return (
     <div className="sales-order-body">
       {confirmDelivery && directDelivery && (
@@ -433,63 +660,65 @@ export function OrderWorkspace({
           onClose={() => setPartialItemId(null)}
         />
       )}
-      <div className="sales-order-meta sales-account-context">
-        <div className="sales-account-context-location">
-          <MapPin size={16} aria-hidden="true" />
+      {!quickSale && (
+        <div className="sales-order-meta sales-account-context">
+          <div className="sales-account-context-location">
+            <MapPin size={16} aria-hidden="true" />
 
-          <span>
-            Punto de venta:{" "}
-            <strong>
-              {data.location.name} · {data.location.code}
-            </strong>
-          </span>
-        </div>
-
-        <div className="sales-account-context-status">
-          <strong>
-            {order.id ? `Orden #${order.id}` : "Borrador"}
-          </strong>
-
-          <OrderStatusBadge status={order.status} />
-
-          {workflowMode && (
-            <span className="kf-workflow-badge">
-              {screenWorkflow ? (
-                <Monitor size={15} aria-hidden="true" />
-              ) : (
-                <Printer size={15} aria-hidden="true" />
-              )}
-
-              {screenWorkflow
-                ? "Seguimiento en cocina"
-                : WORKFLOW_LABELS[workflowMode]}
-
-              {editable && <span> · al enviar</span>}
+            <span>
+              Punto de venta:{" "}
+              <strong>
+                {data.location.name} · {data.location.code}
+              </strong>
             </span>
-          )}
+          </div>
 
-          {!!order.customerCount && (
-            <span>{order.customerCount} personas</span>
+          <div className="sales-account-context-status">
+            <strong>
+              {order.id ? `Orden #${order.id}` : "Borrador"}
+            </strong>
+
+            <OrderStatusBadge status={order.status} />
+
+            {workflowMode && (
+              <span className="kf-workflow-badge">
+                {screenWorkflow ? (
+                  <Monitor size={15} aria-hidden="true" />
+                ) : (
+                  <Printer size={15} aria-hidden="true" />
+                )}
+
+                {screenWorkflow
+                  ? "Seguimiento en cocina"
+                  : WORKFLOW_LABELS[workflowMode]}
+
+                {editable && <span> · al enviar</span>}
+              </span>
+            )}
+
+            {!!order.customerCount && (
+              <span>{order.customerCount} personas</span>
+            )}
+          </div>
+
+          {editable && (
+            <button
+              type="button"
+              className="sales-link"
+              disabled={blocked}
+              onClick={() => setShowDetails(!showDetails)}
+            >
+              <Pencil size={16} aria-hidden="true" />
+
+              {showDetails
+                ? "Volver al catálogo"
+                : prepaid
+                  ? "Datos del cliente"
+                  : "Datos de la cuenta"}
+            </button>
           )}
         </div>
-
-        {editable && (
-          <button
-            type="button"
-            className="sales-link"
-            disabled={blocked}
-            onClick={() => setShowDetails(!showDetails)}
-          >
-            <Pencil size={16} aria-hidden="true" />
-
-            {showDetails
-              ? "Volver al catálogo"
-              : prepaid
-                ? "Datos del cliente"
-                : "Datos de la cuenta"}
-          </button>
-        )}
-      </div>
+      )}
 
       <div
         className="sales-mobile-tabs"
@@ -519,7 +748,7 @@ export function OrderWorkspace({
       </div>
 
       <div className="sales-workspace-content">
-        {order.notes && (
+        {!quickSale && order.notes && (
           <p className="sales-account-notes">{order.notes}</p>
         )}
 
@@ -719,17 +948,20 @@ export function OrderWorkspace({
               )}
 
               {products.map((product) => (
-                <article key={product.id} className="sales-product">
+                <article
+                  key={product.id}
+                  className="sales-product"
+                  data-selected={!!draft[product.id]}
+                  data-unavailable={!product.isAvailable}
+                >
                   <Avatar
                     name={product.name}
                     src={resolveFileUrl(product.imageUrl)}
                     size="md"
                   />
-
                   <div className="sales-product-content">
                     <h3>{product.name}</h3>
-                    <p>{product.description}</p>
-
+                    {!quickSale && <p>{product.description}</p>}
                     {quickSale && (
                       <small>
                         {product.categoryName}
@@ -818,6 +1050,22 @@ export function OrderWorkspace({
                 unidades
               </span>
             </h3>
+
+            {quickSale && (
+              <div className="quick-order-state">
+                <strong>
+                  {order.id
+                    ? `Orden #${order.id}`
+                    : "Armando la venta"}
+                </strong>
+
+                <OrderStatusBadge status={order.status} />
+
+                {workflowMode && (
+                  <small>{WORKFLOW_LABELS[workflowMode]}</small>
+                )}
+              </div>
+            )}
 
             {summary ?? (
               <div className="sales-lines">
@@ -1163,29 +1411,55 @@ export function OrderWorkspace({
                 )}
 
                 {prepaid && (
-                  <section className="preorder-customer">
-                    <small>CLIENTE</small>
-
-                    <strong>
+                  <details
+                    className="quick-disclosure"
+                    open={!quickSale}
+                  >
+                    <summary>
+                      Cliente y notas ·{" "}
                       {order.customerName?.trim() ||
                         "Cliente ocasional"}
-                    </strong>
+                    </summary>
 
-                    {order.customerPhone && (
-                      <p>{order.customerPhone}</p>
-                    )}
+                    <section className="preorder-customer">
+                      <small>CLIENTE</small>
 
-                    <p>
-                      Origen:{" "}
-                      {order.sourceChannel
-                        ? CHANNELS[order.sourceChannel]
-                        : "Presencial"}
-                    </p>
+                      <strong>
+                        {order.customerName?.trim() ||
+                          "Cliente ocasional"}
+                      </strong>
 
-                    {order.customerEmail && (
-                      <p>{order.customerEmail}</p>
-                    )}
-                  </section>
+                      {order.customerPhone && (
+                        <p>{order.customerPhone}</p>
+                      )}
+
+                      <p>
+                        Origen:{" "}
+                        {order.sourceChannel
+                          ? CHANNELS[order.sourceChannel]
+                          : "Presencial"}
+                      </p>
+
+                      {order.customerEmail && (
+                        <p>{order.customerEmail}</p>
+                      )}
+
+                      {quickSale && editable && (
+                        <Button
+                          variant="soft"
+                          size="sm"
+                          disabled={blocked}
+                          onClick={() => setShowDetails(true)}
+                        >
+                          Editar cliente y notas
+                        </Button>
+                      )}
+
+                      {quickSale && order.notes && (
+                        <p>{order.notes}</p>
+                      )}
+                    </section>
+                  </details>
                 )}
 
                 {order.id && order.status !== "OPEN" && (
@@ -1197,155 +1471,42 @@ export function OrderWorkspace({
                 )}
               </div>
             )}
+
+            {quickSale && orderFooter}
           </aside>
         </div>
       </div>
 
-      {!summary && (
-        <footer className="sales-order-footer">
-          {" "}
-          <div className="sales-total">
-            <div>
-              <span>
-                {pendingCount ? "Subtotal estimado" : "Subtotal"}
-                {" · "}
-                {items.reduce((sum, item) => sum + item.quantity, 0) +
-                  pendingCount}{" "}
-                unidades
-              </span>
+      {quickSale && summary && !showAccount && (
+        <div className="quick-mobile-total">
+          <strong>
+            Total{" "}
+            {order.total
+              ? money(cents(order.total))
+              : "por consultar"}
+          </strong>
 
-              <strong>{money(total)}</strong>
-            </div>
-
-            {canAdd && pendingCount > 0 && (
-              <small>{pendingCount} por enviar</small>
-            )}
-          </div>
-          {(quickSale || tableOrder) && (
-            <dl className="preorder-totals">
-              <div>
-                <dt>Subtotal neto</dt>
-                <dd>
-                  {order.id && !pendingCount && order.netSubtotal
-                    ? preciseOrderMoney(order.netSubtotal)
-                    : "Estimación pendiente de confirmar"}
-                </dd>
-              </div>
-
-              <div>
-                <dt>Impuestos</dt>
-                <dd>
-                  {order.id && !pendingCount && order.taxTotal
-                    ? preciseOrderMoney(order.taxTotal)
-                    : "Se calculan al guardar"}
-                </dd>
-              </div>
-
-              <div>
-                <dt>Total</dt>
-                <dd>
-                  {order.id && !pendingCount && order.total
-                    ? money(cents(order.total))
-                    : "Se confirma antes del pago"}
-                </dd>
-              </div>
-            </dl>
-          )}
-          {invalidDraft && (
-            <p role="alert">
-              Un producto del borrador ya no está disponible. Retíralo
-              antes de enviar.
-            </p>
-          )}
-          {pendingCount > 0 && (
-            <p className="sales-price-note">
-              El servidor confirma los precios al enviar.
-            </p>
-          )}
-          <div className="sales-footer-actions">
-            {directDelivery && (
-              <Button
-                size="sm"
-                variant="soft"
-                disabled={blocked || pendingCount > 0}
-                onClick={() => setConfirmDelivery(true)}
-              >
-                <Check size={16} aria-hidden="true" />
-                Marcar pedido como entregado
-              </Button>
-            )}
-
-            {canAdd ? (
-              (prepaid || !order.id || pendingCount > 0) && (
-                <Button
-                  size="sm"
-                  className="sales-primary"
-                  loading={resource.sending}
-                  loadingText="Enviando…"
-                  disabled={
-                    blocked ||
-                    invalidDraft ||
-                    (!pendingCount && !items.length)
-                  }
-                  onClick={async () => {
-                    if (
-                      prepaid &&
-                      Object.keys(customerErrors(order)).length
-                    ) {
-                      setShowDetails(true);
-                      return;
-                    }
-
-                    onBeforeSave?.();
-
-                    if (await resource.send()) {
-                      onSaved?.();
-                    }
-                  }}
-                >
-                  <Send size={16} />
-
-                  {quickSale
-                    ? "Continuar al pago"
-                    : prepaid
-                      ? "Guardar pedido"
-                      : order.status === "CONFIRMED"
-                        ? "Enviar adiciones"
-                        : "Enviar pedido"}
-                </Button>
-              )
-            ) : order.status === "DELIVERED" && onCheckout ? (
-              <Button
-                size="sm"
-                disabled={blocked || unsentAdditions.length > 0}
-                onClick={onCheckout}
-              >
-                <Check size={16} />
-                Cobrar y cerrar cuenta
-              </Button>
-            ) : null}
-          </div>
-          {(!prepaid ||
-            !order.id ||
-            ["PENDING", "REFUNDED"].includes(
-              order.paymentStatus ?? ""
-            )) && (
-            <OrderCancellationActions
-              resource={resource}
-              orderId={order.id}
-              status={order.status}
-              pendingCount={pendingCount}
-              hasDelivered={hasDelivered}
-              paymentStatus={order.paymentStatus}
-            />
-          )}
-          {order.status === "DELIVERED" && (
-            <p className="sales-price-note">
-              Registra el pago para cerrar la cuenta.
-            </p>
-          )}
-        </footer>
+          <Button size="sm" onClick={() => setShowAccount(true)}>
+            Ver cuenta y acciones
+          </Button>
+        </div>
       )}
+
+      {quickSale && !summary && !showAccount && (
+        <div className="quick-mobile-total">
+          <strong>
+            {order.id && order.total && !pendingCount
+              ? "Total " + money(cents(order.total))
+              : "Estimado " + money(total)}
+          </strong>
+
+          <Button size="sm" onClick={() => setShowAccount(true)}>
+            Ver cuenta y continuar
+          </Button>
+        </div>
+      )}
+
+      {!quickSale && orderFooter}
     </div>
   );
 }

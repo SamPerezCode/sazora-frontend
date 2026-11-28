@@ -1,0 +1,770 @@
+/* Contenedor */
+
+dialog.quick-sale-dialog.mp-workspace {
+  width: min(96vw, 96rem);
+  max-width: none;
+  height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Encabezado único: título, responsable, caja y cierre */
+
+dialog.quick-sale-dialog.mp-workspace > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(14rem, 19rem)
+    2.5rem;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0.2rem 1rem;
+  flex: 0 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+dialog.quick-sale-dialog > .bottom-sheet-heading > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  gap: 0.6rem;
+}
+
+dialog.quick-sale-dialog > .bottom-sheet-heading h2 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+dialog.quick-sale-dialog .quick-title-icon {
+  flex: 0 0 auto;
+  color: var(--sazora-accent);
+}
+
+dialog.quick-sale-dialog .quick-sale-context {
+  display: contents;
+}
+
+dialog.quick-sale-dialog .quick-sale-context > p:first-child {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  min-width: 0;
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+dialog.quick-sale-dialog .quick-sale-context > .select-field,
+dialog.quick-sale-dialog .quick-sale-context > p:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+dialog.quick-sale-dialog .quick-sale-context > [role="alert"] {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+}
+
+dialog.quick-sale-dialog
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+dialog.quick-sale-dialog .quick-sale-context .select-field-label {
+  font-size: 0.7rem;
+}
+
+dialog.quick-sale-dialog .quick-sale-context [role="combobox"] {
+  min-height: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Cuerpo: catálogo y cuenta ocupan toda la altura restante */
+
+dialog.quick-sale-dialog.mp-workspace .sales-order-body,
+dialog.quick-sale-dialog.mp-workspace .sales-workspace-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-layout[data-readonly] {
+  display: grid;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(21rem, 32%);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-layout[data-readonly]
+  > .sales-catalog,
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-layout[data-readonly]
+  > .sales-current {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  grid-row: 1;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-layout[data-readonly]
+  > .sales-catalog {
+  grid-column: 1;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-layout[data-readonly]
+  > .sales-current {
+  grid-column: 2;
+  border-left: 1px solid var(--sazora-outline);
+}
+
+/* Búsqueda y categorías */
+
+dialog.quick-sale-dialog.mp-workspace .sales-catalog-tools {
+  position: static;
+  flex: 0 0 auto;
+  padding: 0.75rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-search {
+  min-height: 2.5rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-search input {
+  height: 2.5rem;
+  min-height: 0;
+  padding-block: 0.5rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-chips {
+  margin-top: 0.5rem;
+  gap: 0.4rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-chips > button {
+  min-height: 2rem;
+  padding: 0.35rem 0.65rem;
+}
+
+/* Tarjetas compactas */
+
+dialog.quick-sale-dialog.mp-workspace .sales-product-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 14rem), 1fr)
+  );
+  flex: 1 1 0%;
+  min-height: 0;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-product {
+  min-height: 0;
+  height: auto;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+}
+
+dialog.quick-sale-dialog .sales-product[data-selected="true"] {
+  border-color: var(--sazora-accent);
+}
+
+dialog.quick-sale-dialog .sales-product[data-unavailable="true"] {
+  opacity: 0.65;
+}
+
+dialog.quick-sale-dialog .sales-product-content {
+  min-width: 0;
+}
+
+dialog.quick-sale-dialog .sales-product-content h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+dialog.quick-sale-dialog .sales-product-content small {
+  display: block;
+  color: var(--sazora-muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-product-bottom {
+  position: static;
+  margin-top: 0.5rem;
+  padding-top: 0;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-icon {
+  position: static;
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  min-height: 0;
+  padding: 0.3rem;
+  transform: none;
+}
+
+/* Encabezado y contenido de la cuenta */
+
+dialog.quick-sale-dialog.mp-workspace .sales-current > h3 {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+}
+
+dialog.quick-sale-dialog .sales-current > h3 .kf-workflow-badge {
+  display: none;
+}
+
+dialog.quick-sale-dialog .quick-order-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.7rem;
+  border-bottom: 1px solid var(--sazora-outline);
+}
+
+dialog.quick-sale-dialog .quick-order-state small {
+  color: var(--sazora-muted);
+}
+
+dialog.quick-sale-dialog.mp-workspace .sales-current > .sales-lines,
+dialog.quick-sale-dialog.mp-workspace
+  .sales-current[data-summary]
+  > .preorder-content {
+  display: block;
+  flex: 1 1 0%;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.quick-sale-dialog .sales-lines > *,
+dialog.quick-sale-dialog .preorder-content > * {
+  margin-block: 0 0.65rem;
+}
+
+/* Líneas de productos: cantidad y nota en una misma fila */
+
+dialog.quick-sale-dialog.mp-workspace .sales-line {
+  margin: 0;
+  padding: 0.65rem 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+dialog.quick-sale-dialog .sales-draft-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 0.5rem;
+}
+
+dialog.quick-sale-dialog .sales-draft-line > .sales-line-heading,
+dialog.quick-sale-dialog .sales-draft-line > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+dialog.quick-sale-dialog .sales-draft-line > .sales-label {
+  grid-column: 2;
+  grid-row: 3;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+dialog.quick-sale-dialog .sales-draft-line > .sales-label input {
+  min-width: 0;
+  min-height: 2.1rem;
+  height: 2.1rem;
+  padding: 0.35rem 0.5rem;
+}
+
+dialog.quick-sale-dialog .sales-draft-line > .sales-quantity {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+}
+
+dialog.quick-sale-dialog .mp-empty {
+  min-height: 0;
+  padding: 1.5rem 0.5rem;
+}
+
+/* Cliente y desglose plegables solo en Caja rápida */
+
+.quick-disclosure > summary {
+  display: none;
+}
+
+dialog.quick-sale-dialog .quick-disclosure {
+  margin-block: 0.6rem;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 0.65rem;
+}
+
+dialog.quick-sale-dialog .quick-disclosure > summary {
+  display: list-item;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: var(--sazora-muted);
+}
+
+dialog.quick-sale-dialog .quick-disclosure > .preorder-customer,
+dialog.quick-sale-dialog .quick-disclosure > .preorder-totals {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Total y acciones dentro de la columna derecha */
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-current
+  > .sales-order-footer,
+dialog.quick-sale-dialog.mp-workspace
+  .sales-current[data-summary]
+  > .preorder-footer {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 48%;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--sazora-outline);
+  background: var(--sazora-surface);
+}
+
+dialog.quick-sale-dialog .sales-order-footer > * {
+  margin: 0;
+}
+
+dialog.quick-sale-dialog .sales-total > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+dialog.quick-sale-dialog .sales-total strong {
+  font-size: 1.35rem;
+}
+
+dialog.quick-sale-dialog .sales-total span {
+  font-size: 0.75rem;
+}
+
+dialog.quick-sale-dialog .sales-footer-actions,
+dialog.quick-sale-dialog .sales-cancellation-actions,
+dialog.quick-sale-dialog .preorder-footer .sales-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: stretch;
+}
+
+dialog.quick-sale-dialog .sales-footer-actions > .ui-button {
+  width: 100%;
+}
+
+dialog.quick-sale-dialog .sales-current .ui-button {
+  min-height: 2.25rem;
+  height: auto;
+  white-space: normal;
+}
+
+dialog.quick-sale-dialog .quick-sale-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+dialog.quick-sale-dialog .quick-sale-actions p {
+  margin: 0.25rem 0;
+}
+
+dialog.quick-sale-dialog .preorder-banner {
+  padding: 0.6rem;
+}
+
+dialog.quick-sale-dialog .quick-mobile-total {
+  display: none;
+}
+
+/* Conservar el estilo del acceso a Cocina */
+
+.quick-sale-kitchen-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 0.65rem;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.quick-sale-kitchen-link:focus-visible {
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 2px;
+}
+
+/* Escritorio y tablet */
+
+@media (min-width: 48rem) {
+  dialog.quick-sale-dialog .sales-mobile-tabs {
+    display: none;
+  }
+}
+
+/* Móvil */
+
+@media (max-width: 47.999rem) {
+  dialog.quick-sale-dialog.mp-workspace {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  dialog.quick-sale-dialog.mp-workspace > .bottom-sheet-heading {
+    grid-template-columns: minmax(0, 1fr) 2.25rem;
+    gap: 0.35rem;
+    padding: 0.65rem 0.75rem;
+  }
+
+  dialog.quick-sale-dialog
+    > .bottom-sheet-heading
+    > .bottom-sheet-close {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  dialog.quick-sale-dialog .quick-sale-context > p:first-child {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  dialog.quick-sale-dialog .quick-sale-context > .select-field,
+  dialog.quick-sale-dialog .quick-sale-context > p:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly]
+    > .sales-catalog,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly]
+    > .sales-current {
+    grid-column: 1;
+    grid-row: 1;
+    border-left: 0;
+  }
+
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="false"]
+    > .sales-current,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="true"]
+    > .sales-catalog {
+    display: none;
+  }
+
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="false"]
+    > .sales-catalog,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="true"]
+    > .sales-current {
+    display: flex;
+  }
+
+  dialog.quick-sale-dialog .quick-mobile-total {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem
+      calc(0.65rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sazora-outline);
+    background: var(--sazora-surface);
+  }
+
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-current
+    > .sales-order-footer,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-current[data-summary]
+    > .preorder-footer {
+    max-height: 55%;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Conservar la cuadrícula del listado de pedidos */
+
+.mp-page .preorder-track {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 17rem), 1fr)
+  );
+  align-items: stretch;
+  overflow-x: visible;
+  scroll-snap-type: none;
+}
+
+/* Pie compacto de Caja rápida */
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-current
+  > .sales-order-footer {
+  gap: 0.55rem;
+  padding: 0.85rem 1rem;
+}
+
+/* El total y el desplegable forman una sola fila */
+
+dialog.quick-sale-dialog .quick-payment-total {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+dialog.quick-sale-dialog .quick-payment-total > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  padding: 0.15rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+dialog.quick-sale-dialog
+  .quick-payment-total
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+dialog.quick-sale-dialog
+  .quick-payment-total
+  > summary:focus-visible {
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+
+dialog.quick-sale-dialog .quick-payment-total-label {
+  min-width: 0;
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+dialog.quick-sale-dialog .quick-payment-total > summary > strong {
+  flex: 0 0 auto;
+  color: var(--sazora-heading);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+dialog.quick-sale-dialog .quick-payment-hide {
+  display: none;
+}
+
+dialog.quick-sale-dialog
+  .quick-payment-total[open]
+  .quick-payment-show {
+  display: none;
+}
+
+dialog.quick-sale-dialog
+  .quick-payment-total[open]
+  .quick-payment-hide {
+  display: inline;
+}
+
+/* Desglose sin tarjeta adicional */
+
+dialog.quick-sale-dialog .quick-payment-breakdown {
+  padding-top: 0.4rem;
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+dialog.quick-sale-dialog .quick-payment-breakdown dl {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+dialog.quick-sale-dialog .quick-payment-breakdown dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+dialog.quick-sale-dialog .quick-payment-breakdown dt,
+dialog.quick-sale-dialog .quick-payment-breakdown dd {
+  margin: 0;
+}
+
+dialog.quick-sale-dialog .quick-payment-breakdown dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.quick-sale-dialog .quick-payment-breakdown p {
+  margin: 0.35rem 0 0;
+}
+
+/* Acción principal de ancho completo */
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-current
+  > .sales-order-footer
+  > .sales-footer-actions {
+  width: 100%;
+  margin: 0;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-footer
+  .sales-footer-actions
+  > .sales-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.55rem 0.75rem;
+  border-color: var(--sazora-accent);
+  border-radius: 0.65rem;
+  background: var(--sazora-accent);
+  color: var(--sazora-on-accent);
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+dialog.quick-sale-dialog.mp-workspace
+  .sales-order-footer
+  .sales-footer-actions
+  > .sales-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Descartar conserva su comportamiento, con menor peso visual */
+
+dialog.quick-sale-dialog
+  .sales-order-footer
+  > .sales-cancellation-actions[data-draft="true"] {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+dialog.quick-sale-dialog
+  .sales-order-footer
+  > .sales-cancellation-actions[data-draft="true"]
+  > .ui-button {
+  width: auto;
+  min-height: 2rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+}
+
+dialog.quick-sale-dialog
+  .sales-order-footer
+  > .sales-cancellation-actions[data-draft="true"]
+  > .ui-button:hover:not(:disabled) {
+  border-color: var(--sazora-outline);
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+}
+
+@media (max-width: 47.999rem) {
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-current
+    > .sales-order-footer {
+    padding: 0.75rem 0.85rem
+      calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}

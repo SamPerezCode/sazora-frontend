@@ -65,6 +65,7 @@ import type { SalesFilter } from "../utils/sales-board";
 import type { SalesLocation } from "../services/sales.service";
 
 import "../mesas-pedidos.css";
+import "../quick-sale-layout.css";
 
 type Locations = ReturnType<typeof useSalesLocations>;
 
@@ -883,17 +884,27 @@ function SalesContent({
                   }`
           }
           onClose={closeWorkspace}
+          titleIcon={
+            quickSale ? (
+              <Zap
+                size={22}
+                className="quick-title-icon"
+                aria-hidden="true"
+              />
+            ) : undefined
+          }
+          headingContent={
+            quickSale ? (
+              <QuickSaleContext
+                scope={scope}
+                order={active}
+                value={quickCashSessionId}
+                onChange={setQuickCashSessionId}
+                disabled={blocked}
+              />
+            ) : undefined
+          }
         >
-          {quickSale && (
-            <QuickSaleContext
-              scope={scope}
-              order={active}
-              value={quickCashSessionId}
-              onChange={setQuickCashSessionId}
-              disabled={blocked}
-            />
-          )}
-
           {!quickSale &&
             !preorderDetail &&
             active?.status === "DELIVERED" && (

@@ -228,6 +228,7 @@ export function PreorderDetail({
   );
 
   function update() {
+    resource.clearNotice();
     resource.retry();
     related.reload();
   }
@@ -377,38 +378,45 @@ export function PreorderDetail({
           </div>
         )}
 
-        <section className="preorder-customer">
-          <small>CLIENTE</small>
-
-          <strong>
+        <details className="quick-disclosure" open={!quick}>
+          <summary>
+            Cliente y notas ·{" "}
             {order.customerName?.trim() || "Cliente ocasional"}
-          </strong>
+          </summary>
 
-          {order.customerPhone && <p>{order.customerPhone}</p>}
+          <section className="preorder-customer">
+            <small>CLIENTE</small>
 
-          {order.customerEmail && <p>{order.customerEmail}</p>}
+            <strong>
+              {order.customerName?.trim() || "Cliente ocasional"}
+            </strong>
 
-          <small>
-            Origen:{" "}
-            {order.sourceChannel
-              ? CHANNELS[order.sourceChannel]
-              : "No informado"}
-          </small>
+            {order.customerPhone && <p>{order.customerPhone}</p>}
 
-          {order.notes && <p>{order.notes}</p>}
+            {order.customerEmail && <p>{order.customerEmail}</p>}
 
-          {whatsapp && !terminal && (
-            <a
-              className="preorder-contact"
-              href={whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              Contactar por WhatsApp
-            </a>
-          )}
-        </section>
+            <small>
+              Origen:{" "}
+              {order.sourceChannel
+                ? CHANNELS[order.sourceChannel]
+                : "No informado"}
+            </small>
+
+            {order.notes && <p>{order.notes}</p>}
+
+            {whatsapp && !terminal && (
+              <a
+                className="preorder-contact"
+                href={whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                Contactar por WhatsApp
+              </a>
+            )}
+          </section>
+        </details>
 
         <div className="mp-card-line">
           <h3>Productos</h3>
@@ -513,36 +521,38 @@ export function PreorderDetail({
           )}
         </div>
 
-        <dl className="preorder-totals">
-          <div>
-            <dt>Subtotal</dt>
-            <dd>
-              {quick
-                ? order.netSubtotal
-                  ? preciseOrderMoney(order.netSubtotal)
-                  : "Por consultar"
-                : money(cents(order.subtotal))}
-            </dd>{" "}
-          </div>
+        <details className="quick-disclosure" open={!quick}>
+          <summary>Ver desglose de impuestos</summary>
 
-          <div>
-            <dt>Impuestos</dt>
-            <dd>
-              {quick && order.taxTotal
-                ? preciseOrderMoney(order.taxTotal)
-                : "No desglosados"}
-            </dd>{" "}
-          </div>
-
-          <div>
-            <dt>Total</dt>
-            <dd>
-              {order.total
-                ? money(cents(order.total))
-                : "No disponible"}
-            </dd>
-          </div>
-        </dl>
+          <dl className="preorder-totals">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>
+                {quick
+                  ? order.netSubtotal
+                    ? preciseOrderMoney(order.netSubtotal)
+                    : "Por consultar"
+                  : money(cents(order.subtotal))}
+              </dd>{" "}
+            </div>
+            <div>
+              <dt>Impuestos</dt>
+              <dd>
+                {quick && order.taxTotal
+                  ? preciseOrderMoney(order.taxTotal)
+                  : "No desglosados"}
+              </dd>{" "}
+            </div>
+            <div>
+              <dt>Total</dt>
+              <dd>
+                {order.total
+                  ? money(cents(order.total))
+                  : "No disponible"}
+              </dd>
+            </div>
+          </dl>
+        </details>
 
         {pending > 0 && !terminal && (
           <p role="alert">
@@ -802,6 +812,7 @@ export function PreorderDetail({
 
         {quick && (
           <QuickSaleActions
+            key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
             order={order}
             resource={resource}
             scope={scope}

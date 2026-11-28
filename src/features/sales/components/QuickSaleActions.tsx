@@ -4,8 +4,13 @@ import { useAppShell } from "../../../app/layout/shell-context";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
 import { Button } from "../../../components/ui/Button";
 
-import { hasPermission } from "../../auth/utils/permissions";
+import {
+  hasPermission,
+  canAccessKitchenDashboard,
+} from "../../auth/utils/permissions";
 
+import { Link } from "react-router";
+import { ChefHat } from "lucide-react";
 import { useRemote, message } from "../hooks/usePublicOrders";
 
 import type { SalesResource } from "../hooks/useSales";
@@ -251,12 +256,55 @@ export function QuickSaleActions({
 
       <strong>{quickSaleLabel(order)}</strong>
 
-      {order.status === "CONFIRMED" && mode !== "PRINT_ONLY" && (
-        <p>
-          Completa la entrega desde la pantalla de cocina. Aquí podrás
-          finalizar la venta después.
-        </p>
-      )}
+      {order.status === "CONFIRMED" &&
+        mode === "PRINT_AND_SCREEN" && (
+          <div className="preorder-banner">
+            <strong>
+              {summary?.requiresPreparation === false
+                ? "Productos listos para servir · pendientes de despacho"
+                : "Pedido confirmado · seguimiento en cocina"}
+            </strong>
+
+            <p>
+              {summary?.requiresPreparation === false
+                ? "La orden ya está confirmada. Registra la entrega desde Cocina; después podrás finalizar la venta aquí."
+                : "Completa la preparación y la entrega desde Cocina; después podrás finalizar la venta aquí."}
+            </p>
+
+            <div className="quick-sale-dispatch-actions">
+              {canAccessKitchenDashboard(session) &&
+                !resource.busy &&
+                !checking && (
+                  <Link
+                    className="quick-sale-kitchen-link"
+                    to="/cocina"
+                  >
+                    <ChefHat size={16} aria-hidden="true" />
+                    Ir a Cocina para despachar
+                  </Link>
+                )}
+
+              <Button
+                variant="soft"
+                disabled={blocked}
+                onClick={() => resource.retry()}
+              >
+                Consultar entrega
+              </Button>
+            </div>
+
+            <small>
+              Busca la orden #{order.id} en {scope.location.name}.
+            </small>
+
+            {!canAccessKitchenDashboard(session) && (
+              <p>
+                Una persona con acceso a Cocina debe registrar la
+                entrega.
+              </p>
+            )}
+          </div>
+        )}
 
       {order.status === "CONFIRMED" &&
         summary?.requiresPreparation && (

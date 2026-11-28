@@ -8,6 +8,8 @@ interface BottomSheetProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  headingContent?: ReactNode;
+  titleIcon?: ReactNode;
   variant?: "sheet" | "modal";
   busy?: boolean;
   onBack?: () => void;
@@ -20,6 +22,8 @@ export function BottomSheet({
   title,
   onClose,
   children,
+  headingContent,
+  titleIcon,
   variant = "sheet",
   busy = false,
   onBack,
@@ -111,10 +115,13 @@ export function BottomSheet({
               />
             </button>
           )}
+          {titleIcon}
           <h2 id={titleId} className="min-w-0 break-words">
             {title}
           </h2>
         </div>
+
+        {headingContent}
 
         <button
           type="button"
