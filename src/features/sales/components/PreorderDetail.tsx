@@ -20,6 +20,7 @@ import { cashDate } from "../../cash/utils/cash-format";
 import { useCashResource } from "../../cash/hooks/useCashResource";
 import { OrderPrintPanel } from "../../kitchen-flow/OrderPrintPanel";
 import { preciseOrderMoney } from "../schemas/sales.schema";
+import { QuickSaleCompletedSummary } from "./QuickSaleCompletedSummary";
 
 import {
   quickSaleHasPayableTotal,
@@ -302,6 +303,9 @@ export function PreorderDetail({
   return (
     <>
       <div className="preorder-content">
+        {quick && order.status === "CLOSED" && (
+          <QuickSaleCompletedSummary order={order} scope={scope} />
+        )}
         <p className="sales-price-note">
           {order.location.name}
           {" · "}
@@ -357,7 +361,7 @@ export function PreorderDetail({
           </p>
         )}
 
-        {terminal && (
+        {terminal && !(quick && order.status === "CLOSED") && (
           <p className="preorder-banner">
             Consulta histórica. Esta orden no admite nuevas
             operaciones desde este detalle.
@@ -500,6 +504,7 @@ export function PreorderDetail({
         )}
 
         {canReadPayment &&
+          !(quick && order.status === "CLOSED") &&
           order.paymentStatus &&
           order.paymentStatus !== "PENDING" && (
             <section className="preorder-customer quick-payment-summary">
@@ -597,6 +602,7 @@ export function PreorderDetail({
             </section>
           )}
         {order.status !== "OPEN" &&
+          !(quick && order.status === "CLOSED") &&
           (!quick ||
             order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (
             <section className="preorder-customer">
@@ -648,18 +654,21 @@ export function PreorderDetail({
             </section>
           )}
 
-        {quick && !pendingPayment && !refunded && (
-          <QuickSaleActions
-            key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
-            order={order}
-            resource={resource}
-            scope={scope}
-            onNew={quick.onNew}
-            actionsTarget={quickActionsTarget}
-          />
-        )}
+        {quick &&
+          !pendingPayment &&
+          !refunded &&
+          order.status !== "CLOSED" && (
+            <QuickSaleActions
+              key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
+              order={order}
+              resource={resource}
+              scope={scope}
+              onNew={quick.onNew}
+              actionsTarget={quickActionsTarget}
+            />
+          )}
 
-        {printable && (
+        {printable && !(quick && order.status === "CLOSED") && (
           <OrderPrintPanel
             orderId={order.id}
             printing={resource.printing}
@@ -821,12 +830,15 @@ export function PreorderDetail({
           )}
         </div>
 
-        {quick && !pendingPayment && !refunded && (
-          <div
-            className="quick-footer-actions"
-            ref={setQuickActionsTarget}
-          />
-        )}
+        {quick &&
+          !pendingPayment &&
+          !refunded &&
+          order.status !== "CLOSED" && (
+            <div
+              className="quick-footer-actions"
+              ref={setQuickActionsTarget}
+            />
+          )}
 
         {refunded && order.status === "CONFIRMED" && hasDelivered && (
           <p role="alert">

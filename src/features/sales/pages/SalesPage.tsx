@@ -920,6 +920,10 @@ function SalesContent({
           className={
             quickOrderDetail
               ? `preorder-dialog quick-pending-detail quick-order-detail ${
+                  active?.status === "CLOSED"
+                    ? "quick-closed-detail"
+                    : ""
+                } ${
                   active?.paymentStatus === "REFUNDED"
                     ? "quick-refunded-detail"
                     : ""
@@ -965,7 +969,7 @@ function SalesContent({
                       OPEN: "Abierta · sin enviar",
                       CONFIRMED: "Confirmada",
                       DELIVERED: "Entregada · pendiente de cierre",
-                      CLOSED: "Cerrada",
+                      CLOSED: "Venta cerrada",
                       CANCELLED: "Cancelada",
                     }[active.status]
                   }

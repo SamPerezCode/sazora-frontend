@@ -38,7 +38,7 @@ export const checkoutOrder = orderSchema.extend({
 });
 
 export const checkoutSale = saleDetailSchema.extend({
-  changeTotal: z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+  changeTotal: z.string().regex(/^\d+(?:\.\d{1,6})?$/),
 });
 
 export type CheckoutInput = z.infer<typeof checkoutInput>;
