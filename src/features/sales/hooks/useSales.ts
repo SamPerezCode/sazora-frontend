@@ -38,6 +38,7 @@ import { subscribeInventoryInvalidation } from "../../../lib/inventory-invalidat
 import { ApiError } from "../../../lib/http/client";
 import { isOperationalOrder } from "../utils/sales-board";
 import { getInventoryItems } from "../../inventory/services/inventory.service";
+import { hasQuickSaleDraftContent } from "../utils/quick-sale-draft";
 
 import {
   cancelOrder as cancelOrderRequest,
@@ -603,7 +604,10 @@ export function useSales(
 
     if (key) {
       setLocalDrafts((previous) => {
-        if (Object.keys(previous[key]?.items ?? {}).length) {
+        if (
+          previous[key] &&
+          hasQuickSaleDraftContent(previous[key])
+        ) {
           return previous;
         }
 
@@ -2114,9 +2118,7 @@ export function useSales(
     accessLost,
     uncertainAdditions,
     hasPending:
-      Object.values(localDrafts).some(
-        (draft) => Object.keys(draft.items).length > 0
-      ) ||
+      Object.values(localDrafts).some(hasQuickSaleDraftContent) ||
       Object.values(drafts).some(
         (draft) => Object.keys(draft).length > 0
       ),

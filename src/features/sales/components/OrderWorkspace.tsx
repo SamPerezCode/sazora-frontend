@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { useQuickSaleCatalog } from "../hooks/useQuickSaleCatalog";
 import {
   Check,
   Minus,
@@ -18,6 +19,13 @@ import { useAppShell } from "../../../app/layout/shell-context";
 import { hasPermission } from "../../auth/utils/permissions";
 import { OrderCustomerForm } from "./OrderCustomerForm";
 import { preciseOrderMoney } from "../schemas/sales.schema";
+
+import { QuickSaleCustomerFields } from "./QuickSaleCustomerFields";
+
+import {
+  hasQuickSaleDraftContent,
+  quickSaleCustomerErrors,
+} from "../utils/quick-sale-draft";
 
 import {
   canEditPreorder,
@@ -104,8 +112,9 @@ export function OrderWorkspace({
 
   const tableOrder = order.serviceType === "TABLE";
 
-  const canManage =
-    !tableOrder || hasPermission(session, "orders.manage");
+  const canManage = quickSale
+    ? hasPermission(session, "orders.manage")
+    : !tableOrder || hasPermission(session, "orders.manage");
 
   const canCancel = hasPermission(session, "orders.cancel");
 
@@ -146,7 +155,7 @@ export function OrderWorkspace({
 
   const blocked =
     resource.busy ||
-    (tableOrder && resource.loading) ||
+    ((tableOrder || quickSale) && resource.loading) ||
     resource.accessLost ||
     resource.uncertain ||
     !!resource.error ||
@@ -165,6 +174,11 @@ export function OrderWorkspace({
   const canAdd =
     editable ||
     (!prepaid && canManage && order.status === "CONFIRMED");
+  const availability = useQuickSaleCatalog(
+    quickSale && canAdd,
+    data.location.id,
+    blocked
+  );
   const workflowMode = resolveKitchenMode(
     order,
     resource.kitchenSettings.data?.workflowMode ?? null
@@ -243,9 +257,114 @@ export function OrderWorkspace({
       0n
     );
 
-  const invalidDraft = draftEntries.some(
-    ([id]) => !data.products.some((product) => product.id === id)
-  );
+  const quickQuantities = new Map<string, number>();
+
+  if (quickSale && canAdd) {
+    for (const item of items) {
+      quickQuantities.set(
+        item.productId,
+        (quickQuantities.get(item.productId) ?? 0) + item.quantity
+      );
+    }
+
+    for (const [id, item] of draftEntries) {
+      quickQuantities.set(
+        id,
+        (quickQuantities.get(id) ?? 0) + item.quantity
+      );
+    }
+  }
+
+  function quickQuantityIssue(productId: string, quantity: number) {
+    if (!quickSale || !canAdd) return "";
+
+    if (availability.error) return availability.error;
+
+    if (availability.loading || !availability.data) {
+      return "Consultando disponibilidad.";
+    }
+
+    const product = data.products.find((row) => row.id === productId);
+    const row = availability.data.find(
+      (entry) => entry.productId === productId
+    );
+
+    if (!product)
+      return "El producto ya no está disponible en el catálogo.";
+    if (!row) return "No se pudo verificar este producto.";
+
+    if (!row.isAvailable) {
+      return row.unavailableReason === "OUT_OF_STOCK"
+        ? "Sin existencias en este punto de venta."
+        : "El producto no está disponible.";
+    }
+
+    if (row.isInventoryTracked && row.maxOrderQuantity === null) {
+      return "No se pudo verificar la cantidad disponible.";
+    }
+
+    const maximum = Math.min(65_535, row.maxOrderQuantity ?? 65_535);
+
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      return "La cantidad debe ser un entero mayor que cero.";
+    }
+
+    return quantity > maximum
+      ? `Máximo disponible para esta cuenta: ${maximum} unidades.`
+      : "";
+  }
+
+  function canIncrease(productId: string) {
+    if (!quickSale) return true;
+
+    if (!draft[productId] && draftEntries.length >= 50) {
+      return false;
+    }
+
+    return !quickQuantityIssue(
+      productId,
+      (quickQuantities.get(productId) ?? 0) + 1
+    );
+  }
+
+  const quickDraftIssues =
+    quickSale &&
+    canAdd &&
+    !availability.loading &&
+    !availability.error &&
+    availability.data
+      ? [...quickQuantities].flatMap(([id, quantity]) => {
+          const issue = quickQuantityIssue(id, quantity);
+          const name =
+            catalog.find((product) => product.id === id)?.name ??
+            items.find((item) => item.productId === id)
+              ?.productName ??
+            draft[id]?.name ??
+            "Producto";
+
+          return issue ? [`${name}: ${issue}`] : [];
+        })
+      : [];
+
+  const quickCustomerErrors = quickSale
+    ? quickSaleCustomerErrors(order)
+    : {};
+
+  const quickNotesInvalid =
+    quickSale &&
+    draftEntries.some(([, item]) => item.notes.trim().length > 500);
+
+  const invalidDraft = quickSale
+    ? canAdd &&
+      (availability.loading ||
+        !!availability.error ||
+        !availability.data ||
+        quickDraftIssues.length > 0 ||
+        Object.keys(quickCustomerErrors).length > 0 ||
+        quickNotesInvalid)
+    : draftEntries.some(
+        ([id]) => !data.products.some((product) => product.id === id)
+      );
 
   const ticketItems = new Map(
     data.tickets
@@ -282,6 +401,8 @@ export function OrderWorkspace({
 
   function changeQuantity(productId: string, delta: number) {
     if (blocked || !canAdd) return;
+    if (quickSale && delta > 0 && !canIncrease(productId)) return;
+
     const next = { ...draft };
 
     const product = data.products.find(
@@ -432,12 +553,48 @@ export function OrderWorkspace({
         </>
       )}
 
-      {invalidDraft && (
+      {invalidDraft && !quickSale && (
         <p role="alert">
           Un producto del borrador ya no está disponible. Retíralo
           antes de enviar.
         </p>
       )}
+
+      {quickSale && quickDraftIssues.length > 0 && (
+        <div role="alert" className="text-sm text-danger">
+          <p>Revisa la cuenta antes de continuar:</p>
+
+          <ul className="list-disc pl-5">
+            {quickDraftIssues.map((issue, index) => (
+              <li key={index}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {quickSale &&
+        canAdd &&
+        (Object.keys(quickCustomerErrors).length > 0 ||
+          quickNotesInvalid) && (
+          <div role="alert" className="text-sm text-danger">
+            <p>Revisa los datos antes de continuar:</p>
+
+            <ul className="list-disc pl-5">
+              {Object.entries(quickCustomerErrors).map(
+                ([field, message]) => (
+                  <li key={field}>{message}</li>
+                )
+              )}
+
+              {quickNotesInvalid && (
+                <li>
+                  Las notas de cada producto admiten máximo 500
+                  caracteres.
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
 
       {!quickSale && pendingCount > 0 && (
         <p className="sales-price-note">
@@ -471,6 +628,8 @@ export function OrderWorkspace({
                 (!pendingCount && !items.length)
               }
               onClick={async () => {
+                if (quickSale && (blocked || invalidDraft)) return;
+
                 if (
                   prepaid &&
                   Object.keys(customerErrors(order)).length
@@ -916,6 +1075,16 @@ export function OrderWorkspace({
                 />
               </label>
 
+              {quickSale && query.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="soft"
+                  onClick={() => setQuery("")}
+                >
+                  Limpiar búsqueda
+                </Button>
+              )}
+
               <div
                 className="sales-chips"
                 aria-label="Filtrar por categoría"
@@ -940,19 +1109,80 @@ export function OrderWorkspace({
                 ))}
               </div>
             </div>
+            {quickSale && canAdd && (
+              <div className="quick-catalog-status px-3 pb-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="status">
+                    {availability.loading
+                      ? "Consultando disponibilidad del punto de venta…"
+                      : "La disponibilidad se verifica antes de guardar."}
+                  </p>
+
+                  <Button
+                    size="sm"
+                    variant="soft"
+                    disabled={blocked || availability.loading}
+                    onClick={availability.reload}
+                  >
+                    Actualizar disponibilidad
+                  </Button>
+                </div>
+                {availability.error && (
+                  <p role="alert" className="mt-2 text-danger">
+                    {availability.error} Conservamos tu cuenta. Puedes
+                    reducir o quitar productos; actualiza para
+                    continuar.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="sales-product-grid">
-              {!products.length && (
-                <p className="sales-muted">
-                  No hay productos disponibles con ese filtro.
-                </p>
-              )}
+              {!products.length &&
+                (quickSale ? (
+                  <div className="mp-empty">
+                    <Search size={24} aria-hidden="true" />
+                    <strong>No encontramos productos</strong>
+                    <p>Prueba otra búsqueda o categoría.</p>
+
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {query.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          onClick={() => setQuery("")}
+                        >
+                          Limpiar búsqueda
+                        </Button>
+                      )}
+
+                      {category && (
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          onClick={() => setCategory("")}
+                        >
+                          Ver todas las categorías
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="sales-muted">
+                    No hay productos disponibles con ese filtro.
+                  </p>
+                ))}
 
               {products.map((product) => (
                 <article
                   key={product.id}
                   className="sales-product"
                   data-selected={!!draft[product.id]}
-                  data-unavailable={!product.isAvailable}
+                  data-unavailable={
+                    !product.isAvailable ||
+                    (quickSale &&
+                      canAdd &&
+                      !!quickQuantityIssue(product.id, 1))
+                  }
                 >
                   <Avatar
                     name={product.name}
@@ -970,9 +1200,12 @@ export function OrderWorkspace({
                           ? "Listo para servir"
                           : "Requiere preparación"}
                         {" · "}
-                        {product.isAvailable
-                          ? "Disponible"
-                          : "No disponible"}
+                        {canAdd
+                          ? quickQuantityIssue(product.id, 1) ||
+                            "Disponible"
+                          : product.isAvailable
+                            ? "Disponible en catálogo"
+                            : "No disponible"}
                       </small>
                     )}
                     <div className="sales-product-bottom">
@@ -1005,7 +1238,11 @@ export function OrderWorkspace({
                           <button
                             type="button"
                             className="sales-icon sales-add"
-                            disabled={blocked || !product.isAvailable}
+                            disabled={
+                              blocked ||
+                              !product.isAvailable ||
+                              !canIncrease(product.id)
+                            }
                             aria-label={`Agregar ${product.name}`}
                             onClick={() =>
                               changeQuantity(product.id, 1)
@@ -1365,7 +1602,9 @@ export function OrderWorkspace({
                       <button
                         type="button"
                         className="sales-icon"
-                        disabled={blocked || !canAdd}
+                        disabled={
+                          blocked || !canAdd || !canIncrease(id)
+                        }
                         aria-label={`Agregar uno de ${item.name}`}
                         onClick={() => changeQuantity(id, 1)}
                       >
@@ -1410,7 +1649,49 @@ export function OrderWorkspace({
                   </details>
                 )}
 
-                {prepaid && (
+                {quickSale && !order.id && editable && (
+                  <QuickSaleCustomerFields
+                    value={order}
+                    disabled={
+                      resource.busy ||
+                      resource.uncertain ||
+                      resource.accessLost ||
+                      !!resource.error
+                    }
+                    dirty={
+                      !!resource.localDraft &&
+                      hasQuickSaleDraftContent(resource.localDraft)
+                    }
+                    busy={resource.busy || resource.uncertain}
+                    onDiscard={resource.discardLocal}
+                    onChange={(patch) => {
+                      if (
+                        resource.busy ||
+                        resource.uncertain ||
+                        resource.accessLost ||
+                        resource.error ||
+                        !editable ||
+                        order.id
+                      )
+                        return;
+
+                      resource.updateLocal({
+                        serviceType: order.serviceType,
+                        restaurantTableId: order.restaurantTableId,
+                        customerCount: order.customerCount,
+                        sourceChannel:
+                          order.sourceChannel ?? "IN_PERSON",
+                        customerName: order.customerName ?? null,
+                        customerPhone: order.customerPhone ?? null,
+                        customerEmail: order.customerEmail ?? null,
+                        notes: order.notes,
+                        ...patch,
+                      });
+                    }}
+                  />
+                )}
+
+                {prepaid && !(quickSale && !order.id && editable) && (
                   <details
                     className="quick-disclosure"
                     open={!quickSale}

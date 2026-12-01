@@ -47,6 +47,7 @@ import { SalesSummary } from "../components/SalesSummary";
 import { SalesHistory } from "../components/SalesHistory";
 
 import { WORKFLOW_LABELS } from "../../kitchen-flow/kitchen-flow.schema";
+import { hasQuickSaleDraftContent } from "../utils/quick-sale-draft";
 
 import {
   hasEveryPermission,
@@ -544,7 +545,7 @@ function SalesContent({
     }
 
     setEditingPreorderId(null);
-    if (draft && Object.keys(draft.items).length) {
+    if (draft && hasQuickSaleDraftContent(draft)) {
       setLeaving({ kind: "close" });
     } else if (draft) {
       resource.discardLocal();
