@@ -23,6 +23,7 @@ const paymentBatchSchema = z.object({
   businessId: id,
   orderId: id,
   cashSessionId: id,
+  verifiedByMembershipId: id.optional(),
   saleId: id.nullable(),
   refundedAt: z.iso.datetime({ offset: true }).nullable(),
   status: paymentStatusSchema,

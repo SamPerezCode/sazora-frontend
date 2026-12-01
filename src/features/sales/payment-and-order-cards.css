@@ -1767,3 +1767,304 @@ dialog.quick-order-detail
     flex: 1 1 auto;
   }
 }
+
+/* Detalle del pago: referencia Lovable. */
+
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-payment-detail.pp-receipt-detail {
+  --receipt-danger: #dc2626;
+
+  box-sizing: border-box;
+  width: min(576px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 14px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  font-family: var(--sazora-font-body);
+  text-align: left;
+}
+
+:root[data-theme="dark"] dialog.pp-payment-detail.pp-receipt-detail {
+  --receipt-danger: #ff756b;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera con número de orden e insignia. */
+
+dialog.pp-payment-detail.pp-receipt-detail > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 2px 12px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 16px 26px 18px;
+  border-bottom: 1px solid var(--sazora-outline);
+  background: var(--sazora-background);
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  > .bottom-sheet-heading
+  > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  > .bottom-sheet-heading
+  h2 {
+  margin: 0;
+  font-family: var(--sazora-font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-receipt-heading {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-receipt-heading > p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-receipt-heading
+  .preorder-payment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--sazora-muted);
+}
+
+/* Contenido. */
+
+dialog.pp-payment-detail.pp-receipt-detail > .pp-content {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 26px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Datos sin tarjeta de fondo. */
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-facts > div {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1.5fr);
+  align-items: start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-facts dt {
+  color: var(--sazora-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-facts dd {
+  margin: 0;
+  color: var(--sazora-heading);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Una tarjeta por forma de pago. */
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-receipt-methods {
+  display: grid;
+  gap: 10px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-payment {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 13px;
+  background: transparent;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-payment .pp-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-payment
+  .pp-line
+  > strong {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-payment small {
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-receipt-observations {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Pie con acciones. */
+
+dialog.pp-payment-detail.pp-receipt-detail > .pp-footer {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 13px 26px;
+  border-top: 1px solid var(--sazora-outline);
+  background: var(--sazora-background);
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-footer
+  > .sales-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail .pp-footer .ui-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-footer
+  .ui-button[data-variant="secondary"] {
+  border-color: transparent;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  box-shadow: 0 2px 3px rgb(15 23 42 / 10%);
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-footer
+  .ui-button[data-variant="danger"] {
+  border-color: transparent;
+  background: var(--receipt-danger);
+  color: #fff;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .pp-footer
+  .ui-button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--receipt-danger) 90%, black);
+}
+
+@media (max-width: 480px) {
+  dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-payment-detail.pp-receipt-detail {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  dialog.pp-payment-detail.pp-receipt-detail > .bottom-sheet-heading,
+  dialog.pp-payment-detail.pp-receipt-detail > .pp-content,
+  dialog.pp-payment-detail.pp-receipt-detail > .pp-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  dialog.pp-payment-detail.pp-receipt-detail .pp-footer .ui-button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Ajustar el detalle del pago a su contenido. */
+
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-payment-detail.pp-receipt-detail {
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail > .pp-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail > .bottom-sheet-heading,
+dialog.pp-payment-detail.pp-receipt-detail > .pp-footer {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+  dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-payment-detail.pp-receipt-detail {
+    max-height: calc(100dvh - 24px);
+  }
+}
