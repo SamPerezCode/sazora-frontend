@@ -1049,26 +1049,108 @@ dialog.quick-sale-dialog
   }
 }
 
-/* B1: datos opcionales del borrador de Caja rápida. */
+/* B1: formulario compacto de cliente de Caja rápida. */
+
+dialog.quick-sale-dialog .quick-customer-fields[hidden] {
+  display: none;
+}
+
+dialog.quick-sale-dialog .quick-customer-fields > summary {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+dialog.quick-sale-dialog .quick-customer-fields > summary > span {
+  color: var(--sazora-muted);
+  font-weight: 400;
+}
 
 dialog.quick-sale-dialog .quick-customer-fields > fieldset {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
   margin: 0;
-  padding: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
   border: 0;
-
-  --form-control-height: 2.75rem;
-  --field-font-size: 1rem;
-  --textarea-font-size: 1rem;
 }
 
-dialog.quick-sale-dialog .quick-customer-fields :is(input, textarea) {
+dialog.quick-sale-dialog .quick-customer-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+dialog.quick-sale-dialog .quick-customer-field :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+
+  border: 1px solid var(--sazora-input-border);
+  border-radius: 0.75rem;
+
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.35;
+
   scroll-margin-block: 1rem;
 }
 
-dialog.quick-sale-dialog .quick-customer-fields textarea {
-  min-height: 5.5rem;
+dialog.quick-sale-dialog .quick-customer-field input {
+  height: 2.375rem;
+  min-height: 0;
+}
+
+dialog.quick-sale-dialog .quick-customer-field textarea {
+  height: 3.625rem;
+  min-height: 3.625rem;
   resize: vertical;
+}
+
+dialog.quick-sale-dialog
+  .quick-customer-field
+  :is(input, textarea)::placeholder {
+  color: var(--sazora-muted);
+  opacity: 0.8;
+}
+
+dialog.quick-sale-dialog
+  .quick-customer-field
+  :is(input, textarea):focus-visible {
+  border-color: var(--sazora-accent);
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 1px;
+}
+
+dialog.quick-sale-dialog
+  .quick-customer-field
+  :is(input, textarea)[aria-invalid="true"] {
+  border-color: var(--sazora-action-danger);
+}
+
+dialog.quick-sale-dialog
+  .quick-customer-field
+  :is(input, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+dialog.quick-sale-dialog .quick-customer-field > p {
+  margin: 0;
+  color: var(--sazora-action-danger);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 48rem) {
+  dialog.quick-sale-dialog
+    .quick-customer-field
+    :is(input, textarea) {
+    font-size: 0.8125rem;
+  }
 }

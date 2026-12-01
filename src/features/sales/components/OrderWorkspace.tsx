@@ -1677,6 +1677,7 @@ export function OrderWorkspace({
                 {quickSale && !order.id && editable && (
                   <QuickSaleCustomerFields
                     value={order}
+                    visible={pendingCount > 0 || items.length > 0}
                     disabled={
                       resource.busy ||
                       resource.uncertain ||

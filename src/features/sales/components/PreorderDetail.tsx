@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { Eye, MessageCircle } from "lucide-react";
-
+import { Eye, MessageCircle, Info, LockKeyhole } from "lucide-react";
+import { PreorderProducts } from "./PreorderProducts";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
 import { Button } from "../../../components/ui/Button";
@@ -169,6 +169,7 @@ export function PreorderDetail({
     order.paymentStatus === "CONSUMED";
 
   const pendingPayment = canEditPreorder(order);
+  const compact = !!quick && pendingPayment;
   const editable = pendingPayment && canManage;
   const verified = order.paymentStatus === "VERIFIED";
   const refunded = order.paymentStatus === "REFUNDED";
@@ -304,6 +305,7 @@ export function PreorderDetail({
 
         {pendingPayment && (
           <p className="preorder-banner">
+            {compact && <Info size={17} aria-hidden="true" />}
             {quick
               ? "Verifica el pago antes de entregar o enviar a preparación."
               : "Esta orden debe pagarse antes de enviarse a cocina."}{" "}
@@ -385,12 +387,14 @@ export function PreorderDetail({
           </div>
         )}
 
-        <details className="quick-disclosure" open={!quick}>
+        <details
+          className="quick-disclosure"
+          open={!quick || compact}
+        >
           <summary>
             Cliente y notas ·{" "}
             {order.customerName?.trim() || "Cliente ocasional"}
           </summary>
-
           <section className="preorder-customer">
             <small>CLIENTE</small>
 
@@ -425,110 +429,20 @@ export function PreorderDetail({
           </section>
         </details>
 
-        <div className="mp-card-line">
-          <h3>Productos</h3>
+        <PreorderProducts
+          order={order}
+          items={items}
+          resource={resource}
+          editable={editable}
+          blocked={blocked}
+          compact={compact}
+          onEdit={onEdit}
+        />
 
-          {editable && (
-            <Button
-              size="sm"
-              variant="soft"
-              disabled={blocked}
-              onClick={onEdit}
-            >
-              Agregar producto
-            </Button>
-          )}
-        </div>
-
-        <div className="preorder-products">
-          {items.map((item) => (
-            <article key={item.id}>
-              <span>
-                {item.quantity} × {item.productName}
-                {item.notes && <small>{item.notes}</small>}
-                {item.status === "CANCELLED" && (
-                  <small>
-                    Cancelado
-                    {item.cancellationReason
-                      ? ": " + item.cancellationReason
-                      : ""}
-                  </small>
-                )}
-              </span>
-
-              <strong>{money(cents(item.lineTotal))}</strong>
-
-              {editable && (
-                <div className="preorder-quantity">
-                  <Button
-                    size="icon"
-                    variant="soft"
-                    aria-label={
-                      "Quitar una unidad de " + item.productName
-                    }
-                    disabled={blocked || item.quantity <= 1}
-                    onClick={() =>
-                      void resource.action(
-                        "/orders/" + order.id + "/items/" + item.id,
-                        "PATCH",
-                        {
-                          quantity: item.quantity - 1,
-                          notes: item.notes,
-                        }
-                      )
-                    }
-                  >
-                    −
-                  </Button>
-
-                  <Button
-                    size="icon"
-                    variant="soft"
-                    aria-label={
-                      "Agregar una unidad de " + item.productName
-                    }
-                    disabled={blocked}
-                    onClick={() =>
-                      void resource.action(
-                        "/orders/" + order.id + "/items/" + item.id,
-                        "PATCH",
-                        {
-                          quantity: item.quantity + 1,
-                          notes: item.notes,
-                        }
-                      )
-                    }
-                  >
-                    +
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="soft"
-                    aria-label={"Retirar " + item.productName}
-                    disabled={blocked}
-                    onClick={() =>
-                      void resource.action(
-                        "/orders/" + order.id + "/items/" + item.id,
-                        "DELETE"
-                      )
-                    }
-                  >
-                    Quitar
-                  </Button>
-                </div>
-              )}
-            </article>
-          ))}
-
-          {!items.length && (
-            <p className="mp-empty">
-              La orden no tiene productos activos.
-            </p>
-          )}
-        </div>
-
-        <details className="quick-disclosure" open={!quick}>
+        <details
+          className="quick-disclosure"
+          open={!quick || compact}
+        >
           <summary>Ver desglose de impuestos</summary>
 
           <dl className="preorder-totals">
@@ -707,12 +621,17 @@ export function PreorderDetail({
 
       <footer className="preorder-footer">
         <strong>
-          Total{" "}
-          {order.total ? money(cents(order.total)) : "por consultar"}
+          <span>Total</span>{" "}
+          <span>
+            {order.total
+              ? money(cents(order.total))
+              : "por consultar"}
+          </span>
         </strong>
 
         <div className="sales-form-actions">
           <Button
+            className="pending-close"
             variant="secondary"
             disabled={resource.busy}
             onClick={onClose}
@@ -720,18 +639,25 @@ export function PreorderDetail({
             Cerrar
           </Button>
 
-          <Button
-            variant="secondary"
-            disabled={resource.busy}
-            onClick={update}
-          >
-            Actualizar orden
-          </Button>
+          {(!compact ||
+            resource.error ||
+            resource.uncertain ||
+            !quickSaleHasPayableTotal(order)) && (
+            <Button
+              className="pending-refresh"
+              variant="secondary"
+              disabled={resource.busy}
+              onClick={update}
+            >
+              Actualizar orden
+            </Button>
+          )}
 
           {!blocked && <OrderRelations order={order} />}
 
           {editable && (
             <Button
+              className="pending-edit"
               variant="soft"
               disabled={blocked}
               onClick={onEdit}
@@ -740,9 +666,10 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {!quick && pendingPayment && canManage && (
-            <Button variant="soft" disabled>
-              Confirmar y enviar a cocina
+          {compact && canManage && (
+            <Button className="pending-send" variant="soft" disabled>
+              <LockKeyhole size={17} aria-hidden="true" />
+              Enviar a cocina
             </Button>
           )}
           {quick &&
@@ -756,6 +683,7 @@ export function PreorderDetail({
 
           {pendingPayment && canPay && (
             <Button
+              className="pending-pay"
               disabled={
                 (!!quick &&
                   (!quickSaleHasPayableTotal(order) ||
@@ -796,6 +724,7 @@ export function PreorderDetail({
 
           {cancellable && (
             <Button
+              className="pending-cancel"
               variant="danger"
               disabled={blocked || cancelling}
               onClick={() => {
@@ -828,7 +757,7 @@ export function PreorderDetail({
           )}
         </div>
 
-        {quick && (
+        {quick && !pendingPayment && (
           <QuickSaleActions
             key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
             order={order}
@@ -885,7 +814,11 @@ export function PreorderDetail({
           id={"preorder-confirm-" + order.id}
           open
           variant="modal"
-          className="mp-dialog app-confirm-dialog"
+          className={
+            compact
+              ? "mp-dialog app-confirm-dialog quick-pending-cancel"
+              : "mp-dialog app-confirm-dialog"
+          }
           title={
             confirmation === "cancel"
               ? "¿Cancelar la orden #" + order.id + "?"

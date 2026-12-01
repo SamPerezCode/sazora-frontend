@@ -53,6 +53,11 @@ export function PreorderPaymentDialog({
   const { session } = useAppShell();
   const id = useId();
 
+  const quickPay =
+    mode === "pay" &&
+    order.serviceType === "TAKEAWAY" &&
+    order.sourceChannel === "IN_PERSON";
+
   const load = useCallback(
     async (signal: AbortSignal) => {
       const [options, batch] = await Promise.all([
@@ -89,7 +94,7 @@ export function PreorderPaymentDialog({
 
   const [confirmedRefund, setConfirmedRefund] = useState(false);
 
-  const [cashSessionId, setCashSessionId] = useState(
+  const [selectedCashSessionId, setCashSessionId] = useState(
     mode === "pay" ? initialCashSessionId : ""
   );
   const [reason, setReason] = useState("");
@@ -134,6 +139,15 @@ export function PreorderPaymentDialog({
 
   const lock = useRef(false);
   const data = result.data;
+
+  const singleCashSession =
+    data?.sessions.length === 1 ? data.sessions[0] : undefined;
+
+  const cashSessionId = singleCashSession
+    ? singleCashSession.id
+    : data?.sessions.some((row) => row.id === selectedCashSessionId)
+      ? selectedCashSessionId
+      : "";
 
   const preview = calculateCheckout(
     payments.map((payment) => ({
@@ -428,7 +442,18 @@ export function PreorderPaymentDialog({
       id={id}
       open
       variant="modal"
-      className="preorder-dialog pp-operation-dialog"
+      className={
+        quickPay
+          ? "preorder-dialog pp-operation-dialog pp-quick-pay"
+          : "preorder-dialog pp-operation-dialog"
+      }
+      headingContent={
+        quickPay ? (
+          <p className="pp-pay-caption">
+            Orden #{order.id} · El pago debe cubrir el total completo.
+          </p>
+        ) : undefined
+      }
       title={
         mode === "pay"
           ? "Registrar y verificar pago"
@@ -487,35 +512,62 @@ export function PreorderPaymentDialog({
                 </strong>
               </div>
 
-              {cashRequired && (
-                <SelectField
-                  label={
-                    mode === "pay"
-                      ? "Turno de caja"
-                      : "Turno de caja para el efectivo"
-                  }
-                  value={cashSessionId}
-                  required
-                  disabled={frozen}
-                  options={data.sessions.map((row) => ({
-                    value: row.id,
-                    label:
-                      row.cashRegister.name +
-                      " · Turno #" +
-                      row.id +
-                      (mode === "refund" &&
-                      row.expectedCashAmount !== null
-                        ? " · efectivo esperado " +
-                          cashMoney(
-                            row.expectedCashAmount,
-                            row.currencyCode
-                          )
-                        : ""),
-                  }))}
-                  onValueChange={setCashSessionId}
-                  placeholder="Selecciona un turno"
-                />
-              )}
+              {cashRequired &&
+                (singleCashSession ? (
+                  <div className="pp-total">
+                    <small>
+                      {mode === "pay"
+                        ? "Caja y turno"
+                        : "Turno de caja para el efectivo"}
+                    </small>
+
+                    <span>
+                      {singleCashSession.cashRegister.name}
+                      {" · Turno #"}
+                      {singleCashSession.id}
+                    </span>
+
+                    {mode === "refund" &&
+                      singleCashSession.expectedCashAmount !==
+                        null && (
+                        <small>
+                          Efectivo esperado:{" "}
+                          {cashMoney(
+                            singleCashSession.expectedCashAmount,
+                            singleCashSession.currencyCode
+                          )}
+                        </small>
+                      )}
+                  </div>
+                ) : (
+                  <SelectField
+                    label={
+                      mode === "pay"
+                        ? "Turno de caja"
+                        : "Turno de caja para el efectivo"
+                    }
+                    value={cashSessionId}
+                    required
+                    disabled={frozen || !data.sessions.length}
+                    options={data.sessions.map((row) => ({
+                      value: row.id,
+                      label:
+                        row.cashRegister.name +
+                        " · Turno #" +
+                        row.id +
+                        (mode === "refund" &&
+                        row.expectedCashAmount !== null
+                          ? " · efectivo esperado " +
+                            cashMoney(
+                              row.expectedCashAmount,
+                              row.currencyCode
+                            )
+                          : ""),
+                    }))}
+                    onValueChange={setCashSessionId}
+                    placeholder="Selecciona un turno"
+                  />
+                ))}
             </div>
 
             {cashRequired && !data.sessions.length && (

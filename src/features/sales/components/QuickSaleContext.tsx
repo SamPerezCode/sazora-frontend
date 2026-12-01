@@ -76,6 +76,40 @@ export function QuickSaleContext({
   const savedSession = resource.data?.batch?.cashSessionId;
   const original = sessions.find((row) => row.id === savedSession);
 
+  const singleSession =
+    sessions.length === 1 ? sessions[0] : undefined;
+
+  const selectedSessionId = singleSession
+    ? singleSession.id
+    : sessions.some((row) => row.id === value)
+      ? value
+      : "";
+
+  useEffect(() => {
+    if (
+      paid ||
+      disabled ||
+      resource.loading ||
+      resource.error ||
+      permissionIssue
+    ) {
+      return;
+    }
+
+    if (value !== selectedSessionId) {
+      onChange(selectedSessionId);
+    }
+  }, [
+    paid,
+    disabled,
+    resource.loading,
+    resource.error,
+    permissionIssue,
+    value,
+    selectedSessionId,
+    onChange,
+  ]);
+
   const message = paid
     ? ""
     : permissionIssue ||
@@ -84,20 +118,24 @@ export function QuickSaleContext({
         : resource.error ||
           (!sessions.length
             ? "No hay un turno de caja abierto para este punto de venta."
-            : !value
+            : !selectedSessionId
               ? "Selecciona caja y turno para continuar al pago."
-              : !sessions.some((row) => row.id === value)
-                ? "El turno seleccionado ya no está abierto. Selecciona otro."
-                : ""));
+              : ""));
 
   useEffect(() => {
     onGateChange({
       locationId: scope.location.id,
-      cashSessionId: value,
+      cashSessionId: selectedSessionId,
       ready: !paid && !message,
       message,
     });
-  }, [scope.location.id, value, paid, message, onGateChange]);
+  }, [
+    scope.location.id,
+    selectedSessionId,
+    paid,
+    message,
+    onGateChange,
+  ]);
 
   return (
     <div className="quick-sale-context">
@@ -112,22 +150,33 @@ export function QuickSaleContext({
           Turno #{savedSession ?? "por consultar"}
         </p>
       ) : hasPermission(session, "cash.sessions.read") ? (
-        <SelectField
-          label="Caja y turno"
-          value={value}
-          disabled={
-            disabled ||
-            resource.loading ||
-            !!permissionIssue ||
-            !sessions.length
-          }
-          placeholder="Selecciona un turno"
-          options={sessions.map((row) => ({
-            value: row.id,
-            label: row.cashRegister.name + " · Turno #" + row.id,
-          }))}
-          onValueChange={onChange}
-        />
+        singleSession ? (
+          <div>
+            <small>Caja y turno</small>
+            <p>
+              {singleSession.cashRegister.name}
+              {" · Turno #"}
+              {singleSession.id}
+            </p>
+          </div>
+        ) : (
+          <SelectField
+            label="Caja y turno"
+            value={selectedSessionId}
+            disabled={
+              disabled ||
+              resource.loading ||
+              !!permissionIssue ||
+              !sessions.length
+            }
+            placeholder="Selecciona un turno"
+            options={sessions.map((row) => ({
+              value: row.id,
+              label: row.cashRegister.name + " · Turno #" + row.id,
+            }))}
+            onValueChange={onChange}
+          />
+        )
       ) : (
         <p>No tienes permiso para consultar turnos de caja.</p>
       )}

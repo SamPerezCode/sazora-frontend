@@ -9,6 +9,8 @@ import { useRemote } from "../hooks/usePublicOrders";
 import { QuickSaleContext } from "../components/QuickSaleContext";
 import { isQuickSale } from "../services/quick-sale.service";
 import type { QuickSalePaymentGate } from "../services/quick-sale-payment-gate";
+import "../quick-sale-layout.css";
+import "../payment-and-order-cards.css";
 
 import "../quick-sale.css";
 import {
@@ -17,6 +19,7 @@ import {
   Plus,
   RefreshCw,
   Store,
+  ShoppingBag,
   UtensilsCrossed,
   Zap,
 } from "lucide-react";
@@ -34,7 +37,10 @@ import type { AuthSession } from "../../auth/types/auth.types";
 import { useSales } from "../hooks/useSales";
 import { useSalesLocations } from "../hooks/useSalesLocations";
 
-import { PreorderList } from "../components/PreorderList";
+import {
+  PreorderList,
+  PaymentBadge,
+} from "../components/PreorderList";
 import { PreorderDetail } from "../components/PreorderDetail";
 import { canEditPreorder } from "../utils/preorders";
 
@@ -460,6 +466,13 @@ function SalesContent({
     (editingPreorderId !== active.id ||
       !canEditPreorder(active) ||
       !canManageOrders);
+
+  const quickPendingDetail =
+    quickSale &&
+    preorderDetail &&
+    !!active &&
+    active.status === "OPEN" &&
+    active.paymentStatus === "PENDING";
 
   const table = data?.tables.find(
     (entry) => entry.id === workspaceOrder?.restaurantTableId
@@ -900,27 +913,33 @@ function SalesContent({
           open
           variant="modal"
           title={
-            quickSale
-              ? "Caja rápida"
-              : preorderDetail && active
-                ? `Orden #${active.id}`
-                : title
+            quickPendingDetail && active
+              ? `Orden #${active.id}`
+              : quickSale
+                ? "Caja rápida"
+                : preorderDetail && active
+                  ? `Orden #${active.id}`
+                  : title
           }
           busy={resource.busy}
           className={
-            quickSale
-              ? "sales-workspace mp-workspace quick-sale-dialog"
-              : preorderDetail
-                ? "preorder-dialog"
-                : `sales-workspace mp-workspace ${
-                    active?.status === "DELIVERED"
-                      ? "mp-workspace-summary"
-                      : ""
-                  }`
+            quickPendingDetail
+              ? "preorder-dialog quick-pending-detail"
+              : quickSale
+                ? "sales-workspace mp-workspace quick-sale-dialog"
+                : preorderDetail
+                  ? "preorder-dialog"
+                  : `sales-workspace mp-workspace ${
+                      active?.status === "DELIVERED"
+                        ? "mp-workspace-summary"
+                        : ""
+                    }`
           }
           onClose={closeWorkspace}
           titleIcon={
-            quickSale ? (
+            quickPendingDetail ? (
+              <ShoppingBag size={24} aria-hidden="true" />
+            ) : quickSale ? (
               <Zap
                 size={22}
                 className="quick-title-icon"
@@ -929,7 +948,19 @@ function SalesContent({
             ) : undefined
           }
           headingContent={
-            quickSale ? (
+            quickPendingDetail && active ? (
+              <div className="quick-pending-heading">
+                <p>
+                  {active.location.name} · Para recoger en sitio ·
+                  Abierta · sin enviar
+                </p>
+
+                <PaymentBadge
+                  status={active.paymentStatus}
+                  showIcon
+                />
+              </div>
+            ) : quickSale ? (
               <QuickSaleContext
                 scope={scope}
                 order={active}
@@ -957,7 +988,22 @@ function SalesContent({
               </div>
             )}
 
-          {quickSale && workspaceOrder && data ? (
+          {quickPendingDetail && active ? (
+            <PreorderDetail
+              key={active.id}
+              order={active}
+              resource={resource}
+              scope={scope}
+              onEdit={() => setEditingPreorderId(active.id)}
+              onClose={closeWorkspace}
+              quick={{
+                autoPay: quickAutoPay,
+                cashSessionId: quickCashSessionId,
+                onPaymentClose: () => setQuickAutoPay(false),
+                onNew: () => startTakeaway(true),
+              }}
+            />
+          ) : quickSale && workspaceOrder && data ? (
             <OrderWorkspace
               key={workspaceOrder.id ?? "quick-draft"}
               resource={resource}

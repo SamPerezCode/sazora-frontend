@@ -1,0 +1,835 @@
+/* Pago de Caja rápida. */
+
+dialog.bottom-sheet.preorder-dialog.pp-operation-dialog.pp-quick-pay {
+  --form-control-height: 2.375rem;
+  --field-font-size: 0.8125rem;
+  --field-label-size: 0.75rem;
+  --field-gap: 0.25rem;
+
+  --button-primary-background: var(--sazora-accent);
+  --button-primary-foreground: var(--sazora-on-accent);
+  --button-primary-hover: color-mix(
+    in srgb,
+    var(--sazora-accent) 90%,
+    black
+  );
+
+  width: min(42rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border-radius: 0.875rem;
+  background: var(--sazora-background);
+}
+
+dialog.pp-quick-pay > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2rem;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  padding: 1rem 1.5rem;
+  background: var(--sazora-background);
+}
+
+dialog.pp-quick-pay > .bottom-sheet-heading > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+dialog.pp-quick-pay > .bottom-sheet-heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+dialog.pp-quick-pay .pp-pay-caption {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+dialog.pp-quick-pay > .bottom-sheet-heading > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 2rem;
+  height: 2rem;
+  color: var(--sazora-muted);
+}
+
+dialog.pp-quick-pay > .pp-content {
+  gap: 1rem;
+  min-height: 0;
+  padding: 1rem 1.5rem 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.pp-quick-pay > .pp-content > .pp-subtitle {
+  display: none;
+}
+
+dialog.pp-quick-pay .pp-total {
+  gap: 0.2rem;
+  padding: 0.75rem;
+  background: var(--sazora-secondary);
+}
+
+dialog.pp-quick-pay .pp-total strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+dialog.pp-quick-pay .pp-payment {
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+}
+
+dialog.pp-quick-pay .pp-grid {
+  gap: 0.75rem;
+}
+
+dialog.pp-quick-pay .pp-reference {
+  grid-column: 1 / -1;
+}
+
+dialog.pp-quick-pay .pp-content label:not(.sr-only),
+dialog.pp-quick-pay .select-field-label {
+  color: var(--sazora-heading);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+dialog.pp-quick-pay .pp-content > .sales-label {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+dialog.pp-quick-pay input:not([type="checkbox"]),
+dialog.pp-quick-pay .select-field-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.375rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sazora-input-border);
+  border-radius: 0.75rem;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+dialog.pp-quick-pay textarea {
+  height: 3.625rem;
+  min-height: 3.625rem;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+dialog.pp-quick-pay :is(input, textarea)::placeholder {
+  color: var(--sazora-muted);
+}
+
+dialog.pp-quick-pay :is(input, textarea):focus-visible,
+dialog.pp-quick-pay .select-field-trigger:focus-visible {
+  border-color: var(--sazora-accent);
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+dialog.pp-quick-pay .ui-button {
+  min-height: 2.25rem;
+  height: auto;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.65rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+dialog.pp-quick-pay .ui-button[data-size="icon"] {
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0.35rem;
+}
+
+dialog.pp-quick-pay .ui-button[data-variant="secondary"],
+dialog.pp-quick-pay .ui-button[data-variant="soft"] {
+  border-color: transparent;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+}
+
+dialog.pp-quick-pay > .pp-footer {
+  gap: 0.75rem;
+  padding: 0.85rem 1.5rem 1rem;
+  background: var(--sazora-surface);
+}
+
+dialog.pp-quick-pay .pp-summary {
+  margin: 0;
+  gap: 0.75rem;
+}
+
+dialog.pp-quick-pay .pp-summary dt {
+  font-size: 0.75rem;
+}
+
+dialog.pp-quick-pay .pp-summary dd {
+  font-size: 0.8125rem;
+  color: var(--sazora-heading);
+}
+
+@media (max-width: 40rem) {
+  dialog.bottom-sheet.preorder-dialog.pp-operation-dialog.pp-quick-pay {
+    width: calc(100vw - 1.5rem);
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  dialog.pp-quick-pay > .bottom-sheet-heading,
+  dialog.pp-quick-pay > .pp-content,
+  dialog.pp-quick-pay > .pp-footer {
+    padding-inline: 1rem;
+  }
+
+  dialog.pp-quick-pay input:not([type="checkbox"]),
+  dialog.pp-quick-pay .select-field-trigger,
+  dialog.pp-quick-pay textarea {
+    font-size: 1rem;
+  }
+}
+
+/* Tarjetas del listado de pedidos. */
+
+.mp-page .preorders {
+  container-type: inline-size;
+}
+
+.mp-page .preorders .mp-section-heading h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.mp-page .preorders .mp-section-heading h3 > svg {
+  flex-shrink: 0;
+  color: var(--sazora-accent);
+}
+
+.mp-page .preorders .preorder-filters {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-block: 0.5rem 0.75rem;
+  overflow: visible;
+}
+
+.mp-page .preorders .preorder-filters > .ui-button {
+  min-height: 2rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.75rem;
+}
+
+.mp-page
+  .preorders
+  .preorder-filters
+  > .ui-button[aria-pressed="true"] {
+  background: var(--sazora-accent);
+  color: var(--sazora-on-accent);
+}
+
+.mp-page .preorders .preorder-track {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+.mp-page .preorders .preorder-card {
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 13.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+}
+
+.mp-page .preorders .preorder-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.mp-page .preorders .preorder-card-heading > strong:first-child {
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mp-page .preorders .preorder-card-heading > strong:last-child {
+  flex: 0 0 auto;
+  max-width: 55%;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mp-page .preorders .preorder-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.mp-page .preorders .preorder-card-meta > svg {
+  flex-shrink: 0;
+}
+
+.mp-page .preorders .preorder-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-block: 0.15rem;
+}
+
+.mp-page .preorders .preorder-card .preorder-payment,
+.mp-page .preorders .preorder-card-state,
+.mp-page .preorders .preorder-card-fulfillment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mp-page .preorders .preorder-card .preorder-payment > svg {
+  flex-shrink: 0;
+}
+
+.mp-page .preorders .preorder-card .preorder-payment {
+  border: 1px solid currentColor;
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="PENDING"] {
+  color: var(--mp-warning, #8a5600);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="VERIFIED"],
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="CONSUMED"] {
+  color: var(--mp-success, #16703a);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="REFUNDED"] {
+  color: var(--sazora-action-danger);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mp-page .preorders .preorder-card-state {
+  color: var(--sazora-heading);
+  background: var(--sazora-secondary);
+}
+
+.mp-page .preorders .preorder-card-fulfillment[data-kind="ready"] {
+  color: var(--mp-success, #16703a);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.mp-page .preorders .preorder-card-fulfillment[data-kind="prepare"] {
+  color: var(--mp-warning, #8a5600);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.mp-page .preorders .preorder-card-customer {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.mp-page .preorders .preorder-card > .ui-button {
+  width: 100%;
+  min-height: 2.25rem;
+  margin-top: auto;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  font-size: 0.8125rem;
+}
+
+@container (min-width: 36rem) {
+  .mp-page .preorders .preorder-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 52rem) {
+  .mp-page .preorders .preorder-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 70rem) {
+  .mp-page .preorders .preorder-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Detalle de Caja rápida con pago pendiente. */
+
+dialog.bottom-sheet.preorder-dialog.quick-pending-detail {
+  width: min(54rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  background: var(--sazora-background);
+  border-radius: 0.875rem;
+
+  --button-primary-background: var(--sazora-accent);
+  --button-primary-foreground: var(--sazora-on-accent);
+}
+
+dialog.quick-pending-detail > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 2rem;
+  align-items: start;
+  gap: 0.25rem 0.9rem;
+  padding: 1.25rem 1.75rem;
+  background: var(--sazora-background);
+}
+
+dialog.quick-pending-detail
+  > .bottom-sheet-heading
+  > div:first-child {
+  display: contents;
+}
+
+dialog.quick-pending-detail
+  > .bottom-sheet-heading
+  > div:first-child
+  > svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  padding: 0.7rem;
+  border-radius: 0.8rem;
+  color: var(--sazora-accent);
+  background: color-mix(
+    in srgb,
+    var(--sazora-accent) 10%,
+    transparent
+  );
+}
+
+dialog.quick-pending-detail > .bottom-sheet-heading h2 {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+dialog.quick-pending-detail .quick-pending-heading {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+dialog.quick-pending-detail .quick-pending-heading p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+dialog.quick-pending-detail .quick-pending-heading .preorder-payment {
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--mp-warning, #a76700);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+dialog.quick-pending-detail
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 2rem;
+  height: 2rem;
+  color: var(--sazora-muted);
+}
+
+dialog.quick-pending-detail > .preorder-content {
+  gap: 1.125rem;
+  padding: 1.125rem 1.75rem;
+}
+
+/* La información ya aparece en la cabecera del diálogo. */
+
+dialog.quick-pending-detail
+  > .preorder-content
+  > .sales-price-note:first-child,
+dialog.quick-pending-detail > .preorder-content > .preorder-payment,
+dialog.quick-pending-detail
+  > .preorder-content
+  > .quick-disclosure
+  > summary {
+  display: none;
+}
+
+dialog.quick-pending-detail > .preorder-content > .preorder-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.9rem;
+  color: var(--sazora-muted);
+  background: var(--sazora-secondary);
+  font-size: 0.875rem;
+}
+
+dialog.quick-pending-detail .preorder-banner > svg {
+  flex-shrink: 0;
+}
+
+dialog.quick-pending-detail .preorder-customer {
+  gap: 0.45rem;
+  padding: 0.9rem;
+  font-size: 0.8125rem;
+}
+
+dialog.quick-pending-detail .preorder-products-heading h3,
+dialog.quick-pending-detail .preorder-customer > small:first-child {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--sazora-muted);
+}
+
+dialog.quick-pending-detail .preorder-products-heading .ui-button {
+  background: transparent;
+  color: var(--sazora-heading);
+  border: 0;
+  font-size: 0.8125rem;
+}
+
+/* Productos: cantidad, nombre, importe y eliminar. */
+
+dialog.quick-pending-detail .preorder-products article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.8rem;
+  padding: 0.85rem;
+}
+
+dialog.quick-pending-detail
+  .preorder-products
+  article
+  > .preorder-product-name {
+  min-width: 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+dialog.quick-pending-detail .preorder-products article > strong {
+  text-align: right;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.quick-pending-detail .preorder-quantity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 0.65rem;
+}
+
+dialog.quick-pending-detail .preorder-quantity .ui-button {
+  width: 1.9rem;
+  min-height: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sazora-heading);
+}
+
+dialog.quick-pending-detail .preorder-quantity > span {
+  min-width: 1.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+dialog.quick-pending-detail .pending-product-remove {
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  background: transparent;
+  color: var(--sazora-heading);
+}
+
+/* Desglose siempre visible en el detalle pendiente. */
+
+dialog.quick-pending-detail .preorder-totals {
+  gap: 0.45rem;
+  border: 0;
+  background: var(--sazora-secondary);
+  font-size: 0.9375rem;
+}
+
+dialog.quick-pending-detail .preorder-totals > div:last-child {
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--sazora-outline);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Total a la izquierda y acciones a la derecha. */
+
+dialog.quick-pending-detail > .preorder-footer {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.75rem;
+  background: var(--sazora-surface);
+}
+
+dialog.quick-pending-detail > .preorder-footer > strong {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+dialog.quick-pending-detail
+  > .preorder-footer
+  > strong
+  > span:first-child {
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+dialog.quick-pending-detail
+  > .preorder-footer
+  > strong
+  > span:last-child {
+  font-size: 1.25rem;
+}
+
+dialog.quick-pending-detail > .preorder-footer > .sales-form-actions {
+  align-items: center;
+  gap: 0.5rem;
+}
+
+dialog.quick-pending-detail > .preorder-footer .ui-button {
+  min-height: 2.5rem;
+  height: auto;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+}
+
+dialog.quick-pending-detail
+  > .preorder-footer
+  :is(.pending-close, .pending-refresh) {
+  order: 1;
+}
+
+dialog.quick-pending-detail > .preorder-footer .pending-edit {
+  order: 2;
+}
+
+dialog.quick-pending-detail > .preorder-footer .pending-cancel {
+  order: 3;
+}
+
+dialog.quick-pending-detail
+  > .preorder-footer
+  :is(.pending-edit, .pending-cancel, .pending-send) {
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  border-color: transparent;
+}
+
+dialog.quick-pending-detail > .preorder-footer .pending-send {
+  order: 4;
+}
+
+dialog.quick-pending-detail
+  > .preorder-footer
+  > .sales-form-actions::after {
+  content: "";
+  flex-basis: 100%;
+  order: 5;
+}
+
+dialog.quick-pending-detail > .preorder-footer .pending-pay {
+  order: 6;
+  background: var(--sazora-accent);
+  color: var(--sazora-on-accent);
+}
+
+dialog.quick-pending-detail > .preorder-footer .pending-close {
+  background: transparent;
+  color: var(--sazora-heading);
+  border-color: transparent;
+}
+
+/* Ajustes del formulario de registro del pago. */
+
+dialog.bottom-sheet.preorder-dialog.pp-operation-dialog.pp-quick-pay {
+  width: min(47.25rem, calc(100vw - 2rem));
+  --form-control-height: 2.5rem;
+}
+
+dialog.pp-quick-pay > .bottom-sheet-heading h2 {
+  font-size: 1.25rem;
+}
+
+dialog.pp-quick-pay input:not([type="checkbox"]),
+dialog.pp-quick-pay .select-field-trigger {
+  height: 2.5rem;
+  min-height: 2.5rem;
+}
+
+dialog.pp-quick-pay textarea {
+  height: 4rem;
+  min-height: 4rem;
+}
+
+/* Adaptación a pantallas pequeñas. */
+
+@media (max-width: 40rem) {
+  dialog.quick-pending-detail > .bottom-sheet-heading {
+    grid-template-columns: 2.5rem minmax(0, 1fr) 2rem;
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+
+  dialog.quick-pending-detail
+    > .bottom-sheet-heading
+    > div:first-child
+    > svg {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  dialog.quick-pending-detail > .bottom-sheet-heading h2 {
+    font-size: 1.15rem;
+  }
+
+  dialog.quick-pending-detail > .preorder-content,
+  dialog.quick-pending-detail > .preorder-footer {
+    padding: 1rem;
+  }
+
+  dialog.quick-pending-detail > .preorder-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  dialog.quick-pending-detail > .preorder-footer > strong {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  dialog.quick-pending-detail .preorder-products article {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  dialog.quick-pending-detail .preorder-products article > strong {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  dialog.quick-pending-detail .pending-product-remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  dialog.quick-pending-detail > .preorder-footer .pending-pay {
+    flex-basis: 100%;
+  }
+
+  dialog.bottom-sheet.preorder-dialog.pp-operation-dialog.pp-quick-pay {
+    width: calc(100vw - 1.5rem);
+  }
+}
+
+/* Lectura sin permisos de edición. */
+
+dialog.quick-pending-detail
+  .preorder-products
+  article[data-editable="false"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+dialog.quick-pending-detail
+  .preorder-products
+  article[data-editable="false"]
+  > strong {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+}
+
+/* Confirmación de cancelación sobre el detalle. */
+
+:root
+  dialog.bottom-sheet.bottom-sheet-modal.app-confirm-dialog.quick-pending-cancel {
+  width: min(36rem, calc(100vw - 2rem));
+  max-width: 36rem;
+}

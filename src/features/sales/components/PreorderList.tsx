@@ -9,6 +9,15 @@ import { cashDate } from "../../cash/utils/cash-format";
 import { useRemote } from "../hooks/usePublicOrders";
 
 import { operationKeys } from "../../../lib/operations-sync";
+import {
+  Bike,
+  CircleCheck,
+  CircleHelp,
+  Clock3,
+  ShoppingBag,
+  Undo2,
+  Zap,
+} from "lucide-react";
 
 import {
   cents,
@@ -35,14 +44,26 @@ import {
 
 export function PaymentBadge({
   status,
+  showIcon = false,
 }: {
   status: Order["paymentStatus"];
+  showIcon?: boolean;
 }) {
+  const Icon =
+    status === "PENDING"
+      ? Clock3
+      : status === "REFUNDED"
+        ? Undo2
+        : status === "VERIFIED" || status === "CONSUMED"
+          ? CircleCheck
+          : CircleHelp;
+
   return (
     <span
       className="preorder-payment"
       data-status={status ?? "UNKNOWN"}
     >
+      {showIcon && <Icon size={13} aria-hidden="true" />}
       {status ? PAYMENT_LABELS[status] : "Pago por consultar"}
     </span>
   );
@@ -110,6 +131,7 @@ export function PreorderList({
       <div className="mp-section-heading">
         <div>
           <h3>
+            <ShoppingBag size={17} aria-hidden="true" />
             Pedidos para recoger, caja rápida y domicilio{" "}
             <span className="mp-neutral">{count}</span>
           </h3>
@@ -178,66 +200,115 @@ export function PreorderList({
           aria-label="Pedidos del más reciente al más antiguo"
           tabIndex={0}
         >
-          {rows.map((order) => (
-            <article key={order.id} className="preorder-card">
-              <div className="mp-card-line">
-                <strong>Pedido #{order.id}</strong>
+          {rows.map((order) => {
+            const quickOrder = isQuickSale(order);
 
-                <strong>
-                  {order.total
-                    ? money(cents(order.total))
-                    : "Total por consultar"}
-                </strong>
-              </div>
+            const ServiceIcon = quickOrder
+              ? Zap
+              : order.serviceType === "DELIVERY"
+                ? Bike
+                : ShoppingBag;
 
-              <small>
-                {isQuickSale(order)
-                  ? "Caja rápida"
-                  : order.serviceType === "DELIVERY"
-                    ? "A domicilio"
-                    : "Para recoger"}
-              </small>
+            const activeOrder = ["OPEN", "CONFIRMED"].includes(
+              order.status
+            );
 
-              <div className="mp-badges">
-                <PaymentBadge status={order.paymentStatus} />
+            const stateLabel =
+              order.paymentStatus === "REFUNDED" && activeOrder
+                ? "Pendiente de cancelar"
+                : order.status === "OPEN"
+                  ? "Abierta · sin enviar"
+                  : order.status === "CONFIRMED" &&
+                      order.kitchenWorkflowMode === "PRINT_ONLY"
+                    ? "Enviada · Pendiente de entrega"
+                    : quickSaleLabel(order);
 
-                <span className="mp-neutral">
-                  {quickSaleLabel(order)}
-                </span>
-              </div>
+            return (
+              <article key={order.id} className="preorder-card">
+                <div className="preorder-card-heading">
+                  <strong>Pedido #{order.id}</strong>
 
-              {isQuickSale(order) && (
-                <small>
-                  {order.fulfillmentSummary
-                    ? order.fulfillmentSummary.requiresPreparation
-                      ? "Requiere preparación"
-                      : "Entrega inmediata"
-                    : "Preparación por consultar"}
+                  <strong>
+                    {order.total
+                      ? money(cents(order.total))
+                      : "Total por consultar"}
+                  </strong>
+                </div>
+
+                <small
+                  className="preorder-card-meta"
+                  title={
+                    order.sourceChannel
+                      ? CHANNELS[order.sourceChannel]
+                      : "Origen no informado"
+                  }
+                >
+                  <ServiceIcon size={13} aria-hidden="true" />
+
+                  {quickOrder
+                    ? "Caja rápida"
+                    : order.serviceType === "DELIVERY"
+                      ? "A domicilio"
+                      : "Para recoger en sitio"}
                 </small>
-              )}
 
-              <small>{cashDate(order.createdAt, zone)}</small>
+                <div className="preorder-card-badges">
+                  <PaymentBadge
+                    status={order.paymentStatus}
+                    showIcon
+                  />
 
-              <p>
-                {order.customerName?.trim() || "Cliente ocasional"}
-              </p>
+                  <span className="preorder-card-state">
+                    {stateLabel}
+                  </span>
 
-              <small>
-                {order.sourceChannel
-                  ? CHANNELS[order.sourceChannel]
-                  : "Origen no informado"}
-              </small>
+                  {quickOrder && order.fulfillmentSummary && (
+                    <span
+                      className="preorder-card-fulfillment"
+                      data-kind={
+                        order.fulfillmentSummary.requiresPreparation
+                          ? "prepare"
+                          : "ready"
+                      }
+                    >
+                      {order.fulfillmentSummary.requiresPreparation
+                        ? "Requiere preparación"
+                        : "Entrega inmediata"}
+                    </span>
+                  )}
 
-              <Button
-                variant="soft"
-                size="compact"
-                disabled={disabled}
-                onClick={() => onOpen(order.id)}
-              >
-                {order.status === "OPEN" ? "Continuar" : "Ver orden"}
-              </Button>
-            </article>
-          ))}
+                  {quickOrder && !order.fulfillmentSummary && (
+                    <span className="preorder-card-state">
+                      Preparación por consultar
+                    </span>
+                  )}
+                </div>
+
+                <small className="preorder-card-meta">
+                  <Clock3 size={13} aria-hidden="true" />
+
+                  <time dateTime={order.createdAt}>
+                    {cashDate(order.createdAt, zone)}
+                  </time>
+                </small>
+
+                <p className="preorder-card-customer">
+                  {order.customerName?.trim() || "Cliente ocasional"}
+                </p>
+
+                <Button
+                  variant="soft"
+                  size="compact"
+                  disabled={disabled}
+                  onClick={() => onOpen(order.id)}
+                >
+                  {order.status === "OPEN"
+                    ? "Continuar"
+                    : "Ver orden"}
+                </Button>
+              </article>
+            );
+          })}
         </div>
       ) : (
         !remote.error && (
