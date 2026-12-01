@@ -1,4 +1,4 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { LockKeyhole, Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import {
   cents,
@@ -25,19 +25,48 @@ export function PreorderProducts({
   compact: boolean;
   onEdit: () => void;
 }) {
+  const locked = blocked || !editable;
+
+  function change(item: OrderItem, quantity: number) {
+    if (locked || quantity < 1 || quantity > 65_535) return;
+
+    void resource.action(
+      "/orders/" + order.id + "/items/" + item.id,
+      "PATCH",
+      {
+        quantity,
+        notes: item.notes,
+      }
+    );
+  }
+
+  function remove(item: OrderItem) {
+    if (locked) return;
+
+    void resource.action(
+      "/orders/" + order.id + "/items/" + item.id,
+      "DELETE"
+    );
+  }
+
   return (
     <>
       <div className="mp-card-line preorder-products-heading">
         <h3>Productos</h3>
 
-        {editable && (
+        {(editable || compact) && (
           <Button
             size="sm"
             variant="soft"
-            disabled={blocked}
+            disabled={locked}
             onClick={onEdit}
           >
-            {compact && <Plus size={16} aria-hidden="true" />}
+            {compact &&
+              (editable ? (
+                <Plus size={16} aria-hidden="true" />
+              ) : (
+                <LockKeyhole size={16} aria-hidden="true" />
+              ))}
             Agregar producto
           </Button>
         )}
@@ -45,7 +74,7 @@ export function PreorderProducts({
 
       <div className="preorder-products">
         {items.map((item) => {
-          const remove = (
+          const removeButton = (
             <Button
               size={compact ? "icon" : "sm"}
               variant="soft"
@@ -53,13 +82,8 @@ export function PreorderProducts({
                 compact ? "pending-product-remove" : undefined
               }
               aria-label={"Retirar " + item.productName}
-              disabled={blocked}
-              onClick={() =>
-                void resource.action(
-                  "/orders/" + order.id + "/items/" + item.id,
-                  "DELETE"
-                )
-              }
+              disabled={locked}
+              onClick={() => remove(item)}
             >
               {compact ? (
                 <Trash2 size={17} aria-hidden="true" />
@@ -77,17 +101,8 @@ export function PreorderProducts({
                 aria-label={
                   "Quitar una unidad de " + item.productName
                 }
-                disabled={blocked || item.quantity <= 1}
-                onClick={() =>
-                  void resource.action(
-                    "/orders/" + order.id + "/items/" + item.id,
-                    "PATCH",
-                    {
-                      quantity: item.quantity - 1,
-                      notes: item.notes,
-                    }
-                  )
-                }
+                disabled={locked || item.quantity <= 1}
+                onClick={() => change(item, item.quantity - 1)}
               >
                 {compact ? (
                   <Minus size={13} aria-hidden="true" />
@@ -104,19 +119,8 @@ export function PreorderProducts({
                 aria-label={
                   "Agregar una unidad de " + item.productName
                 }
-                disabled={
-                  blocked || (compact && item.quantity >= 65_535)
-                }
-                onClick={() =>
-                  void resource.action(
-                    "/orders/" + order.id + "/items/" + item.id,
-                    "PATCH",
-                    {
-                      quantity: item.quantity + 1,
-                      notes: item.notes,
-                    }
-                  )
-                }
+                disabled={locked || item.quantity >= 65_535}
+                onClick={() => change(item, item.quantity + 1)}
               >
                 {compact ? (
                   <Plus size={13} aria-hidden="true" />
@@ -125,17 +129,20 @@ export function PreorderProducts({
                 )}
               </Button>
 
-              {!compact && remove}
+              {!compact && removeButton}
             </div>
           );
 
           return (
-            <article key={item.id} data-editable={editable}>
-              {compact && editable && quantities}
+            <article
+              key={item.id}
+              data-editable={editable}
+              data-controls={compact}
+            >
+              {compact && quantities}
 
               <span className="preorder-product-name">
                 {!compact && item.quantity + " × "}
-                {compact && !editable && item.quantity + " × "}
                 {item.productName}
 
                 {item.notes && <small>{item.notes}</small>}
@@ -153,7 +160,7 @@ export function PreorderProducts({
               <strong>{money(cents(item.lineTotal))}</strong>
 
               {!compact && editable && quantities}
-              {compact && editable && remove}
+              {compact && removeButton}
             </article>
           );
         })}

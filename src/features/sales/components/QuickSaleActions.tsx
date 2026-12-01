@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { createPortal } from "react-dom";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
 import { Button } from "../../../components/ui/Button";
@@ -10,7 +10,7 @@ import {
 } from "../../auth/utils/permissions";
 
 import { Link } from "react-router";
-import { ChefHat } from "lucide-react";
+import { ChefHat, CircleCheck } from "lucide-react";
 import { useRemote, message } from "../hooks/usePublicOrders";
 
 import type { SalesResource } from "../hooks/useSales";
@@ -32,11 +32,13 @@ export function QuickSaleActions({
   scope,
   resource,
   onNew,
+  actionsTarget,
 }: {
   order: Order;
   scope: SalesScope;
   resource: SalesResource;
   onNew: () => void;
+  actionsTarget?: HTMLElement | null;
 }) {
   const { session } = useAppShell();
 
@@ -233,8 +235,45 @@ export function QuickSaleActions({
     }
   }
 
+  const actionButtons =
+    verified &&
+    !!summary &&
+    !error &&
+    ((prepare && manage) || canFinish) ? (
+      <div className="sales-form-actions">
+        {prepare && manage ? (
+          <Button
+            disabled={blocked}
+            loading={checking}
+            loadingText="Verificando y confirmando…"
+            onClick={() => void execute()}
+          >
+            Confirmar y enviar a preparación
+          </Button>
+        ) : canFinish ? (
+          <Button
+            disabled={blocked}
+            onClick={() =>
+              needsPhysical ? setPhysical(true) : void execute()
+            }
+          >
+            <CircleCheck size={17} aria-hidden="true" />
+            {order.status === "DELIVERED"
+              ? "Finalizar venta"
+              : "Entregar y finalizar venta"}
+          </Button>
+        ) : null}
+      </div>
+    ) : null;
+
   return (
-    <section className="quick-sale-actions">
+    <section
+      className={
+        actionsTarget === undefined
+          ? "quick-sale-actions"
+          : "quick-sale-actions quick-sale-status"
+      }
+    >
       {summary ? (
         <div className="preorder-banner">
           <strong>
@@ -253,9 +292,7 @@ export function QuickSaleActions({
           Falta la clasificación de preparación de la API.
         </p>
       )}
-
       <strong>{quickSaleLabel(order)}</strong>
-
       {order.status === "CONFIRMED" &&
         mode === "PRINT_AND_SCREEN" && (
           <div className="preorder-banner">
@@ -305,12 +342,10 @@ export function QuickSaleActions({
             )}
           </div>
         )}
-
       {order.status === "CONFIRMED" &&
         summary?.requiresPreparation && (
           <p>En preparación. El pago permanece verificado.</p>
         )}
-
       {order.status === "CLOSED" && (
         <div className="preorder-banner">
           {sale ? (
@@ -355,7 +390,6 @@ export function QuickSaleActions({
           )}
         </div>
       )}
-
       {error && (
         <div role="alert">
           <p>{error}</p>
@@ -368,7 +402,6 @@ export function QuickSaleActions({
           </Button>
         </div>
       )}
-
       {blockingMessage && (
         <div aria-live="polite">
           <p role={resource.error ? "alert" : "status"}>
@@ -389,38 +422,16 @@ export function QuickSaleActions({
             )}
         </div>
       )}
-
       {resource.notice && (
         <p role="status" aria-live="polite">
           {resource.notice}
         </p>
       )}
-
-      {verified && !!summary && !error && (
-        <div className="sales-form-actions">
-          {prepare && manage ? (
-            <Button
-              disabled={blocked}
-              loading={checking}
-              loadingText="Verificando y confirmando…"
-              onClick={() => void execute()}
-            >
-              Confirmar y enviar a preparación
-            </Button>
-          ) : canFinish ? (
-            <Button
-              disabled={blocked}
-              onClick={() =>
-                needsPhysical ? setPhysical(true) : void execute()
-              }
-            >
-              {order.status === "DELIVERED"
-                ? "Finalizar venta"
-                : "Entregar y finalizar venta"}
-            </Button>
-          ) : null}
-        </div>
-      )}
+      {actionsTarget === undefined
+        ? actionButtons
+        : actionsTarget
+          ? createPortal(actionButtons, actionsTarget)
+          : null}
 
       {physical && (
         <BottomSheet

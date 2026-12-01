@@ -31,7 +31,10 @@ export function PreorderPaymentDetailDialog({
       id={id}
       open
       variant="modal"
-      className="preorder-dialog pp-detail-dialog"
+      className="preorder-dialog pp-detail-dialog pp-payment-detail"
+      headingContent={
+        <p className="pp-detail-caption">Orden #{orderId}</p>
+      }
       title="Detalle del pago"
       busy={busy}
       onClose={onClose}
@@ -39,8 +42,7 @@ export function PreorderPaymentDetailDialog({
       <div className="pp-content">
         <p className="pp-subtitle">Orden #{orderId}</p>
 
-        <PaymentBadge status={batch.status} />
-
+        <PaymentBadge status={batch.status} showIcon />
         <dl className="pp-facts">
           <div>
             <dt>Verificado</dt>

@@ -444,7 +444,7 @@ export function PreorderPaymentDialog({
       variant="modal"
       className={
         quickPay
-          ? "preorder-dialog pp-operation-dialog pp-quick-pay"
+          ? "preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay"
           : "preorder-dialog pp-operation-dialog"
       }
       headingContent={
@@ -514,7 +514,7 @@ export function PreorderPaymentDialog({
 
               {cashRequired &&
                 (singleCashSession ? (
-                  <div className="pp-total">
+                  <div className="pp-session-summary">
                     <small>
                       {mode === "pay"
                         ? "Caja y turno"

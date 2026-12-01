@@ -467,12 +467,7 @@ function SalesContent({
       !canEditPreorder(active) ||
       !canManageOrders);
 
-  const quickPendingDetail =
-    quickSale &&
-    preorderDetail &&
-    !!active &&
-    active.status === "OPEN" &&
-    active.paymentStatus === "PENDING";
+  const quickOrderDetail = quickSale && preorderDetail && !!active;
 
   const table = data?.tables.find(
     (entry) => entry.id === workspaceOrder?.restaurantTableId
@@ -913,7 +908,7 @@ function SalesContent({
           open
           variant="modal"
           title={
-            quickPendingDetail && active
+            quickOrderDetail && active
               ? `Orden #${active.id}`
               : quickSale
                 ? "Caja rápida"
@@ -923,8 +918,17 @@ function SalesContent({
           }
           busy={resource.busy}
           className={
-            quickPendingDetail
-              ? "preorder-dialog quick-pending-detail"
+            quickOrderDetail
+              ? `preorder-dialog quick-pending-detail quick-order-detail ${
+                  active?.paymentStatus === "VERIFIED"
+                    ? "quick-verified-detail"
+                    : ""
+                } ${
+                  active?.status === "OPEN" &&
+                  active.paymentStatus === "VERIFIED"
+                    ? "quick-paid-open"
+                    : ""
+                }`
               : quickSale
                 ? "sales-workspace mp-workspace quick-sale-dialog"
                 : preorderDetail
@@ -937,7 +941,7 @@ function SalesContent({
           }
           onClose={closeWorkspace}
           titleIcon={
-            quickPendingDetail ? (
+            quickOrderDetail ? (
               <ShoppingBag size={24} aria-hidden="true" />
             ) : quickSale ? (
               <Zap
@@ -948,11 +952,19 @@ function SalesContent({
             ) : undefined
           }
           headingContent={
-            quickPendingDetail && active ? (
+            quickOrderDetail && active ? (
               <div className="quick-pending-heading">
                 <p>
-                  {active.location.name} · Para recoger en sitio ·
-                  Abierta · sin enviar
+                  {active.location.name} · Para recoger en sitio ·{" "}
+                  {
+                    {
+                      OPEN: "Abierta · sin enviar",
+                      CONFIRMED: "Confirmada",
+                      DELIVERED: "Entregada · pendiente de cierre",
+                      CLOSED: "Cerrada",
+                      CANCELLED: "Cancelada",
+                    }[active.status]
+                  }
                 </p>
 
                 <PaymentBadge
@@ -988,7 +1000,7 @@ function SalesContent({
               </div>
             )}
 
-          {quickPendingDetail && active ? (
+          {quickOrderDetail && active ? (
             <PreorderDetail
               key={active.id}
               order={active}

@@ -1,5 +1,11 @@
 import { useCallback, useState } from "react";
-import { Eye, MessageCircle, Info, LockKeyhole } from "lucide-react";
+import {
+  Eye,
+  MessageCircle,
+  Info,
+  LockKeyhole,
+  Undo2,
+} from "lucide-react";
 import { PreorderProducts } from "./PreorderProducts";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
@@ -96,6 +102,9 @@ export function PreorderDetail({
     "cancel" | "deliver" | null
   >(null);
 
+  const [quickActionsTarget, setQuickActionsTarget] =
+    useState<HTMLDivElement | null>(null);
+
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -169,7 +178,7 @@ export function PreorderDetail({
     order.paymentStatus === "CONSUMED";
 
   const pendingPayment = canEditPreorder(order);
-  const compact = !!quick && pendingPayment;
+  const compact = !!quick;
   const editable = pendingPayment && canManage;
   const verified = order.paymentStatus === "VERIFIED";
   const refunded = order.paymentStatus === "REFUNDED";
@@ -314,6 +323,7 @@ export function PreorderDetail({
 
         {verified && order.status === "OPEN" && (
           <p className="preorder-banner" data-warning>
+            {compact && <LockKeyhole size={17} aria-hidden="true" />}
             La orden está bloqueada porque el pago ya fue verificado.
             Para cancelarla debes devolver primero el pago.
           </p>
@@ -487,10 +497,14 @@ export function PreorderDetail({
         {canReadPayment &&
           order.paymentStatus &&
           order.paymentStatus !== "PENDING" && (
-            <section className="preorder-customer">
+            <section className="preorder-customer quick-payment-summary">
               <div className="pp-line">
                 <strong>
-                  {refunded ? "PAGO DEVUELTO" : "PAGO REGISTRADO"}
+                  {refunded
+                    ? "PAGO DEVUELTO"
+                    : verified
+                      ? "PAGO VERIFICADO"
+                      : "PAGO REGISTRADO"}
                 </strong>
 
                 <Button
@@ -515,17 +529,17 @@ export function PreorderDetail({
               )}
 
               {batch && (
-                <>
+                <div className="quick-payment-summary-values">
                   <p>
-                    Total pagado originalmente:{" "}
+                    {batch.verifiedAt && (
+                      <>
+                        Verificado {cashDate(batch.verifiedAt, zone)}{" "}
+                        ·{" "}
+                      </>
+                    )}
+                    Total pagado{" "}
                     <strong>{money(cents(batch.paidTotal))}</strong>
                   </p>
-
-                  {batch.verifiedAt && (
-                    <small>
-                      Verificado: {cashDate(batch.verifiedAt, zone)}
-                    </small>
-                  )}
 
                   <small>
                     {batch.payments
@@ -537,7 +551,7 @@ export function PreorderDetail({
                       )
                       .join(" · ")}
                   </small>
-                </>
+                </div>
               )}
 
               {!related.loading &&
@@ -557,7 +571,6 @@ export function PreorderDetail({
               )}
             </section>
           )}
-
         {order.status !== "OPEN" &&
           (!quick ||
             order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (
@@ -610,6 +623,17 @@ export function PreorderDetail({
             </section>
           )}
 
+        {quick && !pendingPayment && (
+          <QuickSaleActions
+            key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
+            order={order}
+            resource={resource}
+            scope={scope}
+            onNew={quick.onNew}
+            actionsTarget={quickActionsTarget}
+          />
+        )}
+
         {printable && (
           <OrderPrintPanel
             orderId={order.id}
@@ -642,7 +666,7 @@ export function PreorderDetail({
           {(!compact ||
             resource.error ||
             resource.uncertain ||
-            !quickSaleHasPayableTotal(order)) && (
+            (pendingPayment && !quickSaleHasPayableTotal(order))) && (
             <Button
               className="pending-refresh"
               variant="secondary"
@@ -666,7 +690,7 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {compact && canManage && (
+          {compact && pendingPayment && canManage && (
             <Button className="pending-send" variant="soft" disabled>
               <LockKeyhole size={17} aria-hidden="true" />
               Enviar a cocina
@@ -701,13 +725,28 @@ export function PreorderDetail({
 
           {refundable && (
             <Button
+              className="pending-refund"
               variant="soft"
               disabled={blocked}
               onClick={() => setPaymentMode("refund")}
             >
-              Devolver pago
+              <Undo2 size={17} aria-hidden="true" />
+              Devolver pago anticipado
             </Button>
           )}
+
+          {compact &&
+            verified &&
+            canCancel &&
+            order.status === "OPEN" && (
+              <Button
+                className="pending-cancel"
+                variant="soft"
+                disabled
+              >
+                Cancelar orden
+              </Button>
+            )}
 
           {!quick &&
             order.status === "OPEN" &&
@@ -758,12 +797,9 @@ export function PreorderDetail({
         </div>
 
         {quick && !pendingPayment && (
-          <QuickSaleActions
-            key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
-            order={order}
-            resource={resource}
-            scope={scope}
-            onNew={quick.onNew}
+          <div
+            className="quick-footer-actions"
+            ref={setQuickActionsTarget}
           />
         )}
 
