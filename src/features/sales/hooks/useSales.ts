@@ -41,6 +41,11 @@ import { getInventoryItems } from "../../inventory/services/inventory.service";
 import { hasQuickSaleDraftContent } from "../utils/quick-sale-draft";
 
 import {
+  assertQuickSalePaymentGate,
+  quickSaleHasPayableTotal,
+} from "../services/quick-sale-payment-gate";
+
+import {
   cancelOrder as cancelOrderRequest,
   cancelOrderItem,
   createOrder,
@@ -193,6 +198,7 @@ export function useSales(
 
   const locked = useRef(false);
   const uncertainBatch = useRef<string | null>(null);
+  const [creationUncertain, setCreationUncertain] = useState(false);
   const pendingRecovery = useRef<(() => Promise<string>) | null>(
     null
   );
@@ -1751,7 +1757,7 @@ export function useSales(
     };
   }
 
-  async function send() {
+  async function send(cashSessionId = "") {
     if (locked.current || uncertain || error || !data || accessLost) {
       return false;
     }
@@ -1761,6 +1767,12 @@ export function useSales(
 
     const order =
       data.order?.id === selected.current ? data.order : null;
+
+    const target = local ?? order;
+
+    const quick =
+      target?.serviceType === "TAKEAWAY" &&
+      target.sourceChannel === "IN_PERSON";
 
     if (!hasPermission(session, "orders.manage")) {
       return false;
@@ -1843,6 +1855,23 @@ export function useSales(
 
     return run(
       async () => {
+        if (quick) {
+          try {
+            await assertQuickSalePaymentGate(
+              session,
+              scope,
+              cashSessionId,
+              new AbortController().signal
+            );
+          } catch (cause) {
+            reportAccessError(cause);
+
+            throw new RecoveryError(
+              messageOf(cause) + " No se creó ni modificó la orden."
+            );
+          }
+        }
+
         if (local && key) {
           let id: string;
 
@@ -1905,6 +1934,11 @@ export function useSales(
             }
 
             if (isUnknown(cause)) {
+              if (quick) {
+                setCreationUncertain(true);
+                setNeedsWriteVerification(true);
+              }
+
               setUncertain(true);
 
               throw new RecoveryError(
@@ -1931,6 +1965,23 @@ export function useSales(
             delete next[key];
             return next;
           });
+
+          if (quick) {
+            try {
+              const saved = await getOrder(token, id, scope);
+
+              if (!quickSaleHasPayableTotal(saved)) {
+                throw new Error(
+                  "Falta verificar el estado o los importes definitivos de la API."
+                );
+              }
+            } catch (cause) {
+              throw new RecoveryError(
+                `La orden #${id} ya fue creada. ${messageOf(cause)} ` +
+                  "Actualiza su detalle; no vuelvas a crearla."
+              );
+            }
+          }
 
           if (local.serviceType !== "TABLE") {
             return "Pedido guardado. Puedes registrar y verificar el pago.";
@@ -2007,6 +2058,22 @@ export function useSales(
     setBusy(true);
 
     try {
+      if (creationUncertain) {
+        const updated = await refresh();
+
+        if (alive.current) {
+          setNotice(
+            (updated
+              ? "Consulta actualizada. "
+              : "No pudimos actualizar. ") +
+              "La creación sigue sin verificar. Abre las cuentas activas " +
+              "sin reenviar y recupera la orden desde Caja rápida. " +
+              "No se habilitará otro envío desde este borrador."
+          );
+        }
+
+        return;
+      }
       const recovery = pendingRecovery.current;
 
       if (recovery) {
@@ -2117,6 +2184,7 @@ export function useSales(
     data,
     accessLost,
     uncertainAdditions,
+    creationUncertain,
     hasPending:
       Object.values(localDrafts).some(hasQuickSaleDraftContent) ||
       Object.values(drafts).some(

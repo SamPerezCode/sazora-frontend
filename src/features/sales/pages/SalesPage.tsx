@@ -8,6 +8,7 @@ import { orderResponseSchema } from "../schemas/sales.schema";
 import { useRemote } from "../hooks/usePublicOrders";
 import { QuickSaleContext } from "../components/QuickSaleContext";
 import { isQuickSale } from "../services/quick-sale.service";
+import type { QuickSalePaymentGate } from "../services/quick-sale-payment-gate";
 
 import "../quick-sale.css";
 import {
@@ -380,6 +381,12 @@ function SalesContent({
   const [quickAutoPay, setQuickAutoPay] = useState(false);
 
   const [quickCashSessionId, setQuickCashSessionId] = useState("");
+  const [quickGate, setQuickGate] = useState<QuickSalePaymentGate>({
+    locationId: "",
+    cashSessionId: "",
+    ready: false,
+    message: "Consultando turnos de caja…",
+  });
 
   const canCheckout = hasEveryPermission(session, [
     "orders.close",
@@ -433,6 +440,19 @@ function SalesContent({
   const canManageOrders = hasPermission(session, "orders.manage");
 
   const quickSale = !!workspaceOrder && isQuickSale(workspaceOrder);
+
+  const quickPayment = {
+    cashSessionId: quickCashSessionId,
+    ready:
+      quickGate.ready &&
+      quickGate.locationId === location.id &&
+      quickGate.cashSessionId === quickCashSessionId,
+    message:
+      quickGate.locationId === location.id &&
+      quickGate.cashSessionId === quickCashSessionId
+        ? quickGate.message
+        : "Consultando el turno seleccionado…",
+  };
 
   const preorderDetail =
     !!active &&
@@ -751,10 +771,24 @@ function SalesContent({
                 }
               />
 
+              {resource.creationUncertain && (
+                <p role="alert" className="mb-3 text-sm text-danger">
+                  Hay una creación sin verificar. Consulta Caja rápida
+                  y abre la orden existente. No vuelvas a crearla
+                  desde el borrador.
+                </p>
+              )}
+
               <PreorderList
                 orders={data.orders}
                 scope={scope}
-                disabled={blocked}
+                disabled={
+                  resource.busy ||
+                  resource.loading ||
+                  resource.accessLost ||
+                  (!resource.creationUncertain &&
+                    (resource.uncertain || !!resource.error))
+                }
                 onOpen={(id) => {
                   setEditingPreorderId(null);
 
@@ -901,6 +935,7 @@ function SalesContent({
                 order={active}
                 value={quickCashSessionId}
                 onChange={setQuickCashSessionId}
+                onGateChange={setQuickGate}
                 disabled={blocked}
               />
             ) : undefined
@@ -929,6 +964,7 @@ function SalesContent({
               order={workspaceOrder}
               data={data}
               quickSale
+              quickPayment={quickPayment}
               onBeforeSave={() =>
                 setQuickAutoPay(
                   hasPermission(session, "orders.payments.manage")

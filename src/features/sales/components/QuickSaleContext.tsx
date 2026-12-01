@@ -1,17 +1,20 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 import { useAppShell } from "../../../app/layout/shell-context";
 import { SelectField } from "../../../components/forms/SelectField";
 import { Button } from "../../../components/ui/Button";
-
 import { hasPermission } from "../../auth/utils/permissions";
-
 import { useRemote } from "../hooks/usePublicOrders";
 
 import {
   readPreorderPayment,
   readPreorderPaymentOptions,
 } from "../services/preorder-payments.service";
+
+import {
+  quickSalePaymentPermissionIssue,
+  type QuickSalePaymentGate,
+} from "../services/quick-sale-payment-gate";
 
 import type { SalesScope } from "../services/sales.service";
 import type { Order } from "../schemas/sales.schema";
@@ -22,21 +25,27 @@ export function QuickSaleContext({
   value,
   onChange,
   disabled,
+  onGateChange,
 }: {
   scope: SalesScope;
   order: Order | null;
   value: string;
   onChange: (value: string) => void;
   disabled: boolean;
+  onGateChange: (gate: QuickSalePaymentGate) => void;
 }) {
   const { session } = useAppShell();
 
   const paid = !!order && order.paymentStatus !== "PENDING";
-
   const orderId = order?.id;
+  const permissionIssue = quickSalePaymentPermissionIssue(session);
 
   const load = useCallback(
     async (signal: AbortSignal) => {
+      if (!paid && permissionIssue) {
+        return { sessions: [], batch: null };
+      }
+
       const options = await readPreorderPaymentOptions(
         session,
         scope,
@@ -51,21 +60,44 @@ export function QuickSaleContext({
           ? await readPreorderPayment(session, orderId, signal)
           : null;
 
-      return {
-        ...options,
-        batch,
-      };
+      return { ...options, batch };
     },
-    [session, scope, paid, orderId]
+    [session, scope, paid, orderId, permissionIssue]
   );
 
-  const resource = useRemote(load);
+  const resource = useRemote(load, {
+    token: !paid && !permissionIssue ? session.accessToken : "",
+    keys: ["orders:*"],
+    paused: disabled || paid,
+    pollMs: 15_000,
+  });
 
+  const sessions = resource.data?.sessions ?? [];
   const savedSession = resource.data?.batch?.cashSessionId;
+  const original = sessions.find((row) => row.id === savedSession);
 
-  const original = resource.data?.sessions.find(
-    (row) => row.id === savedSession
-  );
+  const message = paid
+    ? ""
+    : permissionIssue ||
+      (resource.loading
+        ? "Consultando turnos de caja…"
+        : resource.error ||
+          (!sessions.length
+            ? "No hay un turno de caja abierto para este punto de venta."
+            : !value
+              ? "Selecciona caja y turno para continuar al pago."
+              : !sessions.some((row) => row.id === value)
+                ? "El turno seleccionado ya no está abierto. Selecciona otro."
+                : ""));
+
+  useEffect(() => {
+    onGateChange({
+      locationId: scope.location.id,
+      cashSessionId: value,
+      ready: !paid && !message,
+      message,
+    });
+  }, [scope.location.id, value, paid, message, onGateChange]);
 
   return (
     <div className="quick-sale-context">
@@ -83,9 +115,14 @@ export function QuickSaleContext({
         <SelectField
           label="Caja y turno"
           value={value}
-          disabled={disabled || resource.loading}
+          disabled={
+            disabled ||
+            resource.loading ||
+            !!permissionIssue ||
+            !sessions.length
+          }
           placeholder="Selecciona un turno"
-          options={(resource.data?.sessions ?? []).map((row) => ({
+          options={sessions.map((row) => ({
             value: row.id,
             label: row.cashRegister.name + " · Turno #" + row.id,
           }))}
@@ -95,15 +132,24 @@ export function QuickSaleContext({
         <p>No tienes permiso para consultar turnos de caja.</p>
       )}
 
-      {resource.error && (
-        <div role="alert">
-          {resource.error}{" "}
+      {(!paid || resource.error) && (
+        <div
+          className="col-span-full flex flex-wrap items-center gap-2 text-sm"
+          role={
+            resource.error || permissionIssue ? "alert" : "status"
+          }
+        >
+          {(message || resource.error) && (
+            <p>{message || resource.error}</p>
+          )}
+
           <Button
+            size="sm"
             variant="soft"
-            disabled={disabled}
+            disabled={disabled || resource.loading}
             onClick={resource.reload}
           >
-            Reintentar
+            Actualizar turnos
           </Button>
         </div>
       )}

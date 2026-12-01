@@ -77,11 +77,17 @@ export function OrderWorkspace({
   quickSale = false,
   summary,
   onBeforeSave,
+  quickPayment,
 }: {
   resource: SalesResource;
   onCheckout?: () => void;
   onSaved?: () => void;
   onBeforeSave?: () => void;
+  quickPayment?: {
+    cashSessionId: string;
+    ready: boolean;
+    message: string;
+  };
   quickSale?: boolean;
   summary?: ReactNode;
   order: Pick<
@@ -602,6 +608,13 @@ export function OrderWorkspace({
         </p>
       )}
 
+      {quickSale && canAdd && !quickPayment?.ready && (
+        <p role="status" className="text-sm text-muted">
+          {quickPayment?.message ||
+            "Verifica caja y turno antes de continuar."}
+        </p>
+      )}
+
       <div className="sales-footer-actions">
         {directDelivery && (
           <Button
@@ -625,10 +638,16 @@ export function OrderWorkspace({
               disabled={
                 blocked ||
                 invalidDraft ||
+                (quickSale && !quickPayment?.ready) ||
                 (!pendingCount && !items.length)
               }
               onClick={async () => {
-                if (quickSale && (blocked || invalidDraft)) return;
+                if (
+                  quickSale &&
+                  (blocked || invalidDraft || !quickPayment?.ready)
+                ) {
+                  return;
+                }
 
                 if (
                   prepaid &&
@@ -640,7 +659,13 @@ export function OrderWorkspace({
 
                 onBeforeSave?.();
 
-                if (await resource.send()) {
+                if (
+                  await resource.send(
+                    quickSale
+                      ? quickPayment?.cashSessionId
+                      : undefined
+                  )
+                ) {
                   onSaved?.();
                 }
               }}

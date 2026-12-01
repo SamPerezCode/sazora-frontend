@@ -14,6 +14,11 @@ import { useCashResource } from "../../cash/hooks/useCashResource";
 import { OrderPrintPanel } from "../../kitchen-flow/OrderPrintPanel";
 import { preciseOrderMoney } from "../schemas/sales.schema";
 
+import {
+  quickSaleHasPayableTotal,
+  quickSalePaymentPermissionIssue,
+} from "../services/quick-sale-payment-gate";
+
 import { cents, money, type Order } from "../schemas/sales.schema";
 
 import type { SalesResource } from "../hooks/useSales";
@@ -75,6 +80,8 @@ export function PreorderDetail({
     "pay" | "refund" | null
   >(() =>
     quick?.autoPay &&
+    quickSaleHasPayableTotal(order) &&
+    !quickSalePaymentPermissionIssue(session) &&
     order.status === "OPEN" &&
     order.paymentStatus === "PENDING" &&
     hasPermission(session, "orders.payments.manage")
@@ -738,10 +745,21 @@ export function PreorderDetail({
               Confirmar y enviar a cocina
             </Button>
           )}
+          {quick &&
+            pendingPayment &&
+            !quickSaleHasPayableTotal(order) && (
+              <p role="alert">
+                Falta verificar el total y el desglose de la API.
+                Actualiza la orden.
+              </p>
+            )}
 
           {pendingPayment && canPay && (
             <Button
               disabled={
+                (!!quick &&
+                  (!quickSaleHasPayableTotal(order) ||
+                    !!quickSalePaymentPermissionIssue(session))) ||
                 blocked ||
                 pending > 0 ||
                 !items.length ||
