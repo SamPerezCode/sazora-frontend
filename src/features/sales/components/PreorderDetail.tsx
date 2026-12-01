@@ -5,6 +5,7 @@ import {
   Info,
   LockKeyhole,
   Undo2,
+  TriangleAlert,
 } from "lucide-react";
 import { PreorderProducts } from "./PreorderProducts";
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -288,6 +289,7 @@ export function PreorderDetail({
 
     if (result.ok) {
       setConfirmation(null);
+      onClose();
     } else {
       setActionError(
         result.reason ??
@@ -331,12 +333,15 @@ export function PreorderDetail({
 
         {refunded && (
           <p className="preorder-banner" data-danger>
+            {compact && (
+              <TriangleAlert size={17} aria-hidden="true" />
+            )}
+
             {order.status === "CANCELLED"
               ? "El pago fue devuelto y la orden está cancelada."
-              : "El pago fue devuelto. No puedes editar ni volver a pagar o confirmar esta orden."}
+              : "Pago devuelto · Pendiente de cancelar. El pago fue devuelto. La orden ya no puede editarse ni enviarse a cocina; solo puede cancelarse completamente."}
           </p>
         )}
-
         {order.status === "CONFIRMED" && !refunded && (
           <p className="preorder-banner">
             {quick
@@ -501,7 +506,7 @@ export function PreorderDetail({
               <div className="pp-line">
                 <strong>
                   {refunded
-                    ? "PAGO DEVUELTO"
+                    ? "DEVOLUCIÓN"
                     : verified
                       ? "PAGO VERIFICADO"
                       : "PAGO REGISTRADO"}
@@ -531,14 +536,34 @@ export function PreorderDetail({
               {batch && (
                 <div className="quick-payment-summary-values">
                   <p>
-                    {batch.verifiedAt && (
+                    {refunded ? (
                       <>
-                        Verificado {cashDate(batch.verifiedAt, zone)}{" "}
-                        ·{" "}
+                        Total devuelto{" "}
+                        <strong>
+                          {money(cents(batch.paidTotal))}
+                        </strong>
+                        {batch.refundedAt && (
+                          <>
+                            {" · "}
+                            {cashDate(batch.refundedAt, zone)}
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {batch.verifiedAt && (
+                          <>
+                            Verificado{" "}
+                            {cashDate(batch.verifiedAt, zone)}
+                            {" · "}
+                          </>
+                        )}
+                        Total pagado{" "}
+                        <strong>
+                          {money(cents(batch.paidTotal))}
+                        </strong>
                       </>
                     )}
-                    Total pagado{" "}
-                    <strong>{money(cents(batch.paidTotal))}</strong>
                   </p>
 
                   <small>
@@ -623,7 +648,7 @@ export function PreorderDetail({
             </section>
           )}
 
-        {quick && !pendingPayment && (
+        {quick && !pendingPayment && !refunded && (
           <QuickSaleActions
             key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
             order={order}
@@ -796,7 +821,7 @@ export function PreorderDetail({
           )}
         </div>
 
-        {quick && !pendingPayment && (
+        {quick && !pendingPayment && !refunded && (
           <div
             className="quick-footer-actions"
             ref={setQuickActionsTarget}
@@ -851,9 +876,11 @@ export function PreorderDetail({
           open
           variant="modal"
           className={
-            compact
-              ? "mp-dialog app-confirm-dialog quick-pending-cancel"
-              : "mp-dialog app-confirm-dialog"
+            confirmation === "cancel"
+              ? "mp-dialog app-confirm-dialog order-cancel-dialog"
+              : compact
+                ? "mp-dialog app-confirm-dialog quick-pending-cancel"
+                : "mp-dialog app-confirm-dialog"
           }
           title={
             confirmation === "cancel"
@@ -874,12 +901,18 @@ export function PreorderDetail({
 
             {confirmation === "cancel" && (
               <label className="sales-label">
-                Motivo de cancelación
+                <span>
+                  Motivo de cancelación{" "}
+                  <span className="cancel-required">*</span>
+                </span>
+
                 <textarea
                   value={reason}
+                  rows={2}
                   minLength={3}
                   maxLength={500}
                   required
+                  placeholder="Indica por qué se cancela la orden"
                   disabled={resource.busy}
                   onChange={(event) => setReason(event.target.value)}
                 />

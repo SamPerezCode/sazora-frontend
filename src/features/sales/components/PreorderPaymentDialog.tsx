@@ -445,10 +445,16 @@ export function PreorderPaymentDialog({
       className={
         quickPay
           ? "preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay"
-          : "preorder-dialog pp-operation-dialog"
+          : mode === "refund"
+            ? "preorder-dialog pp-operation-dialog pp-refund-dialog"
+            : "preorder-dialog pp-operation-dialog"
       }
       headingContent={
-        quickPay ? (
+        mode === "refund" ? (
+          <p className="pp-refund-caption">
+            Orden #{order.id} · Devolución completa
+          </p>
+        ) : quickPay ? (
           <p className="pp-pay-caption">
             Orden #{order.id} · El pago debe cubrir el total completo.
           </p>

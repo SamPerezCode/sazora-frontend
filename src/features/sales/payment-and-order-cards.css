@@ -2068,3 +2068,610 @@ dialog.pp-payment-detail.pp-receipt-detail > .pp-footer {
     max-height: calc(100dvh - 24px);
   }
 }
+
+/* Formulario de devolución completa. */
+
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-operation-dialog.pp-refund-dialog {
+  --form-control-height: 42px;
+  --field-font-size: 14px;
+  --field-label-size: 13px;
+  --field-gap: 4px;
+  --refund-danger: #dc2626;
+
+  box-sizing: border-box;
+  width: min(756px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  font-family: var(--sazora-font-body);
+  text-align: left;
+}
+
+:root[data-theme="dark"] dialog.pp-refund-dialog {
+  --refund-danger: #ff756b;
+}
+
+dialog.pp-refund-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera. */
+
+dialog.pp-refund-dialog > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 2px 12px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 16px 26px 18px;
+  background: var(--sazora-background);
+}
+
+dialog.pp-refund-dialog > .bottom-sheet-heading > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+dialog.pp-refund-dialog > .bottom-sheet-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+dialog.pp-refund-dialog .pp-refund-caption {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.pp-refund-dialog
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+  color: var(--sazora-muted);
+}
+
+/* Altura ajustada al contenido. */
+
+dialog.pp-refund-dialog > .pp-content {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  min-height: 0;
+  gap: 18px;
+  padding: 18px 26px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog.pp-refund-dialog > .pp-content > .pp-subtitle {
+  display: none;
+}
+
+/* Aviso de devolución. */
+
+dialog.pp-refund-dialog .pp-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  color: var(--sazora-heading);
+  font-size: 14px;
+  line-height: 23px;
+}
+
+/* Total y turno de caja. */
+
+dialog.pp-refund-dialog .pp-stack {
+  gap: 18px;
+}
+
+dialog.pp-refund-dialog .pp-total {
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: color-mix(
+    in srgb,
+    var(--sazora-secondary) 45%,
+    var(--sazora-background)
+  );
+}
+
+dialog.pp-refund-dialog .pp-total small {
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+dialog.pp-refund-dialog .pp-total strong {
+  font-size: 28px;
+  line-height: 32px;
+}
+
+dialog.pp-refund-dialog .pp-session-summary,
+dialog.pp-refund-dialog .select-field,
+dialog.pp-refund-dialog .pp-content > .sales-label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+dialog.pp-refund-dialog .pp-session-summary > small:first-child,
+dialog.pp-refund-dialog .pp-content label:not(.pp-check),
+dialog.pp-refund-dialog .select-field-label {
+  color: var(--sazora-heading);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+dialog.pp-refund-dialog input:not([type="checkbox"]),
+dialog.pp-refund-dialog .select-field-trigger,
+dialog.pp-refund-dialog .pp-session-summary > span {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--sazora-input-border);
+  border-radius: 12px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+dialog.pp-refund-dialog .pp-session-summary > span {
+  display: flex;
+  align-items: center;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+
+dialog.pp-refund-dialog
+  .pp-session-summary
+  > small:last-child:not(:first-child) {
+  color: var(--sazora-muted);
+  font-size: 12px;
+}
+
+/* Formas de pago y motivo. */
+
+dialog.pp-refund-dialog .pp-payment {
+  gap: 10px;
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--sazora-surface);
+}
+
+dialog.pp-refund-dialog .pp-payment .pp-line {
+  gap: 8px 16px;
+  font-size: 16px;
+  line-height: 23px;
+}
+
+dialog.pp-refund-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 64px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--sazora-input-border);
+  border-radius: 12px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+dialog.pp-refund-dialog .pp-check {
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+dialog.pp-refund-dialog .pp-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--sazora-accent);
+}
+
+/* Acciones del formulario. */
+
+dialog.pp-refund-dialog > .pp-footer {
+  flex: 0 0 auto;
+  padding: 13px 26px;
+  background: var(--sazora-surface);
+}
+
+:root[data-theme="dark"] dialog.pp-refund-dialog > .pp-footer {
+  background: var(--sazora-secondary);
+}
+
+dialog.pp-refund-dialog .pp-footer .sales-form-actions {
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+dialog.pp-refund-dialog .ui-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.pp-refund-dialog .ui-button[data-variant="secondary"] {
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  border-color: transparent;
+}
+
+dialog.pp-refund-dialog .ui-button[data-variant="danger"] {
+  background: var(--refund-danger);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Detalle de la orden después de devolver el pago. */
+
+dialog.quick-refunded-detail
+  > .preorder-content
+  > .preorder-banner[data-danger] {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--sazora-danger, #dc2626);
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--sazora-danger, #dc2626) 9%,
+    var(--sazora-background)
+  );
+}
+
+dialog.quick-refunded-detail .preorder-banner[data-danger] > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+dialog.quick-refunded-detail > .preorder-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 26px;
+}
+
+dialog.quick-refunded-detail > .preorder-footer > strong {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+dialog.quick-refunded-detail
+  > .preorder-footer
+  > .sales-form-actions {
+  margin-left: auto;
+}
+
+dialog.quick-refunded-detail
+  > .preorder-footer
+  > .sales-form-actions::after {
+  display: none;
+}
+
+dialog.quick-refunded-detail
+  > .preorder-footer
+  .pending-cancel[data-variant="danger"] {
+  background: #dc2626;
+  color: #fff;
+}
+
+:root[data-theme="dark"]
+  dialog.quick-refunded-detail
+  > .preorder-footer
+  .pending-cancel[data-variant="danger"] {
+  background: #ff756b;
+}
+
+@media (max-width: 600px) {
+  dialog.pp-refund-dialog > .bottom-sheet-heading,
+  dialog.pp-refund-dialog > .pp-content,
+  dialog.pp-refund-dialog > .pp-footer,
+  dialog.quick-refunded-detail > .preorder-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  dialog.pp-refund-dialog input:not([type="checkbox"]),
+  dialog.pp-refund-dialog textarea,
+  dialog.pp-refund-dialog .select-field-trigger {
+    font-size: 16px;
+  }
+}
+
+/* Confirmación de cancelación de la orden. */
+
+:root
+  dialog.bottom-sheet.bottom-sheet-modal.app-confirm-dialog.order-cancel-dialog {
+  --cancel-danger: #dc2626;
+
+  box-sizing: border-box;
+  width: min(576px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 14px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  text-align: left;
+}
+
+:root[data-theme="dark"]
+  dialog.app-confirm-dialog.order-cancel-dialog {
+  --cancel-danger: #ff756b;
+}
+
+:root
+  dialog.app-confirm-dialog.order-cancel-dialog
+  > .bottom-sheet-heading {
+  margin: 0;
+  padding: 22px 54px 12px 26px;
+  border: 0;
+  background: transparent;
+}
+
+:root
+  dialog.app-confirm-dialog.order-cancel-dialog
+  > .bottom-sheet-heading
+  h2 {
+  margin: 0;
+  font-family: var(--sazora-font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+
+:root
+  dialog.app-confirm-dialog.order-cancel-dialog
+  > .bottom-sheet-heading
+  .bottom-sheet-close {
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  color: var(--sazora-muted);
+}
+
+:root
+  dialog.app-confirm-dialog.order-cancel-dialog
+  > .mp-dialog-content {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 26px 26px;
+  background: transparent;
+}
+
+:root
+  dialog.app-confirm-dialog.order-cancel-dialog
+  > .mp-dialog-content
+  > p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+dialog.order-cancel-dialog .sales-label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--sazora-heading);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+dialog.order-cancel-dialog .cancel-required {
+  color: var(--cancel-danger);
+}
+
+dialog.order-cancel-dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 64px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--sazora-input-border);
+  border-radius: 12px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+dialog.order-cancel-dialog textarea:focus-visible {
+  border-color: var(--sazora-accent);
+  outline: 2px solid
+    color-mix(in srgb, var(--sazora-accent) 25%, transparent);
+  outline-offset: 1px;
+}
+
+dialog.order-cancel-dialog .sales-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+:root dialog.order-cancel-dialog .ui-button {
+  min-height: 40px;
+  height: auto;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+:root
+  dialog.order-cancel-dialog
+  .ui-button[data-variant="secondary"] {
+  border-color: transparent;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  box-shadow: 0 2px 3px rgb(15 23 42 / 10%);
+}
+
+:root dialog.order-cancel-dialog .ui-button[data-variant="danger"] {
+  border-color: transparent;
+  background: var(--cancel-danger);
+  color: #fff;
+}
+
+:root
+  dialog.order-cancel-dialog
+  .ui-button[data-variant="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cancel-danger) 90%, black);
+}
+
+@media (max-width: 480px) {
+  :root
+    dialog.app-confirm-dialog.order-cancel-dialog
+    > .bottom-sheet-heading {
+    padding-left: 18px;
+  }
+
+  :root
+    dialog.app-confirm-dialog.order-cancel-dialog
+    > .mp-dialog-content {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+}
+
+/* Colores del listado de órdenes. */
+
+.mp-page .preorders {
+  --order-card-success: #008653;
+  --order-card-warning: #a66300;
+  --order-card-danger: #dc2626;
+  --order-card-neutral: var(--sazora-heading);
+}
+
+:root[data-theme="dark"] .mp-page .preorders {
+  --order-card-success: #35c982;
+  --order-card-warning: #f5b544;
+  --order-card-danger: #ff7972;
+}
+
+.mp-page .preorders .preorder-card {
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  border: 1px solid var(--sazora-outline);
+}
+
+.mp-page .preorders .preorder-card-meta,
+.mp-page .preorders .preorder-card-customer {
+  color: var(--sazora-muted);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="PENDING"] {
+  color: var(--order-card-warning);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="VERIFIED"] {
+  color: var(--order-card-success);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="CONSUMED"] {
+  color: var(--order-card-neutral);
+}
+
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="REFUNDED"],
+.mp-page
+  .preorders
+  .preorder-card
+  .preorder-payment[data-status="VOIDED"] {
+  color: var(--order-card-danger);
+}
+
+.mp-page .preorders .preorder-card .preorder-payment {
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.mp-page .preorders .preorder-card-state {
+  color: var(--sazora-heading);
+  background: var(--sazora-secondary);
+}
+
+.mp-page .preorders .preorder-card-fulfillment[data-kind="ready"] {
+  color: var(--order-card-success);
+  background: color-mix(
+    in srgb,
+    var(--order-card-success) 10%,
+    transparent
+  );
+}
+
+.mp-page .preorders .preorder-card-fulfillment[data-kind="prepare"] {
+  color: var(--order-card-warning);
+  background: color-mix(
+    in srgb,
+    var(--order-card-warning) 10%,
+    transparent
+  );
+}

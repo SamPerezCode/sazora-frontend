@@ -920,6 +920,10 @@ function SalesContent({
           className={
             quickOrderDetail
               ? `preorder-dialog quick-pending-detail quick-order-detail ${
+                  active?.paymentStatus === "REFUNDED"
+                    ? "quick-refunded-detail"
+                    : ""
+                } ${
                   active?.paymentStatus === "VERIFIED"
                     ? "quick-verified-detail"
                     : ""
