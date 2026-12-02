@@ -224,12 +224,26 @@ export function TrackingContent({
             <section className="pm-panel pm-stack">
               <h2>{status.text}</h2>
 
-              {tracking.requestStatus === "NEW" && (
+              {(tracking.requestStatus === "NEW" ||
+                (tracking.serviceType === "TAKEAWAY" &&
+                  tracking.requestStatus === "CONTACTED")) && (
                 <p className="pm-muted">
                   El negocio revisará tu solicitud antes de
                   convertirla en un pedido.
+                  {tracking.serviceType === "TAKEAWAY" &&
+                    " Enviar esta solicitud no registra un pago ni la envía a cocina."}
                 </p>
               )}
+
+              {tracking.serviceType === "TAKEAWAY" &&
+                tracking.requestStatus === "ACCEPTED" &&
+                tracking.orderStatus === "OPEN" && (
+                  <p className="pm-muted">
+                    El negocio aceptó tu solicitud y creó el pedido.
+                    El pedido todavía no se ha enviado a preparación.
+                    Consulta con el negocio las instrucciones de pago.
+                  </p>
+                )}
 
               <dl className="pm-review pm-review-grid">
                 <div>
@@ -264,9 +278,9 @@ export function TrackingContent({
               <h2>Enviar por WhatsApp</h2>
 
               <p className="pm-muted">
-                Recibimos tu solicitud. Envíala también por WhatsApp
-                para que el negocio pueda confirmar disponibilidad,
-                domicilio y forma de pago.
+                {tracking.serviceType === "TAKEAWAY"
+                  ? "Tu solicitud ya fue recibida. Puedes compartirla por WhatsApp para coordinar la recogida y las instrucciones de pago con el negocio."
+                  : "Tu solicitud ya fue recibida. Puedes compartirla por WhatsApp para coordinar la entrega y las instrucciones de pago con el negocio."}
               </p>
 
               {whatsappUrl ? (
@@ -282,36 +296,10 @@ export function TrackingContent({
                 </a>
               ) : (
                 <p className="pm-notice" role="status">
-                  {business
-                    ? "El negocio no tiene un número de WhatsApp configurado."
-                    : "No pudimos obtener el teléfono del negocio. Puedes copiar el resumen y consultar el estado."}
+                  No pudimos obtener un número de WhatsApp válido del
+                  negocio.
                 </p>
               )}
-
-              <button
-                type="button"
-                className="pm-secondary pm-inline"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      whatsappMessage
-                    );
-
-                    setToast("Resumen copiado");
-                  } catch {
-                    if (summaryDetails.current) {
-                      summaryDetails.current.open = true;
-                    }
-
-                    setToast(
-                      "Selecciona el resumen para copiarlo manualmente."
-                    );
-                  }
-                }}
-              >
-                <Copy size={16} aria-hidden="true" />
-                Copiar resumen
-              </button>
 
               <details
                 ref={summaryDetails}
@@ -319,30 +307,45 @@ export function TrackingContent({
               >
                 <summary>Ver resumen del pedido</summary>
 
+                <div className="pm-whatsapp-summary-tools">
+                  <button
+                    type="button"
+                    className="pm-copy-summary-button"
+                    aria-label="Copiar mensaje para WhatsApp"
+                    title="Copiar mensaje"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          whatsappMessage
+                        );
+                        setToast("Mensaje copiado");
+                      } catch {
+                        const textarea =
+                          summaryDetails.current?.querySelector(
+                            "textarea"
+                          );
+
+                        textarea?.focus();
+                        textarea?.select();
+
+                        setToast(
+                          "Selecciona el mensaje y cópialo manualmente."
+                        );
+                      }
+                    }}
+                  >
+                    <Copy size={15} aria-hidden="true" />
+                  </button>
+                </div>
+
                 <textarea
-                  aria-label="Resumen del pedido para WhatsApp"
+                  aria-label="Mensaje preparado para WhatsApp"
                   readOnly
                   value={whatsappMessage}
-                  rows={12}
+                  rows={8}
                   onFocus={(event) => event.currentTarget.select()}
                 />
               </details>
-
-              {!checkout && (
-                <p className="pm-muted">
-                  Este enlace de seguimiento no incluye tus datos de
-                  contacto en el resumen. Puedes añadirlos en
-                  WhatsApp.
-                </p>
-              )}
-
-              {tracking.requestStatus === "NEW" ||
-              tracking.requestStatus === "CONTACTED" ? (
-                <p className="pm-muted">
-                  Tu pedido todavía no está confirmado. El negocio lo
-                  aceptará después de verificar los datos y el pago.
-                </p>
-              ) : null}
 
               <p className="pm-muted">
                 Si WhatsApp no se abrió automáticamente, usa el botón.

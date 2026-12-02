@@ -1116,3 +1116,265 @@
   line-height: 22px;
   overflow-wrap: anywhere;
 }
+
+/* Solicitud pública para recoger: datos y revisión. */
+
+dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--pickup-checkout {
+  --form-control-height: 42px;
+  --field-font-size: 14px;
+  --field-label-size: 13px;
+  --field-gap: 4px;
+  --textarea-font-size: 14px;
+
+  box-sizing: border-box;
+  inset: 0;
+  width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border-radius: 14px;
+}
+
+/* Título, paso y cierre. */
+
+dialog.pm-dialog--pickup-checkout > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 2px 8px;
+  padding: 14px 16px;
+}
+
+dialog.pm-dialog--pickup-checkout
+  > .bottom-sheet-heading
+  > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+dialog.pm-dialog--pickup-checkout > .bottom-sheet-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 25px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-checkout-step {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  color: var(--pm-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+dialog.pm-dialog--pickup-checkout
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+}
+
+/* Contenido desplazable y footer visible. */
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-form {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-content {
+  flex: 0 1 auto;
+  padding: 18px;
+  scrollbar-gutter: auto;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-stack {
+  gap: 14px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-notice {
+  padding: 12px;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* Tipo de servicio y sede. */
+
+dialog.pm-dialog--pickup-checkout .pm-service-options button {
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-service-options svg {
+  width: 16px;
+  height: 16px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-notice.pm-between {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  background: transparent;
+  border: 1px solid var(--pm-border);
+}
+
+dialog.pm-dialog--pickup-checkout .pm-text-button {
+  font-size: 12px;
+}
+
+/* Datos del cliente. */
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-content label {
+  color: var(--pm-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+dialog.pm-dialog--pickup-checkout input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--pm-border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--pm-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.pm-dialog--pickup-checkout textarea {
+  min-height: 72px;
+  height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--pm-border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--pm-ink);
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+dialog.pm-dialog--pickup-checkout input[aria-invalid="true"],
+dialog.pm-dialog--pickup-checkout textarea[aria-invalid="true"] {
+  border-color: #c62828;
+}
+
+/* Revisión antes de enviar. */
+
+dialog.pm-dialog--pickup-checkout .pm-review {
+  gap: 12px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-review dt,
+dialog.pm-dialog--pickup-checkout .pm-field-label {
+  margin-bottom: 4px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-review dd {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-summary-list {
+  border-radius: 14px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-summary-list li {
+  gap: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Resumen y acción principal. */
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-footer {
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--pm-canvas);
+}
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-footer > p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.pm-dialog--pickup-checkout .pm-dialog-footer > .pm-primary {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Móvil, incluida altura reducida. */
+
+@media (max-width: 480px) {
+  dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--pickup-checkout {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 14px;
+  }
+
+  dialog.pm-dialog--pickup-checkout input:not([type="checkbox"]),
+  dialog.pm-dialog--pickup-checkout textarea {
+    font-size: 16px;
+  }
+
+  dialog.pm-dialog--pickup-checkout .pm-dialog-content {
+    padding: 14px;
+  }
+}
+
+/* Copia de respaldo dentro del resumen de WhatsApp. */
+
+.pm-root .pm-whatsapp-summary-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 4px;
+}
+
+.pm-root .pm-copy-summary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border: 1px solid var(--pm-border);
+  border-radius: 8px;
+  background: var(--pm-surface);
+  color: var(--pm-ink);
+}
+
+.pm-root .pm-copy-summary-button:hover {
+  background: color-mix(
+    in srgb,
+    var(--pm-brand) 8%,
+    var(--pm-surface)
+  );
+}
+
+.pm-root .pm-whatsapp-summary textarea {
+  height: 176px;
+  min-height: 120px;
+  max-height: 260px;
+  margin-top: 0;
+  resize: vertical;
+}

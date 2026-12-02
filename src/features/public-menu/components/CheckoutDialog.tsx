@@ -42,6 +42,7 @@ export function CheckoutDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const locked = busy || uncertain;
+  const pickup = draft.serviceType === "TAKEAWAY";
 
   const total = rows.reduce(
     (sum, row) =>
@@ -92,13 +93,23 @@ export function CheckoutDialog({
       title={
         step === 1 ? "Completa tu solicitud" : "Revisa tu solicitud"
       }
-      className="pm-dialog pm-dialog--checkout"
+      className={
+        pickup
+          ? "pm-dialog pm-dialog--checkout pm-dialog--pickup-checkout"
+          : "pm-dialog pm-dialog--checkout"
+      }
+      headingContent={
+        pickup ? (
+          <p className="pm-checkout-step">Paso {step} de 2</p>
+        ) : undefined
+      }
       busy={busy}
       onClose={onClose}
       onBack={step === 2 ? () => setStep(1) : undefined}
     >
-      <p className="pm-dialog-caption">Paso {step} de 2</p>
-
+      {!pickup && (
+        <p className="pm-dialog-caption">Paso {step} de 2</p>
+      )}
       <div
         className="pm-progress"
         role="progressbar"
