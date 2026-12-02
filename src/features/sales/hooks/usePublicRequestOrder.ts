@@ -272,6 +272,38 @@ export function usePublicRequestOrder(
     }
 
     return run(async () => {
+      if (
+        action === "accept" &&
+        data.request.serviceType === "TAKEAWAY"
+      ) {
+        const current = await readRequest(
+          id,
+          session.accessToken,
+          new AbortController().signal,
+          hasPermission(session, "orders.read")
+        );
+
+        const existingOrderId =
+          current.order?.id ?? current.request.orderId;
+
+        if (
+          current.request.status === "ACCEPTED" ||
+          existingOrderId
+        ) {
+          if (alive.current && existingOrderId) {
+            setCreatedId(existingOrderId);
+          }
+
+          return "La solicitud ya tenía un pedido. Se recuperó el vínculo existente.";
+        }
+
+        if (!["NEW", "CONTACTED"].includes(current.request.status)) {
+          throw new Error(
+            "La solicitud cambió de estado. Consulta su información antes de continuar."
+          );
+        }
+      }
+
       const result = await changeRequest(
         id,
         action,

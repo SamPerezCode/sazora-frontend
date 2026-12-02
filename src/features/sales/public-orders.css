@@ -641,3 +641,119 @@
     min-height: 44px;
   }
 }
+
+/* Aceptación de una solicitud para recoger. */
+
+dialog.bottom-sheet.bottom-sheet-modal.por-dialog.por-pickup-accept {
+  --button-primary-background: var(--sazora-accent);
+  --button-primary-foreground: var(--sazora-on-accent);
+
+  box-sizing: border-box;
+  inset: 0;
+  width: min(576px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 14px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+}
+
+dialog.por-pickup-accept > .bottom-sheet-heading {
+  margin: 0;
+  padding: 20px 26px 12px;
+  border: 0;
+  background: transparent;
+}
+
+dialog.por-pickup-accept > .bottom-sheet-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+dialog.por-pickup-accept > .bottom-sheet-heading .bottom-sheet-close {
+  width: 28px;
+  height: 28px;
+  color: var(--sazora-muted);
+}
+
+dialog.por-pickup-accept > .por-dialog-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 26px 20px;
+  background: transparent;
+}
+
+dialog.por-pickup-accept > .por-dialog-body > p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+dialog.por-pickup-accept .por-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 12px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+dialog.por-pickup-accept .por-check input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--sazora-accent);
+}
+
+dialog.por-pickup-accept > .por-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 26px 24px;
+  border: 0;
+  background: transparent;
+}
+
+dialog.por-pickup-accept .ui-button {
+  min-height: 40px;
+  height: auto;
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.por-pickup-accept .ui-button[data-variant="secondary"] {
+  border-color: transparent;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+}
+
+@media (max-width: 480px) {
+  dialog.por-pickup-accept > .bottom-sheet-heading,
+  dialog.por-pickup-accept > .por-dialog-body,
+  dialog.por-pickup-accept > .por-dialog-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  dialog.por-pickup-accept > .por-dialog-footer .ui-button {
+    flex: 1 1 auto;
+  }
+}

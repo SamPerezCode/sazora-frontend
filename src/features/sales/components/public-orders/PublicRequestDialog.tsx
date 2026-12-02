@@ -153,11 +153,13 @@ export function RequestDialog({
             ? "Pedido confirmado y enviado a cocina"
             : order?.paymentStatus === "CONSUMED"
               ? "Pago utilizado por la venta"
-              : verified
-                ? "Pago verificado"
-                : orderId || row?.status === "ACCEPTED"
-                  ? "Pedido creado · Pendiente de consulta"
-                  : "";
+              : pending && row?.serviceType === "TAKEAWAY"
+                ? "Pedido creado · Pendiente de pago"
+                : verified
+                  ? "Pago verificado"
+                  : orderId || row?.status === "ACCEPTED"
+                    ? "Pedido creado · Pendiente de consulta"
+                    : "";
 
   const whatsapp =
     row &&
@@ -585,7 +587,11 @@ export function RequestDialog({
           id="public-request-review"
           open
           variant="modal"
-          className="por-dialog por-request-dialog"
+          className={
+            modal === "accept" && row?.serviceType === "TAKEAWAY"
+              ? "por-dialog por-request-dialog por-pickup-accept"
+              : "por-dialog por-request-dialog"
+          }
           title={
             modal === "accept"
               ? "Crear pedido y continuar con el pago"
@@ -600,9 +606,9 @@ export function RequestDialog({
             {modal === "accept" ? (
               <>
                 <p>
-                  Se creará el pedido pendiente de pago. Podrás
-                  registrar el pago y confirmar el pedido sin salir de
-                  esta solicitud.
+                  {row?.serviceType === "TAKEAWAY"
+                    ? "Se creará un único pedido para recoger, pendiente de pago. Después podrás registrar el pago y confirmar su envío a preparación desde esta solicitud."
+                    : "Se creará el pedido pendiente de pago. Podrás registrar el pago y confirmar el pedido sin salir de esta solicitud."}
                 </p>
 
                 <label className="por-check">
