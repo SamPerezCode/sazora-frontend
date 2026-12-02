@@ -757,3 +757,58 @@ dialog.por-pickup-accept .ui-button[data-variant="secondary"] {
     flex: 1 1 auto;
   }
 }
+
+/* Pago pendiente en el detalle de una solicitud. */
+
+dialog.por-request-dialog {
+  --por-pending-color: #a66300;
+}
+
+:root[data-theme="dark"] dialog.por-request-dialog {
+  --por-pending-color: #f5b544;
+}
+
+dialog.por-request-dialog .por-badge[data-status="PENDING"],
+dialog.por-request-dialog .preorder-payment[data-status="PENDING"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid
+    color-mix(in srgb, var(--por-pending-color) 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--por-pending-color) 9%,
+    transparent
+  );
+  color: var(--por-pending-color);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+dialog.por-request-dialog
+  .preorder-payment[data-status="PENDING"]
+  > svg {
+  flex-shrink: 0;
+}
+
+/* Evitar un footer vacío cuando no hay acciones disponibles. */
+
+dialog.por-request-dialog > .por-dialog-footer:empty {
+  display: none;
+}
+
+/* Etiqueta superior: pedido creado o aceptado. */
+
+dialog.por-request-dialog .por-badge[data-status="ACCEPTED"] {
+  color: var(--sazora-success, #008653);
+  background: color-mix(
+    in srgb,
+    var(--sazora-success, #008653) 12%,
+    transparent
+  );
+  border: 0;
+  border-radius: 999px;
+}

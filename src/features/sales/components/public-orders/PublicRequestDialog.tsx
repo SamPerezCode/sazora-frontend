@@ -218,12 +218,6 @@ export function RequestDialog({
             </p>
           )}
 
-          {resource.notice && (
-            <p className="por-notice" role="status">
-              {resource.notice}
-            </p>
-          )}
-
           <div>
             <Button
               size="sm"
@@ -354,8 +348,7 @@ export function RequestDialog({
             <section className="por-order-section">
               <div className="por-toolbar">
                 <strong>Pedido #{order.id}</strong>
-
-                <PaymentBadge status={order.paymentStatus} />
+                <PaymentBadge status={order.paymentStatus} showIcon />
               </div>
 
               <div className="por-toolbar">
@@ -501,14 +494,6 @@ export function RequestDialog({
         </div>
 
         <div className="por-dialog-footer">
-          <Button
-            variant="secondary"
-            disabled={resource.busy}
-            onClick={close}
-          >
-            Cerrar
-          </Button>
-
           {manageable && (
             <>
               <Button
