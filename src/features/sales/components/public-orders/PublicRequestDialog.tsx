@@ -34,7 +34,7 @@ import {
 } from "./PublicOrderShared";
 
 import "../../preorders.css";
-
+import "../../payment-and-order-cards.css";
 type Modal =
   | "accept"
   | "reject"

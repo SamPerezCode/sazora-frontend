@@ -2780,3 +2780,23 @@ dialog.quick-closed-detail
     padding: 12px 16px;
   }
 }
+
+/* Pago de pedidos para recoger: altura según el contenido. */
+
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-operation-dialog.pp-pickup-pay {
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+}
+
+dialog.pp-lovable-pay.pp-pickup-pay > .pp-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-operation-dialog.pp-pickup-pay {
+    max-height: calc(100dvh - 24px);
+  }
+}

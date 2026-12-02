@@ -53,10 +53,10 @@ export function PreorderPaymentDialog({
   const { session } = useAppShell();
   const id = useId();
 
-  const quickPay =
-    mode === "pay" &&
-    order.serviceType === "TAKEAWAY" &&
-    order.sourceChannel === "IN_PERSON";
+  const styledPay =
+    mode === "pay" && order.serviceType === "TAKEAWAY";
+
+  const pickupPay = styledPay && order.sourceChannel !== "IN_PERSON";
 
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -443,8 +443,10 @@ export function PreorderPaymentDialog({
       open
       variant="modal"
       className={
-        quickPay
-          ? "preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay"
+        styledPay
+          ? `preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay${
+              pickupPay ? " pp-pickup-pay" : ""
+            }`
           : mode === "refund"
             ? "preorder-dialog pp-operation-dialog pp-refund-dialog"
             : "preorder-dialog pp-operation-dialog"
@@ -454,7 +456,7 @@ export function PreorderPaymentDialog({
           <p className="pp-refund-caption">
             Orden #{order.id} · Devolución completa
           </p>
-        ) : quickPay ? (
+        ) : styledPay ? (
           <p className="pp-pay-caption">
             Orden #{order.id} · El pago debe cubrir el total completo.
           </p>
@@ -794,6 +796,14 @@ export function PreorderPaymentDialog({
             disabled={
               !data ||
               !order.total ||
+              (pickupPay &&
+                !intent &&
+                (result.loading ||
+                  !!result.error ||
+                  !cashSessionId ||
+                  !preview.valid ||
+                  order.status !== "OPEN" ||
+                  order.paymentStatus !== "PENDING")) ||
               (mode === "refund" && (!!intent || !confirmedRefund))
             }
             onClick={() => void submit()}
