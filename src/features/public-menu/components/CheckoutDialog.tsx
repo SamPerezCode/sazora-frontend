@@ -22,6 +22,7 @@ export function CheckoutDialog({
   onDraft,
   onClose,
   onChangeLocation,
+  canChangeLocation = true,
   onSubmit,
 }: {
   draft: CheckoutDraft;
@@ -34,6 +35,7 @@ export function CheckoutDialog({
   onDraft: (draft: CheckoutDraft) => void;
   onClose: () => void;
   onChangeLocation: () => void;
+  canChangeLocation?: boolean;
   onSubmit: (draft: CheckoutDraft) => void;
 }) {
   const [step, setStep] = useState<1 | 2>(1);
@@ -158,13 +160,15 @@ export function CheckoutDialog({
                   {location.phone && <p>{location.phone}</p>}
                 </div>
 
-                <button
-                  type="button"
-                  className="pm-text-button"
-                  onClick={onChangeLocation}
-                >
-                  Cambiar punto de venta
-                </button>
+                {canChangeLocation && (
+                  <button
+                    type="button"
+                    className="pm-text-button"
+                    onClick={onChangeLocation}
+                  >
+                    Cambiar punto de venta
+                  </button>
+                )}
               </div>
 
               <TextField

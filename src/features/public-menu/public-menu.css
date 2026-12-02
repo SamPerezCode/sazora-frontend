@@ -1082,3 +1082,37 @@
   font-size: 0.875rem;
   resize: vertical;
 }
+
+/* Punto de venta único: información fija, sin selector. */
+
+.pm-root .pm-location-fixed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  color: var(--pm-ink);
+}
+
+.pm-root .pm-location-fixed > svg {
+  flex: 0 0 auto;
+  color: var(--pm-brand);
+}
+
+.pm-root .pm-location-fixed > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-root .pm-location-fixed small {
+  color: var(--pm-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.pm-root .pm-location-fixed strong {
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}

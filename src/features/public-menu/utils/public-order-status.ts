@@ -1,6 +1,105 @@
 import type { PublicTracking } from "../schemas/public-menu.schema";
+function takeawayStatusOf(tracking: PublicTracking) {
+  const labels = [
+    "Solicitud recibida",
+    "Solicitud aceptada",
+    "En preparación",
+    "Listo",
+    "Entregado",
+  ];
 
+  if (tracking.requestStatus === "REJECTED") {
+    return {
+      labels,
+      index: 0,
+      text: "Solicitud rechazada",
+      stopped: true,
+    };
+  }
+
+  if (
+    tracking.requestStatus === "CANCELLED" ||
+    tracking.orderStatus === "CANCELLED"
+  ) {
+    return {
+      labels,
+      index: 0,
+      text: "Pedido cancelado",
+      stopped: true,
+    };
+  }
+
+  if (tracking.orderStatus === "CLOSED") {
+    return {
+      labels,
+      index: 4,
+      text: "Pedido finalizado",
+      stopped: false,
+    };
+  }
+
+  if (tracking.orderStatus === "DELIVERED") {
+    return {
+      labels,
+      index: 4,
+      text: "Entregado · Pendiente de finalizar venta",
+      stopped: false,
+    };
+  }
+
+  if (tracking.orderStatus === "CONFIRMED") {
+    if (
+      tracking.preparationStatus === "READY" ||
+      tracking.preparationStatus === "DELIVERED"
+    ) {
+      return {
+        labels,
+        index: 3,
+        text: "Listo · Pendiente de entrega",
+        stopped: false,
+      };
+    }
+
+    if (tracking.preparationStatus === "IN_PREPARATION") {
+      return {
+        labels,
+        index: 2,
+        text: "En preparación",
+        stopped: false,
+      };
+    }
+
+    return {
+      labels,
+      index: 1,
+      text: "Pedido confirmado",
+      stopped: false,
+    };
+  }
+
+  if (tracking.requestStatus === "ACCEPTED") {
+    return {
+      labels,
+      index: 1,
+      text: "Solicitud aceptada",
+      stopped: false,
+    };
+  }
+
+  return {
+    labels,
+    index: 0,
+    text:
+      tracking.requestStatus === "CONTACTED"
+        ? "Solicitud en revisión"
+        : "Pendiente de revisión del negocio",
+    stopped: false,
+  };
+}
 export function statusOf(tracking: PublicTracking) {
+  if (tracking.serviceType === "TAKEAWAY") {
+    return takeawayStatusOf(tracking);
+  }
   const delivery = tracking.serviceType === "DELIVERY";
   const labels = [
     "Solicitud recibida",

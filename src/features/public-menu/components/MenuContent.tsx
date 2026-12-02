@@ -126,9 +126,12 @@ export function MenuContent({
     return () => observer.disconnect();
   }, [menu, query]);
 
-  const location = menu.locations.find(
-    (item) => item.id === locationId
-  );
+  const canChooseLocation = menu.locations.length > 1;
+
+  const location =
+    menu.locations.length === 1
+      ? menu.locations[0]
+      : menu.locations.find((item) => item.id === locationId);
   const products = menu.categories.flatMap(
     (category) => category.products
   );
@@ -200,6 +203,8 @@ export function MenuContent({
   }
 
   function focusLocation() {
+    if (!canChooseLocation) return;
+
     setDialog(null);
 
     window.requestAnimationFrame(() => {
@@ -429,28 +434,41 @@ export function MenuContent({
         {menu.locations.length > 0 && (
           <section className="pm-location-panel">
             <h2>
-              {business.publicOrderingEnabled
-                ? "¿En qué punto quieres hacer tu pedido?"
-                : "Selecciona un punto de venta"}
+              {canChooseLocation
+                ? business.publicOrderingEnabled
+                  ? "¿En qué punto quieres hacer tu pedido?"
+                  : "Selecciona un punto de venta"
+                : "Punto de venta"}
             </h2>
 
             <div className="pm-location-grid">
-              <SelectField
-                id="pm-location"
-                label="Punto de venta"
-                hideLabel
-                placeholder="Selecciona un punto de venta"
-                value={location?.id ?? ""}
-                options={menu.locations.map((item) => ({
-                  value: item.id,
-                  label:
-                    item.name +
-                    (item.address ? " · " + item.address : ""),
-                }))}
-                onValueChange={chooseLocation}
-                contentClassName="pm-select-content"
-                contentStyle={theme}
-              />
+              {canChooseLocation ? (
+                <SelectField
+                  id="pm-location"
+                  label="Punto de venta"
+                  hideLabel
+                  placeholder="Selecciona un punto de venta"
+                  value={location?.id ?? ""}
+                  options={menu.locations.map((item) => ({
+                    value: item.id,
+                    label:
+                      item.name +
+                      (item.address ? " · " + item.address : ""),
+                  }))}
+                  onValueChange={chooseLocation}
+                  contentClassName="pm-select-content"
+                  contentStyle={theme}
+                />
+              ) : (
+                <div className="pm-location-fixed">
+                  <MapPin size={18} aria-hidden="true" />
+
+                  <div>
+                    <small>Punto de venta</small>
+                    <strong>{location?.name}</strong>
+                  </div>
+                </div>
+              )}
 
               {location && (
                 <div className="pm-location-contact">
@@ -782,6 +800,7 @@ export function MenuContent({
           error={submitError}
           onDraft={setDraft}
           onClose={() => setDialog(null)}
+          canChangeLocation={canChooseLocation}
           onChangeLocation={focusLocation}
           onSubmit={(customer) => void submit(customer)}
         />
