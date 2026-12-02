@@ -57,15 +57,5 @@ export function buildWhatsAppOrderMessage(
     `Subtotal de productos: ${money(tracking.subtotal, "COP")}`
   );
 
-  if (customer?.notes.trim()) {
-    sections.push("", `Notas generales: ${customer.notes.trim()}`);
-  }
-
-  sections.push(
-    "",
-    "La disponibilidad, el domicilio y el pago están pendientes de confirmación.",
-    "Quedo atento a la confirmación y las instrucciones de pago."
-  );
-
   return sections.join("\n");
 }
