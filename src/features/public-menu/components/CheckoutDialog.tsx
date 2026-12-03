@@ -94,22 +94,18 @@ export function CheckoutDialog({
         step === 1 ? "Completa tu solicitud" : "Revisa tu solicitud"
       }
       className={
-        pickup
-          ? "pm-dialog pm-dialog--checkout pm-dialog--pickup-checkout"
-          : "pm-dialog pm-dialog--checkout"
+        "pm-dialog pm-dialog--checkout pm-dialog--order-checkout " +
+        (pickup
+          ? "pm-dialog--pickup-checkout"
+          : "pm-dialog--delivery-checkout")
       }
       headingContent={
-        pickup ? (
-          <p className="pm-checkout-step">Paso {step} de 2</p>
-        ) : undefined
+        <p className="pm-checkout-step">Paso {step} de 2</p>
       }
       busy={busy}
       onClose={onClose}
       onBack={step === 2 ? () => setStep(1) : undefined}
     >
-      {!pickup && (
-        <p className="pm-dialog-caption">Paso {step} de 2</p>
-      )}
       <div
         className="pm-progress"
         role="progressbar"
@@ -158,8 +154,7 @@ export function CheckoutDialog({
                     aria-pressed={draft.serviceType === "DELIVERY"}
                     onClick={() => change("serviceType", "DELIVERY")}
                   >
-                    <Bike size={20} aria-hidden="true" />
-                    Domicilio
+                    <Bike size={20} aria-hidden="true" />A domicilio
                   </button>
                 </div>
               </div>
@@ -224,9 +219,9 @@ export function CheckoutDialog({
 
               {draft.serviceType === "DELIVERY" && (
                 <>
-                  <TextAreaField
-                    label="Dirección del domicilio"
-                    placeholder="Calle, número, edificio y apartamento"
+                  <TextField
+                    label="Dirección de entrega"
+                    placeholder="Ej. Calle de Pruebas 123, edificio de prueba"
                     autoComplete="street-address"
                     required
                     maxLength={300}

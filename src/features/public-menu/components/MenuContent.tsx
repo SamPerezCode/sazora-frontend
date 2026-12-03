@@ -334,7 +334,13 @@ export function MenuContent({
                 onClick={() => setDialog({ kind: "cart" })}
               >
                 <ShoppingBag size={18} aria-hidden="true" />
-                Mi pedido{count > 0 ? " · " + count : ""}
+                <span>Mi pedido</span>
+
+                {count > 0 && (
+                  <span className="pm-header-order-count">
+                    {count > 99 ? "99+" : count}
+                  </span>
+                )}
               </button>
             )}
           </div>
@@ -545,7 +551,11 @@ export function MenuContent({
                   <article
                     key={product.id}
                     className="pm-product-card"
-                    data-selected={!!line}
+                    data-unavailable={
+                      business.publicOrderingEnabled &&
+                      !!location &&
+                      !canOrder
+                    }
                   >
                     <button
                       type="button"
@@ -689,8 +699,8 @@ export function MenuContent({
             onClick={() => setDialog({ kind: "cart" })}
           >
             <span className="pm-inline">
-              <ShoppingBag size={20} />
-              {count} {count === 1 ? "producto" : "productos"}
+              <ShoppingBag size={20} aria-hidden="true" /> {count}{" "}
+              {count === 1 ? "producto" : "productos"}
             </span>
             <span>
               Ver pedido · {money(total, business.currencyCode)}

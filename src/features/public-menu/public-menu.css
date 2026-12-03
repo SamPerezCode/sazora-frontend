@@ -1119,7 +1119,7 @@
 
 /* Solicitud pública para recoger: datos y revisión. */
 
-dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--pickup-checkout {
+dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--order-checkout {
   --form-control-height: 42px;
   --field-font-size: 14px;
   --field-label-size: 13px;
@@ -1139,27 +1139,27 @@ dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--pickup-checkout {
 
 /* Título, paso y cierre. */
 
-dialog.pm-dialog--pickup-checkout > .bottom-sheet-heading {
+dialog.pm-dialog--order-checkout > .bottom-sheet-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 28px;
   gap: 2px 8px;
   padding: 14px 16px;
 }
 
-dialog.pm-dialog--pickup-checkout
+dialog.pm-dialog--order-checkout
   > .bottom-sheet-heading
   > div:first-child {
   grid-column: 1;
   grid-row: 1;
 }
 
-dialog.pm-dialog--pickup-checkout > .bottom-sheet-heading h2 {
+dialog.pm-dialog--order-checkout > .bottom-sheet-heading h2 {
   margin: 0;
   font-size: 18px;
   line-height: 25px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-checkout-step {
+dialog.pm-dialog--order-checkout .pm-checkout-step {
   grid-column: 1;
   grid-row: 2;
   margin: 0;
@@ -1168,7 +1168,7 @@ dialog.pm-dialog--pickup-checkout .pm-checkout-step {
   line-height: 16px;
 }
 
-dialog.pm-dialog--pickup-checkout
+dialog.pm-dialog--order-checkout
   > .bottom-sheet-heading
   > .bottom-sheet-close {
   grid-column: 2;
@@ -1180,22 +1180,22 @@ dialog.pm-dialog--pickup-checkout
 
 /* Contenido desplazable y footer visible. */
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-form {
+dialog.pm-dialog--order-checkout .pm-dialog-form {
   flex: 0 1 auto;
   min-height: 0;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-content {
+dialog.pm-dialog--order-checkout .pm-dialog-content {
   flex: 0 1 auto;
   padding: 18px;
   scrollbar-gutter: auto;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-stack {
+dialog.pm-dialog--order-checkout .pm-stack {
   gap: 14px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-notice {
+dialog.pm-dialog--order-checkout .pm-notice {
   padding: 12px;
   border-radius: 13px;
   font-size: 13px;
@@ -1204,7 +1204,7 @@ dialog.pm-dialog--pickup-checkout .pm-notice {
 
 /* Tipo de servicio y sede. */
 
-dialog.pm-dialog--pickup-checkout .pm-service-options button {
+dialog.pm-dialog--order-checkout .pm-service-options button {
   justify-content: center;
   gap: 8px;
   min-height: 44px;
@@ -1214,25 +1214,25 @@ dialog.pm-dialog--pickup-checkout .pm-service-options button {
   line-height: 18px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-service-options svg {
+dialog.pm-dialog--order-checkout .pm-service-options svg {
   width: 16px;
   height: 16px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-notice.pm-between {
+dialog.pm-dialog--order-checkout .pm-notice.pm-between {
   flex-wrap: wrap;
   gap: 8px 12px;
   background: transparent;
   border: 1px solid var(--pm-border);
 }
 
-dialog.pm-dialog--pickup-checkout .pm-text-button {
+dialog.pm-dialog--order-checkout .pm-text-button {
   font-size: 12px;
 }
 
 /* Datos del cliente. */
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-content label {
+dialog.pm-dialog--order-checkout .pm-dialog-content label {
   color: var(--pm-ink);
   font-size: 13px;
   font-weight: 600;
@@ -1241,7 +1241,7 @@ dialog.pm-dialog--pickup-checkout .pm-dialog-content label {
   text-transform: none;
 }
 
-dialog.pm-dialog--pickup-checkout input:not([type="checkbox"]) {
+dialog.pm-dialog--order-checkout input:not([type="checkbox"]) {
   box-sizing: border-box;
   height: 42px;
   min-height: 42px;
@@ -1254,7 +1254,7 @@ dialog.pm-dialog--pickup-checkout input:not([type="checkbox"]) {
   line-height: 20px;
 }
 
-dialog.pm-dialog--pickup-checkout textarea {
+dialog.pm-dialog--order-checkout textarea {
   min-height: 72px;
   height: 72px;
   padding: 10px 12px;
@@ -1267,34 +1267,34 @@ dialog.pm-dialog--pickup-checkout textarea {
   resize: vertical;
 }
 
-dialog.pm-dialog--pickup-checkout input[aria-invalid="true"],
-dialog.pm-dialog--pickup-checkout textarea[aria-invalid="true"] {
+dialog.pm-dialog--order-checkout input[aria-invalid="true"],
+dialog.pm-dialog--order-checkout textarea[aria-invalid="true"] {
   border-color: #c62828;
 }
 
 /* Revisión antes de enviar. */
 
-dialog.pm-dialog--pickup-checkout .pm-review {
+dialog.pm-dialog--order-checkout .pm-review {
   gap: 12px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-review dt,
-dialog.pm-dialog--pickup-checkout .pm-field-label {
+dialog.pm-dialog--order-checkout .pm-review dt,
+dialog.pm-dialog--order-checkout .pm-field-label {
   margin-bottom: 4px;
   font-size: 11px;
   line-height: 16px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-review dd {
+dialog.pm-dialog--order-checkout .pm-review dd {
   font-size: 13px;
   line-height: 20px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-summary-list {
+dialog.pm-dialog--order-checkout .pm-summary-list {
   border-radius: 14px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-summary-list li {
+dialog.pm-dialog--order-checkout .pm-summary-list li {
   gap: 12px;
   padding: 10px 12px;
   font-size: 13px;
@@ -1303,18 +1303,18 @@ dialog.pm-dialog--pickup-checkout .pm-summary-list li {
 
 /* Resumen y acción principal. */
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-footer {
+dialog.pm-dialog--order-checkout .pm-dialog-footer {
   gap: 10px;
   padding: 12px 16px;
   background: var(--pm-canvas);
 }
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-footer > p {
+dialog.pm-dialog--order-checkout .pm-dialog-footer > p {
   font-size: 14px;
   line-height: 20px;
 }
 
-dialog.pm-dialog--pickup-checkout .pm-dialog-footer > .pm-primary {
+dialog.pm-dialog--order-checkout .pm-dialog-footer > .pm-primary {
   min-height: 44px;
   padding: 10px 14px;
   border-radius: 16px;
@@ -1325,19 +1325,19 @@ dialog.pm-dialog--pickup-checkout .pm-dialog-footer > .pm-primary {
 /* Móvil, incluida altura reducida. */
 
 @media (max-width: 480px) {
-  dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--pickup-checkout {
+  dialog.bottom-sheet.bottom-sheet-modal.pm-dialog.pm-dialog--order-checkout {
     width: calc(100vw - 16px);
     max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);
     border-radius: 14px;
   }
 
-  dialog.pm-dialog--pickup-checkout input:not([type="checkbox"]),
-  dialog.pm-dialog--pickup-checkout textarea {
+  dialog.pm-dialog--order-checkout input:not([type="checkbox"]),
+  dialog.pm-dialog--order-checkout textarea {
     font-size: 16px;
   }
 
-  dialog.pm-dialog--pickup-checkout .pm-dialog-content {
+  dialog.pm-dialog--order-checkout .pm-dialog-content {
     padding: 14px;
   }
 }
@@ -1377,4 +1377,350 @@ dialog.pm-dialog--pickup-checkout .pm-dialog-footer > .pm-primary {
   max-height: 260px;
   margin-top: 0;
   resize: vertical;
+}
+
+/* Modal de producto del menú público. */
+dialog#pm-product-dialog.pm-dialog--product {
+  --pm-ink: #1f2d50;
+  --pm-muted: #64748b;
+  --pm-border: #ccd8e7;
+  --pm-canvas: #f4f7fb;
+  --pm-surface: #ffffff;
+
+  --sazora-heading: var(--pm-ink);
+  --sazora-muted: var(--pm-muted);
+  --sazora-outline: var(--pm-border);
+  --sazora-input-border: var(--pm-border);
+
+  background: var(--pm-canvas);
+  color: var(--pm-ink);
+  color-scheme: light;
+}
+
+/* Título y cierre. */
+dialog#pm-product-dialog .bottom-sheet-heading,
+dialog#pm-product-dialog .bottom-sheet-heading h2,
+dialog#pm-product-dialog .bottom-sheet-close {
+  color: var(--pm-ink);
+}
+
+/* Texto principal del formulario. */
+dialog#pm-product-dialog .pm-dialog-form,
+dialog#pm-product-dialog .pm-dialog-content {
+  color: var(--pm-ink);
+}
+
+/* Precio y unidad. */
+dialog#pm-product-dialog .pm-price {
+  color: var(--pm-ink);
+  font-size: 22px;
+  font-weight: 750;
+}
+
+dialog#pm-product-dialog .pm-price small {
+  color: var(--pm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Descripción y contador de caracteres. */
+dialog#pm-product-dialog .pm-muted,
+dialog#pm-product-dialog .pm-counter {
+  color: var(--pm-muted);
+}
+
+/* Cantidad y controles. */
+dialog#pm-product-dialog .pm-dialog-content .pm-between > span,
+dialog#pm-product-dialog .pm-quantity,
+dialog#pm-product-dialog .pm-quantity output,
+dialog#pm-product-dialog .pm-quantity button {
+  color: var(--pm-ink);
+}
+
+dialog#pm-product-dialog .pm-quantity {
+  border-color: var(--pm-border);
+}
+
+dialog#pm-product-dialog .pm-quantity output {
+  font-weight: 650;
+}
+
+/* Notas del producto. */
+dialog#pm-product-dialog .pm-dialog-content label {
+  color: var(--pm-ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+dialog#pm-product-dialog textarea {
+  border-color: var(--pm-border);
+  background: transparent;
+  color: var(--pm-ink);
+  caret-color: var(--pm-ink);
+}
+
+dialog#pm-product-dialog textarea::placeholder {
+  color: #8491a8;
+  opacity: 1;
+}
+
+/* Acción principal: conserva el color de marca del negocio. */
+dialog#pm-product-dialog .pm-dialog-footer {
+  background: var(--pm-canvas);
+  border-color: var(--pm-border);
+}
+
+dialog#pm-product-dialog .pm-dialog-footer .pm-primary,
+dialog#pm-product-dialog .pm-dialog-footer .pm-primary > span {
+  color: var(--pm-on-brand, #ffffff);
+}
+
+/* Catálogo público: tarjetas verticales. */
+.pm-root .pm-category {
+  --pm-ink: #1f2d50;
+  --pm-muted: #64748b;
+  --pm-border: #ccd8e7;
+
+  color: var(--pm-ink);
+}
+
+.pm-root .pm-category > h2 {
+  color: var(--pm-ink);
+}
+
+.pm-root .pm-products {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.pm-root .pm-product-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--pm-border);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--pm-ink);
+}
+
+.pm-root .pm-product-card[data-selected="true"] {
+  border-color: var(--pm-brand);
+  box-shadow: inset 0 0 0 1px var(--pm-brand);
+}
+
+/* Imagen en la parte superior. */
+.pm-root .pm-product-card .pm-image-button {
+  display: block;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+}
+
+.pm-root .pm-product-card .pm-image-button .pm-image {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+}
+
+.pm-root .pm-product-card[data-unavailable="true"] .pm-image {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+/* Nombre, descripción, precio y acción. */
+.pm-root .pm-product-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+}
+
+.pm-root .pm-product-title {
+  color: var(--pm-ink);
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pm-root .pm-product-description {
+  color: var(--pm-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.pm-root .pm-product-end {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.pm-root .pm-product-end > div {
+  min-width: 0;
+}
+
+.pm-root .pm-product-end .pm-price {
+  color: var(--pm-ink);
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pm-root .pm-product-end small {
+  color: var(--pm-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.pm-root
+  .pm-product-card[data-selected="true"]
+  .pm-product-end
+  small {
+  color: var(--pm-brand);
+}
+
+.pm-root .pm-product-end .pm-add {
+  min-height: 40px;
+  margin-left: auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+/* Pedido acumulado en el encabezado. */
+.pm-root .pm-header-order {
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--pm-brand);
+  border-radius: 999px;
+  background: var(--pm-brand);
+  color: var(--pm-on-brand);
+  white-space: nowrap;
+}
+
+.pm-header-order > svg {
+  flex-shrink: 0;
+}
+
+.pm-header-order-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: #f4f7fb;
+  color: #1f2d50;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Tablet: dos columnas. */
+@media (max-width: 60rem) {
+  .pm-root .pm-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Pedido fijo en la parte inferior. */
+@media (max-width: 48rem) {
+  .pm-root .pm-mobile-order {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: block;
+    padding: 12px 16px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--pm-border);
+    background: var(--pm-canvas);
+  }
+
+  .pm-root .pm-mobile-order > button {
+    width: 100%;
+    min-height: 54px;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 20px;
+    font-size: 15px;
+    color: var(--pm-on-brand);
+  }
+
+  .pm-root .pm-mobile-order > button > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pm-root .pm-mobile-order > button > span:last-child {
+    text-align: right;
+  }
+
+  .pm-root[data-has-cart="true"] {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  .pm-root[data-has-cart="true"] .pm-toast {
+    bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Móvil: botón debajo del precio. */
+@media (max-width: 36rem) {
+  .pm-root .pm-product-main {
+    padding: 12px;
+  }
+
+  .pm-root .pm-product-title {
+    font-size: 15px;
+  }
+
+  .pm-root .pm-product-description {
+    font-size: 13px;
+  }
+
+  .pm-root .pm-product-end {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pm-root .pm-product-end .pm-add {
+    margin-left: 0;
+  }
+}
+
+/* Pantallas especialmente estrechas. */
+@media (max-width: 22rem) {
+  .pm-root .pm-mobile-order > button {
+    flex-wrap: wrap;
+  }
+
+  .pm-root .pm-mobile-order > button > span {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .pm-root[data-has-cart="true"] {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
+
+  .pm-root[data-has-cart="true"] .pm-toast {
+    bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
 }
