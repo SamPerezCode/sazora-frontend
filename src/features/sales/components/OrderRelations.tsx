@@ -47,7 +47,11 @@ export function RelatedDeliveryLink({
 
   const resource = useRemote(loader, {
     token,
-    keys: ["deliveries"],
+    keys: [
+      "deliveries",
+      "orders:" + orderId,
+      ...(requestId ? ["requests:" + requestId] : []),
+    ],
     keepPreviousData: true,
   });
 
@@ -115,11 +119,12 @@ export function OrderRelations({ order }: { order: Order }) {
       "orders:" + order.id,
       ...(candidate ? ["requests:" + candidate] : []),
     ],
+    keepPreviousData: true,
   });
 
   return (
     <>
-      {allowed && resource.loading && (
+      {allowed && resource.loading && !resource.data && (
         <small>Consultando solicitud…</small>
       )}
 

@@ -178,8 +178,20 @@ export function PreorderDetail({
     [session, scope, order, canReadPayment, canReadKitchen]
   );
 
-  const related = useCashResource(load);
-
+  const related = useCashResource(load, {
+    keepPreviousData: true,
+    scopeKey: JSON.stringify([
+      session.business.id,
+      session.membership.id,
+      [...session.authorization.permissions].sort(),
+      session.authorization.locationAccess,
+      scope.businessId,
+      scope.location.id,
+      order.id,
+      canReadPayment,
+      canReadKitchen,
+    ]),
+  });
   const batch = related.data?.payment;
   const history = related.data?.history;
 
@@ -242,6 +254,7 @@ export function PreorderDetail({
     (order.status === "CONFIRMED" || order.status === "DELIVERED");
 
   const directDelivery =
+    order.serviceType === "TAKEAWAY" &&
     !terminal &&
     canManage &&
     verified &&
@@ -447,13 +460,14 @@ export function PreorderDetail({
           </div>
         )}
 
-        {pickupDetail &&
-          order.sourceChannel === "PUBLIC_MENU" &&
-          !blocked && (
-            <div className="pickup-order-relations">
-              <OrderRelations order={order} />
-            </div>
-          )}
+        {pickupDetail && order.sourceChannel === "PUBLIC_MENU" && (
+          <div
+            className="pickup-order-relations"
+            inert={resource.busy || undefined}
+          >
+            <OrderRelations order={order} />
+          </div>
+        )}
 
         <details
           className="quick-disclosure"
@@ -583,7 +597,7 @@ export function PreorderDetail({
                 </Button>
               </div>
 
-              {related.loading && (
+              {related.loading && !related.data && (
                 <p role="status">Consultando pago…</p>
               )}
 
@@ -759,9 +773,7 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {!blocked && !pickupDetail && (
-            <OrderRelations order={order} />
-          )}
+          {!pickupDetail && <OrderRelations order={order} />}
           {editable && (
             <Button
               className="pending-edit"
@@ -1047,7 +1059,10 @@ export function PreorderDetail({
               </Button>
             )}
 
-            <div className="sales-form-actions">
+            <div
+              className="sales-form-actions"
+              inert={resource.busy || undefined}
+            >
               <Button
                 variant="secondary"
                 disabled={resource.busy}

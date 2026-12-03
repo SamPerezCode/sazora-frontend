@@ -2949,3 +2949,45 @@ dialog.pp-request-pay > .pp-footer {
     padding-inline: 16px;
   }
 }
+
+/* Detalle de domicilio: productos y acciones sin compresión. */
+dialog.bottom-sheet.preorder-dialog.delivery-order-detail {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 24px));
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+}
+
+dialog.bottom-sheet.preorder-dialog.delivery-order-detail[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.delivery-order-detail > .preorder-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+dialog.delivery-order-detail > .preorder-content > * {
+  flex: 0 0 auto;
+}
+
+dialog.delivery-order-detail > .bottom-sheet-heading,
+dialog.delivery-order-detail > .preorder-footer {
+  flex: 0 0 auto;
+}
+
+dialog.delivery-order-detail > .preorder-footer {
+  position: static;
+}

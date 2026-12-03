@@ -858,3 +858,102 @@ dialog.por-request-dialog .por-badge[data-status="ACCEPTED"] {
     inset: 16px 16px auto auto;
   }
 }
+
+/* Pago verificado en el detalle de solicitudes. */
+dialog.por-request-dialog .preorder-payment[data-status="VERIFIED"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--sazora-success, #008653) 45%,
+      transparent
+    );
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--sazora-success, #008653) 10%,
+    transparent
+  );
+  color: var(--sazora-success, #008653);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+dialog.por-request-dialog
+  .preorder-payment[data-status="VERIFIED"]
+  > svg {
+  flex: 0 0 auto;
+}
+
+/* Resumen desplegable del domicilio confirmado. */
+dialog.por-request-dialog .por-delivery-preparation {
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--sazora-success, #008653) 40%,
+      var(--sazora-outline)
+    );
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--sazora-success, #008653) 10%,
+    var(--sazora-background)
+  );
+  color: var(--sazora-heading);
+}
+
+dialog.por-request-dialog .por-delivery-preparation > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+dialog.por-request-dialog
+  .por-delivery-preparation
+  > summary::-webkit-details-marker {
+  display: none;
+}
+
+dialog.por-request-dialog
+  .por-delivery-preparation
+  > summary
+  > svg:first-child {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--sazora-success, #008653);
+}
+
+dialog.por-request-dialog .por-delivery-preparation > summary > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.por-request-dialog .por-preparation-chevron {
+  flex: 0 0 auto;
+}
+
+dialog.por-request-dialog
+  .por-delivery-preparation[open]
+  .por-preparation-chevron {
+  transform: rotate(180deg);
+}
+
+dialog.por-request-dialog .por-preparation-details {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-top: 1px solid var(--sazora-outline);
+  border-radius: 0 0 12px 12px;
+  background: var(--sazora-background);
+}

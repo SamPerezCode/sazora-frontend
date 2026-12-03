@@ -131,7 +131,8 @@ export function usePublicRequestOrder(
     if (
       !printing ||
       !printOrderId ||
-      printServiceType !== "TAKEAWAY" ||
+      (printServiceType !== "TAKEAWAY" &&
+        printServiceType !== "DELIVERY") ||
       !printHistory ||
       printHistory.orderId !== printOrderId
     ) {

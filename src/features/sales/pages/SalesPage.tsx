@@ -5,10 +5,10 @@ import { useSearchParams, useNavigate } from "react-router";
 import { useRouteState } from "../../../hooks/useRouteState";
 import { request } from "../../../lib/http/client";
 import { orderResponseSchema } from "../schemas/sales.schema";
-import { useRemote } from "../hooks/usePublicOrders";
-import { QuickSaleContext } from "../components/QuickSaleContext";
+import { useCashResource } from "../../cash/hooks/useCashResource";
 import { isQuickSale } from "../services/quick-sale.service";
 import type { QuickSalePaymentGate } from "../services/quick-sale-payment-gate";
+import { QuickSaleContext } from "../components/QuickSaleContext";
 import "../quick-sale-layout.css";
 import "../payment-and-order-cards.css";
 
@@ -271,8 +271,16 @@ function LinkedSalesOrder({
     [orderId, session.accessToken, session.business.id]
   );
 
-  const resource = useRemote(loader);
-
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: JSON.stringify([
+      session.business.id,
+      session.membership.id,
+      [...session.authorization.permissions].sort(),
+      session.authorization.locationAccess,
+      orderId,
+    ]),
+  });
   const location = locations.options.find(
     (option) => option.id === resource.data?.locationId
   );
@@ -284,7 +292,12 @@ function LinkedSalesOrder({
       ? "No tienes acceso al punto de venta de este pedido."
       : "");
 
-  if (resource.loading || locations.loading || issue || !location) {
+  if (
+    (!resource.data && resource.loading) ||
+    (!location && locations.loading) ||
+    issue ||
+    !location
+  ) {
     return (
       <section className="mp-page">
         <BottomSheet
@@ -947,7 +960,7 @@ function SalesContent({
                 : quickSale
                   ? "sales-workspace mp-workspace quick-sale-dialog"
                   : preorderDetail
-                    ? "preorder-dialog"
+                    ? "preorder-dialog delivery-order-detail"
                     : `sales-workspace mp-workspace ${
                         active?.status === "DELIVERED"
                           ? "mp-workspace-summary"

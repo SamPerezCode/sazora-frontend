@@ -2140,6 +2140,7 @@ export function useSales(
       !order ||
       !id ||
       order.id !== id ||
+      order.serviceType === "DELIVERY" ||
       order.status !== "CONFIRMED" ||
       order.kitchenWorkflowMode !== "PRINT_ONLY" ||
       (order.serviceType === "TABLE" &&

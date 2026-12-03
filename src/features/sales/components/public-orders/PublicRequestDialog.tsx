@@ -14,6 +14,8 @@ import { OrderPrintPanel } from "../../../kitchen-flow/OrderPrintPanel";
 import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
 import { QuickSaleCompletedSummary } from "../QuickSaleCompletedSummary";
 
+import { DeliveryPreparationSummary } from "./DeliveryPreparationSummary";
+
 import {
   hasEveryPermission,
   hasPermission,
@@ -147,7 +149,11 @@ export function RequestDialog({
             )))));
 
   const canRefund =
-    verified &&
+    !!order &&
+    ["OPEN", "CONFIRMED"].includes(order.status) &&
+    order.paymentStatus === "VERIFIED" &&
+    payment?.status === "VERIFIED" &&
+    !resource.data?.paymentError &&
     has("orders.payments.refund") &&
     has("orders.payments.read");
 
@@ -479,59 +485,75 @@ export function RequestDialog({
                 </p>
               )}
 
-              {following && !printOnlyPickup && (
-                <section
-                  className="por-order-tracking"
-                  aria-label="Seguimiento de preparación"
-                >
-                  <strong>Seguimiento de cocina</strong>
+              {order.serviceType === "DELIVERY" &&
+                order.status === "CONFIRMED" && (
+                  <DeliveryPreparationSummary
+                    history={resource.data?.history ?? null}
+                    error={resource.data?.historyError ?? ""}
+                  />
+                )}
 
-                  {resource.data?.historyError ? (
-                    <p role="alert">{resource.data.historyError}</p>
-                  ) : (
-                    <>
-                      {!resource.data?.history?.tickets.length && (
-                        <p>
-                          No hay comandas disponibles para consultar.
-                        </p>
-                      )}
+              {following &&
+                !printOnlyPickup &&
+                !(
+                  order.serviceType === "DELIVERY" &&
+                  order.status === "CONFIRMED"
+                ) && (
+                  <section
+                    className="por-order-tracking"
+                    aria-label="Seguimiento de preparación"
+                  >
+                    <strong>Seguimiento de cocina</strong>
 
-                      {resource.data?.history?.tickets.map(
-                        (ticket) => (
-                          <div
-                            className="por-order-ticket"
-                            key={ticket.id}
-                          >
-                            <strong>
-                              {ticket.preparationAreaName}
-                              {" · "}Comanda #{ticket.id}
-                            </strong>
+                    {resource.data?.historyError ? (
+                      <p role="alert">{resource.data.historyError}</p>
+                    ) : (
+                      <>
+                        {!resource.data?.history?.tickets.length && (
+                          <p>
+                            No hay comandas disponibles para
+                            consultar.
+                          </p>
+                        )}
 
-                            {ticket.items.map((item) => (
-                              <div
-                                className="por-toolbar"
-                                key={item.id}
-                              >
-                                <span>
-                                  {item.quantity} × {item.productName}
-                                </span>
+                        {resource.data?.history?.tickets.map(
+                          (ticket) => (
+                            <div
+                              className="por-order-ticket"
+                              key={ticket.id}
+                            >
+                              <strong>
+                                {ticket.preparationAreaName}
+                                {" · "}Comanda #{ticket.id}
+                              </strong>
 
-                                <span>
-                                  {preparationLabels[
-                                    item.preparationStatus
-                                  ] ?? item.preparationStatus}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )
-                      )}
-                    </>
-                  )}
-                </section>
-              )}
+                              {ticket.items.map((item) => (
+                                <div
+                                  className="por-toolbar"
+                                  key={item.id}
+                                >
+                                  <span>
+                                    {item.quantity} ×{" "}
+                                    {item.productName}
+                                  </span>
 
-              {order.serviceType === "TAKEAWAY" &&
+                                  <span>
+                                    {preparationLabels[
+                                      item.preparationStatus
+                                    ] ?? item.preparationStatus}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )
+                        )}
+                      </>
+                    )}
+                  </section>
+                )}
+
+              {(order.serviceType === "TAKEAWAY" ||
+                order.serviceType === "DELIVERY") &&
                 following &&
                 resource.printing && (
                   <OrderPrintPanel
