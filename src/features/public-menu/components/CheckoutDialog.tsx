@@ -7,6 +7,7 @@ import type { CartRow } from "../schemas/public-menu.schema";
 import type { CheckoutDraft } from "../schemas/public-menu.schema";
 import { checkoutSchema } from "../schemas/public-menu.schema";
 import type { PublicLocation } from "../schemas/public-menu.schema";
+import { Info, ShoppingBag } from "lucide-react";
 import { Bike } from "lucide-react";
 import { Store } from "lucide-react";
 import { useState } from "react";
@@ -97,7 +98,8 @@ export function CheckoutDialog({
         "pm-dialog pm-dialog--checkout pm-dialog--order-checkout " +
         (pickup
           ? "pm-dialog--pickup-checkout"
-          : "pm-dialog--delivery-checkout")
+          : "pm-dialog--delivery-checkout") +
+        (step === 2 ? " pm-dialog--order-review" : "")
       }
       headingContent={
         <p className="pm-checkout-step">Paso {step} de 2</p>
@@ -127,8 +129,12 @@ export function CheckoutDialog({
       >
         <div className="pm-dialog-content pm-stack">
           <p className="pm-notice">
-            Esta es una solicitud de pedido. El negocio debe revisarla
-            y confirmarla.
+            {step === 2 && <Info size={16} aria-hidden="true" />}
+
+            <span>
+              Esta es una solicitud de pedido. El negocio debe
+              revisarla y confirmarla.
+            </span>
           </p>
 
           {step === 1 ? (
@@ -277,7 +283,7 @@ export function CheckoutDialog({
                   <dt>Tipo de servicio</dt>
                   <dd>
                     {draft.serviceType === "DELIVERY"
-                      ? "Domicilio"
+                      ? "A domicilio"
                       : "Recoger en el punto de venta"}
                   </dd>
                 </div>
@@ -352,7 +358,13 @@ export function CheckoutDialog({
 
         <div className="pm-dialog-footer pm-stack">
           <p className="pm-between">
-            <strong>Subtotal estimado</strong>
+            <strong className="pm-review-subtotal-label">
+              {!pickup && step === 2 && (
+                <ShoppingBag size={16} aria-hidden="true" />
+              )}
+              Subtotal estimado
+            </strong>
+
             <strong>{money(total, currency)}</strong>
           </p>
 
