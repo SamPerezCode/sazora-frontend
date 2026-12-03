@@ -1,4 +1,3 @@
-import { SelectField } from "../../../components/forms/SelectField";
 import { TextField } from "../../../components/forms/TextField";
 import { ApiError } from "../../../lib/http/client";
 import { cents } from "../../../lib/money";
@@ -16,11 +15,11 @@ import { CartDialog } from "./CartDialog";
 import { CheckoutDialog } from "./CheckoutDialog";
 import { MenuImage } from "./MenuImage";
 import { ProductDialog } from "./ProductDialog";
+import { LocationDialog } from "./LocationDialog";
 import { Check } from "lucide-react";
 import { Clock } from "lucide-react";
 import { MapPin } from "lucide-react";
 import { Pencil } from "lucide-react";
-import { Phone } from "lucide-react";
 import { Plus } from "lucide-react";
 import { Search } from "lucide-react";
 import { ShoppingBag } from "lucide-react";
@@ -32,6 +31,7 @@ import { useState } from "react";
 export type Dialog =
   | { kind: "cart" }
   | { kind: "checkout" }
+  | { kind: "location"; returnTo: "checkout" | null }
   | { kind: "product"; product: PublicProduct }
   | null;
 
@@ -182,9 +182,20 @@ export function MenuContent({
     }))
     .filter((category) => category.products.length > 0);
 
-  const contactAddress = location
-    ? location.address
-    : business.address;
+  const contactAddress = location?.address?.trim() || null;
+
+  const useCastellanaMap =
+    normalize(business.name).replace(/[^a-z0-9]/g, "") ===
+      "lemokaipanycafe" &&
+    normalize(location?.name ?? "").replace(/[^a-z0-9]/g, "") ===
+      "lemokailacastellana";
+
+  const locationMapUrl = useCastellanaMap
+    ? "https://maps.app.goo.gl/f1d2S3F93GJuaLqNA?g_st=aw"
+    : contactAddress
+      ? "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(contactAddress)
+      : null;
   const contactPhone = location ? location.phone : business.phone;
 
   function openProduct(product: PublicProduct) {
@@ -205,16 +216,18 @@ export function MenuContent({
   function focusLocation() {
     if (!canChooseLocation) return;
 
-    setDialog(null);
-
-    window.requestAnimationFrame(() => {
-      const trigger = document.getElementById("pm-location");
-      trigger?.scrollIntoView({
-        block: "center",
-        behavior: "smooth",
-      });
-      trigger?.focus({ preventScroll: true });
+    setDialog({
+      kind: "location",
+      returnTo: dialog?.kind === "checkout" ? "checkout" : null,
     });
+  }
+
+  function closeLocation() {
+    setDialog((current) =>
+      current?.kind === "location" && current.returnTo === "checkout"
+        ? { kind: "checkout" }
+        : null
+    );
   }
 
   async function submit(customer: CheckoutDraft) {
@@ -345,19 +358,30 @@ export function MenuContent({
             )}
           </div>
 
-          <p className="pm-description">
-            {business.publicMenuDescription ||
-              (business.publicOrderingEnabled
-                ? "Pide para recoger o a domicilio. El negocio confirma tu solicitud antes de prepararla."
-                : "Consulta los productos de nuestro menú.")}
-          </p>
-
           <div className="pm-contact">
-            {contactAddress && (
-              <span>
-                <MapPin size={16} />
-                {contactAddress}
-              </span>
+            {contactAddress && locationMapUrl && (
+              <a
+                className="pm-location-map"
+                href={locationMapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Ver ubicación en el mapa"
+              >
+                <MapPin size={16} aria-hidden="true" />
+                <span>{contactAddress}</span>
+              </a>
+            )}
+
+            {canChooseLocation && (
+              <button
+                type="button"
+                className="pm-location-change"
+                onClick={focusLocation}
+              >
+                <Pencil size={13} aria-hidden="true" />
+
+                {location ? "Cambiar ubicación" : "Elegir ubicación"}
+              </button>
             )}
             {business.openingHoursText && (
               <span>
@@ -435,72 +459,6 @@ export function MenuContent({
               Reintentar
             </button>
           </div>
-        )}
-
-        {menu.locations.length > 0 && (
-          <section className="pm-location-panel">
-            <h2>
-              {canChooseLocation
-                ? business.publicOrderingEnabled
-                  ? "¿En qué punto quieres hacer tu pedido?"
-                  : "Selecciona un punto de venta"
-                : "Punto de venta"}
-            </h2>
-
-            <div className="pm-location-grid">
-              {canChooseLocation ? (
-                <SelectField
-                  id="pm-location"
-                  label="Punto de venta"
-                  hideLabel
-                  placeholder="Selecciona un punto de venta"
-                  value={location?.id ?? ""}
-                  options={menu.locations.map((item) => ({
-                    value: item.id,
-                    label:
-                      item.name +
-                      (item.address ? " · " + item.address : ""),
-                  }))}
-                  onValueChange={chooseLocation}
-                  contentClassName="pm-select-content"
-                  contentStyle={theme}
-                />
-              ) : (
-                <div className="pm-location-fixed">
-                  <MapPin size={18} aria-hidden="true" />
-
-                  <div>
-                    <small>Punto de venta</small>
-                    <strong>{location?.name}</strong>
-                  </div>
-                </div>
-              )}
-
-              {location && (
-                <div className="pm-location-contact">
-                  {location.address && (
-                    <p>
-                      <MapPin size={15} />
-                      {location.address}
-                    </p>
-                  )}
-                  {location.phone && (
-                    <p>
-                      <Phone size={15} />
-                      <a
-                        href={
-                          "tel:" +
-                          location.phone.replace(/[^\d+]/g, "")
-                        }
-                      >
-                        {location.phone}
-                      </a>
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
         )}
 
         {business.publicOrderingEnabled &&
@@ -796,6 +754,19 @@ export function MenuContent({
             setSubmitError("");
             setDialog({ kind: "checkout" });
           }}
+        />
+      )}
+
+      {dialog?.kind === "location" && canChooseLocation && (
+        <LocationDialog
+          locations={menu.locations}
+          selectedId={location?.id ?? ""}
+          theme={theme}
+          onSelect={(id) => {
+            chooseLocation(id);
+            closeLocation();
+          }}
+          onClose={closeLocation}
         />
       )}
 

@@ -1724,3 +1724,85 @@ dialog#pm-product-dialog .pm-dialog-footer .pm-primary > span {
     bottom: calc(9rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Dirección del punto de venta en el encabezado. */
+.pm-root .pm-contact .pm-location-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pm-root .pm-contact .pm-location-map span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pm-root .pm-contact .pm-location-map:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Acción discreta para cambiar de sede. */
+.pm-root .pm-location-change {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.pm-root .pm-location-change:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.pm-root .pm-location-change:focus-visible,
+.pm-root .pm-location-map:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Selector compacto de ubicación. */
+dialog.bottom-sheet.bottom-sheet-modal.pm-dialog--location {
+  inset: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border-radius: 18px;
+  color: var(--pm-ink);
+}
+
+dialog.pm-dialog--location .pm-dialog-content {
+  flex: 0 1 auto;
+}
+
+dialog.pm-dialog--location .pm-dialog-content p {
+  color: var(--pm-muted);
+}
+
+dialog.pm-dialog--location .select-field-label {
+  color: var(--pm-ink);
+  font-size: 13px;
+  text-transform: none;
+}
+
+@media (max-width: 480px) {
+  dialog.bottom-sheet.bottom-sheet-modal.pm-dialog--location {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+  }
+}
