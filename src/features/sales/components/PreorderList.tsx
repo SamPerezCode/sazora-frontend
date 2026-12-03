@@ -1,5 +1,4 @@
-import { useCallback } from "react";
-
+import { useCallback, useState } from "react";
 import { useRouteState } from "../../../hooks/useRouteState";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { Button } from "../../../components/ui/Button";
@@ -17,6 +16,7 @@ import {
   ShoppingBag,
   Undo2,
   Zap,
+  ChevronDown,
 } from "lucide-react";
 
 import {
@@ -81,6 +81,7 @@ export function PreorderList({
   scope: SalesScope;
 }) {
   const { session, settings } = useAppShell();
+  const [expanded, setExpanded] = useState(true);
 
   const [filter, setFilter] = useRouteState<PreorderFilter>(
     "preorderFilter",
@@ -127,25 +128,38 @@ export function PreorderList({
   const zone = settings.data?.timezone ?? "America/Bogota";
 
   return (
-    <section className="preorders" aria-label="Pedidos y caja rápida">
-      <div className="mp-section-heading">
-        <div>
-          <h3>
-            <ShoppingBag size={17} aria-hidden="true" />
-            Pedidos para recoger, caja rápida y domicilio{" "}
+    <details
+      className="preorders"
+      aria-label="Pedidos y caja rápida"
+      open={expanded}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary className="mp-section-heading preorder-collapse-heading">
+        <h3>
+          <ShoppingBag size={17} aria-hidden="true" />
+
+          <span>Pedidos para recoger, caja rápida y domicilio</span>
+
+          <span className="preorder-collapse-meta">
             <span className="mp-neutral">{count}</span>
-          </h3>
 
-          <p>
-            Se pagan antes de entregarse o enviarse a preparación.
-          </p>
+            <ChevronDown
+              size={18}
+              className="preorder-collapse-arrow"
+              aria-hidden="true"
+            />
+          </span>
+        </h3>
+      </summary>
 
-          <small>
-            {quick
-              ? "Caja rápida incluye órdenes activas, cerradas y canceladas del punto de venta."
-              : "Los filtros de estado incluyen las órdenes activas del punto de venta."}
-          </small>
-        </div>
+      <div className="preorder-section-description">
+        <p>Se pagan antes de entregarse o enviarse a preparación.</p>
+
+        <small>
+          {quick
+            ? "Caja rápida incluye órdenes activas, cerradas y canceladas del punto de venta."
+            : "Los filtros de estado incluyen las órdenes activas del punto de venta."}
+        </small>
       </div>
 
       <div
@@ -346,6 +360,6 @@ export function PreorderList({
           </Button>
         </div>
       )}
-    </section>
+    </details>
   );
 }

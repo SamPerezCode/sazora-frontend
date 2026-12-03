@@ -43,8 +43,8 @@ export function RequestList() {
   const [filter, setFilter] = useRouteState("requestFilters", {
     q: "",
     location: "ALL",
-    status: "PENDING",
-    day: "",
+    status: "ALL",
+    day: day(new Date().toISOString()),
     type: "ALL",
   });
 
@@ -187,8 +187,8 @@ export function RequestList() {
             setFilter({
               q: "",
               location: "ALL",
-              status: "PENDING",
-              day: "",
+              status: "ALL",
+              day: day(new Date().toISOString()),
               type: "ALL",
             });
             setPage(1);
@@ -215,8 +215,8 @@ export function RequestList() {
           value={filter.status}
           onValueChange={(value) => change("status", value)}
           options={[
-            { value: "PENDING", label: "Pendientes de revisión" },
             { value: "ALL", label: "Todos los estados" },
+            { value: "PENDING", label: "Pendientes de revisión" },
             ...options(requestStates),
           ]}
         />

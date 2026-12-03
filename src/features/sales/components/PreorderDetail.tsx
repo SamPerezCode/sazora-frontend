@@ -16,12 +16,13 @@ import { buildWhatsAppUrl } from "../../../lib/whatsapp";
 import { QuickSaleActions } from "./QuickSaleActions";
 import { OrderRelations } from "./OrderRelations";
 import { hasPermission } from "../../auth/utils/permissions";
-import { cashDate } from "../../cash/utils/cash-format";
+import { cashDate, cashMoney } from "../../cash/utils/cash-format";
 import { useCashResource } from "../../cash/hooks/useCashResource";
 import { OrderPrintPanel } from "../../kitchen-flow/OrderPrintPanel";
 import { preciseOrderMoney } from "../schemas/sales.schema";
 import { QuickSaleCompletedSummary } from "./QuickSaleCompletedSummary";
-
+import { PickupSaleFinalizeButton } from "./PickupSaleFinalizeButton";
+import { SuccessToast } from "../../../components/ui/SuccessToast";
 import {
   quickSaleHasPayableTotal,
   quickSalePaymentPermissionIssue,
@@ -97,6 +98,12 @@ export function PreorderDetail({
       : null
   );
 
+  const [saleToast, setSaleToast] = useState(false);
+
+  const closeSaleToast = useCallback(() => {
+    setSaleToast(false);
+  }, []);
+
   const [paymentDetail, setPaymentDetail] =
     useState<PreorderPaymentBatch | null>(null);
 
@@ -106,6 +113,8 @@ export function PreorderDetail({
 
   const [quickActionsTarget, setQuickActionsTarget] =
     useState<HTMLDivElement | null>(null);
+
+  const [deliveryChecked, setDeliveryChecked] = useState(false);
 
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState("");
@@ -180,7 +189,9 @@ export function PreorderDetail({
     order.paymentStatus === "CONSUMED";
 
   const pendingPayment = canEditPreorder(order);
-  const compact = !!quick;
+  const pickupDetail = order.serviceType === "TAKEAWAY" && !quick;
+
+  const compact = !!quick || pickupDetail;
   const editable = pendingPayment && canManage;
   const verified = order.paymentStatus === "VERIFIED";
   const refunded = order.paymentStatus === "REFUNDED";
@@ -258,8 +269,24 @@ export function PreorderDetail({
     setActionError("");
 
     if (confirmation === "deliver") {
-      if (directDelivery && (await resource.deliver())) {
+      if (!directDelivery || (pickupDetail && !deliveryChecked))
+        return;
+
+      let deliveryError = "";
+
+      const ok = await resource.deliver((message) => {
+        deliveryError = message;
+      });
+
+      if (ok) {
         setConfirmation(null);
+      } else {
+        setActionError(
+          deliveryError
+            ? deliveryError +
+                ". Consulta el estado del pedido antes de volver a intentar la entrega."
+            : "No se pudo confirmar la entrega. Consulta el estado del pedido antes de volver a intentarlo."
+        );
       }
 
       return;
@@ -303,6 +330,20 @@ export function PreorderDetail({
   return (
     <>
       <div className="preorder-content">
+        {saleToast && (
+          <SuccessToast
+            message="Venta finalizada"
+            onClose={closeSaleToast}
+          />
+        )}
+
+        {pickupDetail && order.status === "CLOSED" && (
+          <QuickSaleCompletedSummary
+            order={order}
+            scope={scope}
+            pickup
+          />
+        )}
         {quick && order.status === "CLOSED" && (
           <QuickSaleCompletedSummary order={order} scope={scope} />
         )}
@@ -361,7 +402,7 @@ export function PreorderDetail({
           </p>
         )}
 
-        {terminal && !(quick && order.status === "CLOSED") && (
+        {terminal && !(compact && order.status === "CLOSED") && (
           <p className="preorder-banner">
             Consulta histórica. Esta orden no admite nuevas
             operaciones desde este detalle.
@@ -405,6 +446,14 @@ export function PreorderDetail({
             )}
           </div>
         )}
+
+        {pickupDetail &&
+          order.sourceChannel === "PUBLIC_MENU" &&
+          !blocked && (
+            <div className="pickup-order-relations">
+              <OrderRelations order={order} />
+            </div>
+          )}
 
         <details
           className="quick-disclosure"
@@ -468,21 +517,27 @@ export function PreorderDetail({
             <div>
               <dt>Subtotal</dt>
               <dd>
-                {quick
-                  ? order.netSubtotal
-                    ? preciseOrderMoney(order.netSubtotal)
-                    : "Por consultar"
-                  : money(cents(order.subtotal))}
-              </dd>{" "}
+                {pickupDetail
+                  ? cashMoney(order.netSubtotal ?? null, "COP")
+                  : quick
+                    ? order.netSubtotal
+                      ? preciseOrderMoney(order.netSubtotal)
+                      : "Por consultar"
+                    : money(cents(order.subtotal))}
+              </dd>
             </div>
+
             <div>
               <dt>Impuestos</dt>
               <dd>
-                {quick && order.taxTotal
-                  ? preciseOrderMoney(order.taxTotal)
-                  : "No desglosados"}
-              </dd>{" "}
+                {pickupDetail
+                  ? cashMoney(order.taxTotal ?? null, "COP")
+                  : quick && order.taxTotal
+                    ? preciseOrderMoney(order.taxTotal)
+                    : "No desglosados"}
+              </dd>
             </div>
+
             <div>
               <dt>Total</dt>
               <dd>
@@ -504,7 +559,7 @@ export function PreorderDetail({
         )}
 
         {canReadPayment &&
-          !(quick && order.status === "CLOSED") &&
+          !(compact && order.status === "CLOSED") &&
           order.paymentStatus &&
           order.paymentStatus !== "PENDING" && (
             <section className="preorder-customer quick-payment-summary">
@@ -602,7 +657,7 @@ export function PreorderDetail({
             </section>
           )}
         {order.status !== "OPEN" &&
-          !(quick && order.status === "CLOSED") &&
+          !(compact && order.status === "CLOSED") &&
           (!quick ||
             order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (
             <section className="preorder-customer">
@@ -668,7 +723,7 @@ export function PreorderDetail({
             />
           )}
 
-        {printable && !(quick && order.status === "CLOSED") && (
+        {printable && !(compact && order.status === "CLOSED") && (
           <OrderPrintPanel
             orderId={order.id}
             printing={resource.printing}
@@ -688,19 +743,12 @@ export function PreorderDetail({
         </strong>
 
         <div className="sales-form-actions">
-          <Button
-            className="pending-close"
-            variant="secondary"
-            disabled={resource.busy}
-            onClick={onClose}
-          >
-            Cerrar
-          </Button>
-
           {(!compact ||
             resource.error ||
             resource.uncertain ||
-            (pendingPayment && !quickSaleHasPayableTotal(order))) && (
+            (!!quick &&
+              pendingPayment &&
+              !quickSaleHasPayableTotal(order))) && (
             <Button
               className="pending-refresh"
               variant="secondary"
@@ -711,8 +759,9 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {!blocked && <OrderRelations order={order} />}
-
+          {!blocked && !pickupDetail && (
+            <OrderRelations order={order} />
+          )}
           {editable && (
             <Button
               className="pending-edit"
@@ -820,12 +869,26 @@ export function PreorderDetail({
             </Button>
           )}
 
+          {pickupDetail && (
+            <PickupSaleFinalizeButton
+              order={order}
+              scope={scope}
+              disabled={blocked || pending > 0}
+              refresh={update}
+              onFinalized={() => setSaleToast(true)}
+            />
+          )}
           {!quick && directDelivery && (
             <Button
               disabled={blocked || pending > 0}
-              onClick={() => setConfirmation("deliver")}
+              onClick={() => {
+                setDeliveryChecked(false);
+                setConfirmation("deliver");
+              }}
             >
-              Marcar entregado
+              {pickupDetail
+                ? "Registrar entrega"
+                : "Marcar entregado"}
             </Button>
           )}
         </div>
@@ -864,16 +927,35 @@ export function PreorderDetail({
         />
       )}
 
-      {paymentDetail && canReadPayment && batch && (
+      {paymentDetail && canReadPayment && (
         <PreorderPaymentDetailDialog
           orderId={order.id}
-          batch={batch}
+          batch={
+            batch?.id === paymentDetail.id ? batch : paymentDetail
+          }
           timeZone={zone}
           busy={resource.busy}
+          refundDisabled={
+            blocked ||
+            related.loading ||
+            !!related.error ||
+            !!related.data?.paymentError ||
+            batch?.id !== paymentDetail.id
+          }
           onClose={() => setPaymentDetail(null)}
           onRefund={
-            refundable && !blocked
+            refundable
               ? () => {
+                  if (
+                    blocked ||
+                    related.loading ||
+                    related.error ||
+                    related.data?.paymentError ||
+                    batch?.id !== paymentDetail.id
+                  ) {
+                    return;
+                  }
+
                   setPaymentDetail(null);
                   setPaymentMode("refund");
                 }
@@ -911,6 +993,20 @@ export function PreorderDetail({
                   : "La orden no tiene pagos registrados y se cancelará completamente."}
             </p>
 
+            {confirmation === "deliver" && pickupDetail && (
+              <label className="por-check">
+                <input
+                  type="checkbox"
+                  checked={deliveryChecked}
+                  disabled={resource.busy}
+                  onChange={(event) =>
+                    setDeliveryChecked(event.target.checked)
+                  }
+                />
+                El cliente recibió todos los productos del pedido.
+              </label>
+            )}
+
             {confirmation === "cancel" && (
               <label className="sales-label">
                 <span>
@@ -931,8 +1027,11 @@ export function PreorderDetail({
               </label>
             )}
 
-            {actionError && <p role="alert">{actionError}</p>}
-
+            {actionError && (
+              <p className="preorder-banner" data-danger role="alert">
+                {actionError}
+              </p>
+            )}
             {resource.notice && (
               <p role="status">{resource.notice}</p>
             )}
@@ -968,7 +1067,8 @@ export function PreorderDetail({
                     ? !cancellable ||
                       cancelling ||
                       reason.trim().length < 3
-                    : !directDelivery)
+                    : !directDelivery ||
+                      (pickupDetail && !deliveryChecked))
                 }
                 onClick={() => void submitConfirmation()}
               >

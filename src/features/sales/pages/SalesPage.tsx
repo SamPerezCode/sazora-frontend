@@ -468,6 +468,11 @@ function SalesContent({
       !canManageOrders);
 
   const quickOrderDetail = quickSale && preorderDetail && !!active;
+  const pickupOrderDetail =
+    !!active &&
+    preorderDetail &&
+    active.serviceType === "TAKEAWAY" &&
+    !quickSale;
 
   const table = data?.tables.find(
     (entry) => entry.id === workspaceOrder?.restaurantTableId
@@ -937,19 +942,21 @@ function SalesContent({
                     ? "quick-paid-open"
                     : ""
                 }`
-              : quickSale
-                ? "sales-workspace mp-workspace quick-sale-dialog"
-                : preorderDetail
-                  ? "preorder-dialog"
-                  : `sales-workspace mp-workspace ${
-                      active?.status === "DELIVERED"
-                        ? "mp-workspace-summary"
-                        : ""
-                    }`
+              : pickupOrderDetail
+                ? "preorder-dialog quick-pending-detail quick-order-detail pickup-order-detail"
+                : quickSale
+                  ? "sales-workspace mp-workspace quick-sale-dialog"
+                  : preorderDetail
+                    ? "preorder-dialog"
+                    : `sales-workspace mp-workspace ${
+                        active?.status === "DELIVERED"
+                          ? "mp-workspace-summary"
+                          : ""
+                      }`
           }
           onClose={closeWorkspace}
           titleIcon={
-            quickOrderDetail ? (
+            quickOrderDetail || pickupOrderDetail ? (
               <ShoppingBag size={24} aria-hidden="true" />
             ) : quickSale ? (
               <Zap
@@ -960,7 +967,7 @@ function SalesContent({
             ) : undefined
           }
           headingContent={
-            quickOrderDetail && active ? (
+            (quickOrderDetail || pickupOrderDetail) && active ? (
               <div className="quick-pending-heading">
                 <p>
                   {active.location.name} · Para recoger en sitio ·{" "}

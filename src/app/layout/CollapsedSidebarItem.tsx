@@ -5,9 +5,14 @@ import type { NavigationItem } from "../navigation";
 interface Props {
   item: NavigationItem;
   onNavigate?: () => void;
+  badgeCount?: number;
 }
 
-export function CollapsedSidebarItem({ item, onNavigate }: Props) {
+export function CollapsedSidebarItem({
+  item,
+  onNavigate,
+  badgeCount = 0,
+}: Props) {
   const { pathname } = useLocation();
   const id = useId();
 
@@ -180,8 +185,19 @@ export function CollapsedSidebarItem({ item, onNavigate }: Props) {
     "shell-nav-item" +
     (active || (group && open) ? " is-active" : "");
 
+  const accessibleLabel =
+    badgeCount > 0
+      ? item.label + ", " + badgeCount + " solicitudes nuevas"
+      : item.label;
+
   const content = (
-    <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+    <>
+      <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+
+      {badgeCount > 0 && (
+        <span className="shell-request-dot" aria-hidden="true" />
+      )}
+    </>
   );
 
   return (
@@ -223,7 +239,7 @@ export function CollapsedSidebarItem({ item, onNavigate }: Props) {
           to={item.to}
           end
           className={triggerClass}
-          aria-label={item.label}
+          aria-label={accessibleLabel}
           aria-describedby={open ? id : undefined}
           onClick={() => {
             close();

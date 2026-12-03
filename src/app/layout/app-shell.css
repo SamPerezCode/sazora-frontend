@@ -1202,3 +1202,50 @@
     padding: 24px 30px 40px;
   }
 }
+
+.shell-sidebar .shell-nav-item {
+  position: relative;
+}
+
+.shell-nav-item .shell-nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-request-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-nav-item.is-active .shell-request-count {
+  background: #fff;
+  color: #c2410c;
+}
+
+.shell-request-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f97316;
+  box-shadow: 0 0 0 2px var(--sazora-sidebar-bottom, #4f5d7d);
+  pointer-events: none;
+}

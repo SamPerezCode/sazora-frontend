@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
+import { createKitchenPrintStore } from "../../kitchen-flow/kitchen-print.store";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { hasPermission } from "../../auth/utils/permissions";
 
@@ -16,6 +23,7 @@ import {
   assertOrderScope,
   getOrder,
   confirmSalesOrder,
+  deliverPrintOnlyOrder,
   cancelOrder,
   type SalesScope,
 } from "../services/sales.service";
@@ -68,7 +76,7 @@ function scopeOf(order: Order, businessId: string): SalesScope {
 export function usePublicRequestOrder(
   id: string,
   paused: boolean,
-  saved: (message: string) => void
+  saved: (message: string, succeeded: boolean) => void
 ) {
   const { session } = useAppShell();
 
@@ -79,6 +87,68 @@ export function usePublicRequestOrder(
   const [notice, setNotice] = useState("");
 
   const [createdId, setCreatedId] = useState<string | null>(null);
+
+  const printLocationId = data?.order?.location.id;
+  const printLocationName = data?.order?.location.name;
+  const printLocationCode = data?.order?.location.code;
+  const token = session.accessToken;
+  const businessId = session.business.id;
+
+  const printing = useMemo(
+    () =>
+      printLocationId !== undefined &&
+      printLocationName !== undefined &&
+      printLocationCode !== undefined
+        ? createKitchenPrintStore(
+            token,
+            {
+              businessId,
+              location: {
+                id: printLocationId,
+                name: printLocationName,
+                code: printLocationCode,
+              },
+            },
+            () => {
+              // El panel conserva y muestra los errores de impresión.
+            }
+          )
+        : null,
+    [
+      token,
+      businessId,
+      printLocationId,
+      printLocationName,
+      printLocationCode,
+    ]
+  );
+
+  const printOrderId = data?.order?.id;
+  const printServiceType = data?.order?.serviceType;
+  const printHistory = data?.history;
+
+  useEffect(() => {
+    if (
+      !printing ||
+      !printOrderId ||
+      printServiceType !== "TAKEAWAY" ||
+      !printHistory ||
+      printHistory.orderId !== printOrderId
+    ) {
+      return;
+    }
+
+    // Recuperar el panel no genera una nueva impresión.
+    printing.remember(
+      printHistory.tickets.map((ticket) => ({
+        id: ticket.id,
+        orderId: printOrderId,
+        preparationAreaId: ticket.preparationAreaId,
+        preparationAreaName: ticket.preparationAreaName,
+        currentVersion: ticket.currentVersion,
+      }))
+    );
+  }, [printing, printOrderId, printServiceType, printHistory]);
 
   const alive = useRef(false);
   const writing = useRef(false);
@@ -251,7 +321,7 @@ export function usePublicRequestOrder(
       }
 
       setBusy(false);
-      saved(feedback);
+      saved(feedback, ok);
     }
 
     writing.current = false;
@@ -334,6 +404,64 @@ export function usePublicRequestOrder(
     });
   }
 
+  async function deliver(physicalDelivery: boolean) {
+    const order = data?.order;
+
+    if (
+      !order ||
+      order.serviceType !== "TAKEAWAY" ||
+      loading ||
+      error ||
+      !hasPermission(session, "orders.manage") ||
+      !hasPermission(session, "orders.read")
+    ) {
+      return false;
+    }
+
+    if (!physicalDelivery) return false;
+
+    const scope = scopeOf(order, session.business.id);
+
+    return run(async () => {
+      const current = await getOrder(
+        session.accessToken,
+        order.id,
+        scope
+      );
+
+      if (current.serviceType !== "TAKEAWAY") {
+        throw new Error("El pedido no corresponde a una recogida.");
+      }
+
+      if (["DELIVERED", "CLOSED"].includes(current.status)) {
+        return "La entrega ya estaba registrada.";
+      }
+
+      if (
+        current.status !== "CONFIRMED" ||
+        current.paymentStatus !== "VERIFIED"
+      ) {
+        throw new Error(
+          "El pedido debe estar confirmado y con pago verificado."
+        );
+      }
+
+      if (current.kitchenWorkflowMode !== "PRINT_ONLY") {
+        throw new Error(
+          "La entrega de este pedido debe registrarse desde Cocina."
+        );
+      }
+
+      await deliverPrintOnlyOrder(
+        session.accessToken,
+        current.id,
+        scope
+      );
+
+      return "Pedido entregado. Pendiente de finalizar la venta.";
+    });
+  }
+
   async function operate(action: "confirm" | "cancel", reason = "") {
     const order = data?.order;
 
@@ -377,7 +505,26 @@ export function usePublicRequestOrder(
           );
         }
 
-        await confirmSalesOrder(session.accessToken, order.id, scope);
+        const result = await confirmSalesOrder(
+          session.accessToken,
+          order.id,
+          scope
+        );
+
+        if (current.serviceType === "TAKEAWAY" && printing) {
+          const tickets = result.kitchenTickets.map((ticket) => ({
+            id: ticket.id,
+            orderId: result.order.id,
+            preparationAreaId: ticket.preparationAreaId,
+            preparationAreaName: "Área de preparación",
+            currentVersion: ticket.currentVersion,
+          }));
+
+          printing.remember(tickets);
+
+          // Un fallo de impresión no revierte la confirmación.
+          void printing.sendAll(tickets);
+        }
       } else {
         if (current.status === "CANCELLED") {
           return "El pedido ya estaba cancelado.";
@@ -447,11 +594,13 @@ export function usePublicRequestOrder(
       }
 
       return action === "confirm"
-        ? "Pedido confirmado y enviado a cocina."
+        ? updated.serviceType === "TAKEAWAY" &&
+          updated.kitchenWorkflowMode === "PRINT_ONLY"
+          ? "Enviado a preparación · Pendiente de entrega."
+          : "Pedido confirmado y enviado a cocina."
         : "Pedido cancelado.";
     });
   }
-
   return {
     data,
     loading,
@@ -459,9 +608,11 @@ export function usePublicRequestOrder(
     error,
     notice,
     createdId,
+    printing,
     reload,
     act,
     operate,
+    deliver,
     paymentOperation: (work: () => Promise<string>) => run(work),
   };
 }

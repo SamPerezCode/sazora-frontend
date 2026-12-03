@@ -2132,7 +2132,7 @@ export function useSales(
     }
   }
 
-  function deliver() {
+  function deliver(onFailure?: (message: string) => void) {
     const order = data?.order;
     const id = selected.current;
 
@@ -2156,9 +2156,17 @@ export function useSales(
 
     return run(
       async () => {
-        const updated = await deliverPrintOnlyOrder(token, id, scope);
-
-        acceptOrder(updated);
+        try {
+          const updated = await deliverPrintOnlyOrder(
+            token,
+            id,
+            scope
+          );
+          acceptOrder(updated);
+        } catch (cause) {
+          onFailure?.(messageOf(cause));
+          throw cause;
+        }
       },
       "Pedido entregado. La cuenta está por cerrar.",
       false,

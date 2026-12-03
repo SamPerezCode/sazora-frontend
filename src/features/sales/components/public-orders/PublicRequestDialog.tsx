@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { SuccessToast } from "../../../../components/ui/SuccessToast";
 import { ContextLink } from "../ContextLink";
 
 import { RelatedDeliveryLink } from "../OrderRelations";
@@ -8,10 +9,15 @@ import { BottomSheet } from "../../../../components/layout/BottomSheet";
 import { Button } from "../../../../components/ui/Button";
 import { TextAreaField } from "../../../../components/forms/TextAreaField";
 import { buildWhatsAppUrl } from "../../../../lib/whatsapp";
+import { OrderPrintPanel } from "../../../kitchen-flow/OrderPrintPanel";
+
+import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
+import { QuickSaleCompletedSummary } from "../QuickSaleCompletedSummary";
 
 import {
   hasEveryPermission,
   hasPermission,
+  canAccessKitchenDashboard,
 } from "../../../auth/utils/permissions";
 
 import { cashDate } from "../../../cash/utils/cash-format";
@@ -42,6 +48,7 @@ type Modal =
   | "refund"
   | "payment"
   | "cancel"
+  | "deliver"
   | null;
 
 const preparationLabels: Record<string, string> = {
@@ -68,10 +75,23 @@ export function RequestDialog({
   const [checked, setChecked] = useState(false);
   const [reason, setReason] = useState("");
 
+  const [successToast, setSuccessToast] = useState<{
+    message: string;
+    id: number;
+  } | null>(null);
+
+  const closeSuccessToast = useCallback(() => {
+    setSuccessToast(null);
+  }, []);
+
   const resource = usePublicRequestOrder(
     id,
     modal !== null && modal !== "payment",
-    saved
+    (message, succeeded) => {
+      setSuccessToast(succeeded ? { message, id: Date.now() } : null);
+
+      saved(message);
+    }
   );
   const row = resource.data?.request;
   const order = resource.data?.order;
@@ -141,16 +161,31 @@ export function RequestDialog({
     !!order &&
     ["CONFIRMED", "DELIVERED", "CLOSED"].includes(order.status);
 
+  const printOnlyPickup =
+    order?.serviceType === "TAKEAWAY" &&
+    order.kitchenWorkflowMode === "PRINT_ONLY";
+
+  const canDeliver =
+    !!order &&
+    order.serviceType === "TAKEAWAY" &&
+    order.status === "CONFIRMED" &&
+    order.paymentStatus === "VERIFIED" &&
+    printOnlyPickup &&
+    has("orders.manage") &&
+    has("orders.read");
+
   const heading = cancelled
     ? "Pedido cancelado"
     : order?.status === "CLOSED"
-      ? "Pedido cerrado"
+      ? "Venta finalizada"
       : refunded
         ? "Pago devuelto"
         : order?.status === "DELIVERED"
           ? "Pedido entregado"
           : following
-            ? "Pedido confirmado y enviado a cocina"
+            ? printOnlyPickup
+              ? "Enviado a preparación · Pendiente de entrega"
+              : "Pedido confirmado y enviado a cocina"
             : order?.paymentStatus === "CONSUMED"
               ? "Pago utilizado por la venta"
               : pending && row?.serviceType === "TAKEAWAY"
@@ -218,16 +253,15 @@ export function RequestDialog({
             </p>
           )}
 
-          <div>
-            <Button
-              size="sm"
-              variant="soft"
-              disabled={resource.busy || resource.loading}
-              onClick={() => void resource.reload()}
-            >
-              Actualizar
-            </Button>
-          </div>
+          {order?.serviceType === "TAKEAWAY" &&
+            order.status === "CLOSED" &&
+            scope && (
+              <QuickSaleCompletedSummary
+                order={order}
+                scope={scope}
+                pickup
+              />
+            )}
 
           {row && (
             <>
@@ -437,7 +471,7 @@ export function RequestDialog({
                 </p>
               )}
 
-              {following && (
+              {following && !printOnlyPickup && (
                 <section
                   className="por-order-tracking"
                   aria-label="Seguimiento de preparación"
@@ -462,8 +496,7 @@ export function RequestDialog({
                           >
                             <strong>
                               {ticket.preparationAreaName}
-                              {" · "}
-                              Comanda #{ticket.id}
+                              {" · "}Comanda #{ticket.id}
                             </strong>
 
                             {ticket.items.map((item) => (
@@ -489,6 +522,65 @@ export function RequestDialog({
                   )}
                 </section>
               )}
+
+              {order.serviceType === "TAKEAWAY" &&
+                following &&
+                resource.printing && (
+                  <OrderPrintPanel
+                    orderId={order.id}
+                    printing={resource.printing}
+                    disabled={
+                      blocked ||
+                      order.status !== "CONFIRMED" ||
+                      order.paymentStatus !== "VERIFIED" ||
+                      !has("orders.manage")
+                    }
+                  />
+                )}
+
+              {order.serviceType === "TAKEAWAY" &&
+                order.status === "CONFIRMED" &&
+                order.paymentStatus === "VERIFIED" && (
+                  <section
+                    className="por-order-tracking"
+                    aria-label="Entrega del pedido"
+                  >
+                    <strong>
+                      {printOnlyPickup
+                        ? "Pendiente de entrega al cliente"
+                        : "Preparación y entrega desde Cocina"}
+                    </strong>
+
+                    <p>
+                      {printOnlyPickup
+                        ? "Registra la entrega cuando el cliente haya recibido todos los productos."
+                        : "Completa la preparación y registra la entrega de todos los productos desde Cocina. La solicitud se actualizará automáticamente."}
+                    </p>
+
+                    {!printOnlyPickup &&
+                      canAccessKitchenDashboard(session) &&
+                      !resource.busy && (
+                        <ContextLink to="/cocina">
+                          Ir a Cocina para despachar
+                        </ContextLink>
+                      )}
+
+                    {!printOnlyPickup &&
+                      !canAccessKitchenDashboard(session) && (
+                        <p>
+                          Una persona con acceso a Cocina debe
+                          registrar la entrega.
+                        </p>
+                      )}
+                  </section>
+                )}
+
+              {order.serviceType === "TAKEAWAY" &&
+                order.status === "DELIVERED" && (
+                  <p className="por-notice" role="status">
+                    Pedido entregado. Pendiente de finalizar la venta.
+                  </p>
+                )}
             </section>
           )}
         </div>
@@ -554,9 +646,34 @@ export function RequestDialog({
             </Button>
           )}
 
+          {order?.serviceType === "TAKEAWAY" && scope && (
+            <PickupSaleFinalizeButton
+              order={order}
+              scope={scope}
+              disabled={blocked}
+              refresh={() => void resource.reload()}
+              onFinalized={() => {
+                setSuccessToast({
+                  message: "Venta finalizada",
+                  id: Date.now(),
+                });
+
+                saved("Venta finalizada");
+              }}
+            />
+          )}
+
+          {canDeliver && (
+            <Button disabled={blocked} onClick={() => ask("deliver")}>
+              Registrar entrega
+            </Button>
+          )}
+
           {verified && has("orders.manage") && (
             <Button
               disabled={blocked}
+              loading={resource.busy}
+              loadingText="Confirmando pedido…"
               onClick={() => void resource.operate("confirm")}
             >
               Confirmar pedido y enviar a cocina
@@ -564,6 +681,74 @@ export function RequestDialog({
           )}
         </div>
       </BottomSheet>
+
+      {modal === "deliver" && order && (
+        <BottomSheet
+          id="public-request-delivery"
+          open
+          variant="modal"
+          className="por-dialog por-request-dialog por-pickup-accept"
+          title={"Registrar entrega del pedido #" + order.id}
+          busy={resource.busy}
+          onClose={() => setModal(null)}
+        >
+          {successToast && (
+            <SuccessToast
+              key={successToast.id}
+              message={successToast.message}
+              onClose={closeSuccessToast}
+            />
+          )}
+          <div className="por-dialog-body">
+            <p>
+              Confirma únicamente cuando el cliente haya recibido
+              todos los productos. Esto registra la entrega; la
+              finalización de la venta se realiza después.
+            </p>
+
+            <label className="por-check">
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={resource.busy}
+                onChange={(event) => setChecked(event.target.checked)}
+              />
+              El cliente recibió todos los productos del pedido.
+            </label>
+
+            {resource.error && (
+              <p className="por-error" role="alert">
+                {resource.error}
+              </p>
+            )}
+          </div>
+
+          <div className="por-dialog-footer">
+            <Button
+              variant="secondary"
+              disabled={resource.busy}
+              onClick={() => setModal(null)}
+            >
+              Volver
+            </Button>
+
+            <Button
+              disabled={blocked || !checked || !canDeliver}
+              loading={resource.busy}
+              loadingText="Registrando entrega…"
+              onClick={async () => {
+                const ok = await resource.deliver(checked);
+
+                if (ok) {
+                  setModal(null);
+                }
+              }}
+            >
+              Confirmar entrega
+            </Button>
+          </div>
+        </BottomSheet>
+      )}
 
       {(modal === "accept" ||
         modal === "reject" ||
@@ -587,6 +772,13 @@ export function RequestDialog({
           busy={resource.busy}
           onClose={() => setModal(null)}
         >
+          {successToast && (
+            <SuccessToast
+              key={successToast.id}
+              message={successToast.message}
+              onClose={closeSuccessToast}
+            />
+          )}
           <div className="por-dialog-body">
             {modal === "accept" ? (
               <>

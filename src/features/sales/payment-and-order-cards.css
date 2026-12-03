@@ -2800,3 +2800,113 @@ dialog.pp-lovable-pay.pp-pickup-pay > .pp-content {
     max-height: calc(100dvh - 24px);
   }
 }
+
+/* Detalle de pedidos para recoger en Mesas y pedidos. */
+
+dialog.bottom-sheet.preorder-dialog.pickup-order-detail {
+  width: min(864px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+}
+
+dialog.pickup-order-detail > .preorder-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+dialog.pickup-order-detail .pickup-order-relations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+dialog.pickup-order-detail .pickup-order-relations a {
+  font-size: 13px;
+}
+
+dialog.pickup-order-detail .preorder-product-name small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sazora-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+dialog.pickup-order-detail > .preorder-footer > .sales-form-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  dialog.bottom-sheet.preorder-dialog.pickup-order-detail {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+/* Evitar que los productos se compriman dentro del modal. */
+
+dialog.pickup-order-detail > .preorder-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+dialog.pickup-order-detail > .preorder-content > * {
+  flex: 0 0 auto;
+}
+
+dialog.pickup-order-detail > .bottom-sheet-heading,
+dialog.pickup-order-detail > .preorder-footer {
+  flex: 0 0 auto;
+}
+
+/* Insignia de pago verificado dentro del detalle del pago. */
+
+dialog.pp-payment-detail.pp-receipt-detail {
+  --receipt-success: #008653;
+}
+
+:root[data-theme="dark"] dialog.pp-payment-detail.pp-receipt-detail {
+  --receipt-success: #35c982;
+}
+
+dialog.pp-payment-detail.pp-receipt-detail
+  .preorder-payment[data-status="VERIFIED"] {
+  color: var(--receipt-success);
+  border-color: color-mix(
+    in srgb,
+    var(--receipt-success) 45%,
+    transparent
+  );
+  background: color-mix(
+    in srgb,
+    var(--receipt-success) 10%,
+    var(--sazora-background)
+  );
+}
+
+.pickup-sale-finalize {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.pickup-sale-finalize > .preorder-banner {
+  width: min(420px, 100%);
+  margin: 0;
+}

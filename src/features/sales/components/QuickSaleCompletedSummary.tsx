@@ -3,7 +3,13 @@ import { useAppShell } from "../../../app/layout/shell-context";
 import { Button } from "../../../components/ui/Button";
 import { cashDate, cashMoney } from "../../cash/utils/cash-format";
 import { useRemote } from "../hooks/usePublicOrders";
-import { cachedPrepaidSale } from "../services/checkout.service";
+import {
+  cachedPrepaidSale,
+  readPrepaidSale,
+} from "../services/checkout.service";
+
+import { readPreorderPayment } from "../services/preorder-payments.service";
+import { hasPermission } from "../../auth/utils/permissions";
 import { recoverQuickSale } from "../services/quick-sale.service";
 import { saleLabels } from "../schemas/financial-sales.schema";
 import type { Order } from "../schemas/sales.schema";
@@ -12,16 +18,43 @@ import type { SalesScope } from "../services/sales.service";
 export function QuickSaleCompletedSummary({
   order,
   scope,
+  pickup = false,
 }: {
   order: Order;
   scope: SalesScope;
+  pickup?: boolean;
 }) {
   const { session, settings } = useAppShell();
 
   const load = useCallback(
-    (signal: AbortSignal) =>
-      recoverQuickSale(session, scope, order.id, signal),
-    [session, scope, order.id]
+    async (signal: AbortSignal) => {
+      if (!pickup) {
+        return recoverQuickSale(session, scope, order.id, signal);
+      }
+
+      if (!hasPermission(session, "orders.payments.read")) {
+        return { sale: null };
+      }
+
+      const batch = await readPreorderPayment(
+        session,
+        order.id,
+        signal
+      );
+
+      if (!batch?.saleId) return { sale: null };
+
+      const sale = await readPrepaidSale(
+        session,
+        scope.location.id,
+        order.id,
+        batch.saleId,
+        signal
+      );
+
+      return { sale };
+    },
+    [session, scope, order.id, pickup]
   );
 
   const result = useRemote(load);

@@ -13,6 +13,7 @@ import type { BusinessIdentity } from "../../features/business/schemas/business-
 import type { AuthSession } from "../../features/auth/types/auth.types";
 import { getNavigation, ROLE_LABELS } from "../navigation";
 import { CollapsedSidebarItem } from "./CollapsedSidebarItem";
+import { useNewPublicRequestCount } from "../../features/sales/hooks/useNewPublicRequestCount";
 
 interface AppSidebarProps {
   session: AuthSession;
@@ -34,6 +35,7 @@ export function AppSidebar({
   onLogout,
 }: AppSidebarProps) {
   const { pathname } = useLocation();
+  const newRequests = useNewPublicRequestCount(session);
   const items = getNavigation(session.authorization);
   const settings = items.find((item) => item.group === "business");
 
@@ -90,11 +92,22 @@ export function AppSidebar({
         {items
           .filter((item) => mobile || item.group === "main")
           .map((item) => {
+            const badgeCount =
+              item.id === "public-orders" ? newRequests : 0;
+
+            const accessibleLabel =
+              badgeCount > 0
+                ? item.label +
+                  ", " +
+                  badgeCount +
+                  " solicitudes nuevas"
+                : item.label;
             if (collapsed && !mobile) {
               return (
                 <CollapsedSidebarItem
                   key={`${item.id}:${pathname}`}
                   item={item}
+                  badgeCount={badgeCount}
                   onNavigate={onNavigate}
                 />
               );
@@ -120,7 +133,17 @@ export function AppSidebar({
                   size={18}
                   strokeWidth={1.75}
                 />
-                <span className="shell-label">{item.label}</span>
+                <span className="shell-label shell-nav-label">
+                  {item.label}
+                </span>
+                {badgeCount > 0 && (
+                  <span
+                    className="shell-request-count"
+                    aria-hidden="true"
+                  >
+                    {badgeCount > 99 ? "99+" : badgeCount}
+                  </span>
+                )}{" "}
               </>
             );
 
@@ -130,8 +153,8 @@ export function AppSidebar({
                 to={item.to}
                 end
                 onClick={onNavigate}
-                title={item.label}
-                aria-label={item.label}
+                title={accessibleLabel}
+                aria-label={accessibleLabel}
                 className={({ isActive }) =>
                   `shell-nav-item ${isActive ? "is-active" : ""}`
                 }

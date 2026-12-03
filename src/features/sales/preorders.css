@@ -543,3 +543,78 @@ dialog.bottom-sheet.preorder-dialog.pp-detail-dialog {
 .preorder-footer .sales-form-actions > button {
   white-space: normal;
 }
+
+.preorders > .preorder-collapse-heading {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 6px;
+}
+
+.preorders > .preorder-collapse-heading::marker {
+  content: "";
+}
+
+.preorders > .preorder-collapse-heading::-webkit-details-marker {
+  display: none;
+}
+
+.preorders > .preorder-collapse-heading:focus-visible {
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 5px;
+}
+
+.preorders > .preorder-collapse-heading h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.preorder-collapse-heading h3 > svg {
+  flex-shrink: 0;
+  color: var(--sazora-accent);
+}
+
+.preorder-collapse-heading h3 > span:first-of-type {
+  min-width: 0;
+}
+
+.preorder-collapse-meta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.preorder-collapse-arrow {
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+  transition: transform 160ms ease;
+}
+
+.preorders[open] .preorder-collapse-arrow {
+  transform: rotate(0deg);
+}
+
+.preorder-section-description {
+  margin-bottom: 0.65rem;
+  color: var(--sazora-muted);
+}
+
+.preorder-section-description p {
+  margin: 0;
+}
+
+.preorder-section-description small {
+  display: block;
+  max-width: 65ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preorder-collapse-arrow {
+    transition: none;
+  }
+}

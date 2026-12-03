@@ -16,6 +16,7 @@ export function PreorderPaymentDetailDialog({
   busy,
   onClose,
   onRefund,
+  refundDisabled = false,
 }: {
   orderId: string;
   batch: PreorderPaymentBatch;
@@ -23,6 +24,7 @@ export function PreorderPaymentDetailDialog({
   busy: boolean;
   onClose: () => void;
   onRefund?: () => void;
+  refundDisabled?: boolean;
 }) {
   const id = useId();
   const { session } = useAppShell();
@@ -131,7 +133,7 @@ export function PreorderPaymentDetailDialog({
           {onRefund && batch.status === "VERIFIED" && (
             <Button
               variant="danger"
-              disabled={busy}
+              disabled={busy || refundDisabled}
               onClick={onRefund}
             >
               <Undo2 size={17} aria-hidden="true" />
