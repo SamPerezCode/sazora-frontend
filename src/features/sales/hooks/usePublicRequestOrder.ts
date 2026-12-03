@@ -342,10 +342,7 @@ export function usePublicRequestOrder(
     }
 
     return run(async () => {
-      if (
-        action === "accept" &&
-        data.request.serviceType === "TAKEAWAY"
-      ) {
+      if (action === "accept") {
         const current = await readRequest(
           id,
           session.accessToken,
@@ -391,11 +388,29 @@ export function usePublicRequestOrder(
 
         scopeOf(accepted.order, session.business.id);
 
+        if (
+          accepted.request.status !== "ACCEPTED" ||
+          accepted.request.locationId !== data.request.locationId ||
+          accepted.request.serviceType !== data.request.serviceType ||
+          accepted.order.locationId !== data.request.locationId ||
+          accepted.order.serviceType !== data.request.serviceType ||
+          accepted.order.sourceChannel !== "PUBLIC_MENU" ||
+          (accepted.request.orderId !== null &&
+            accepted.request.orderId !== accepted.order.id)
+        ) {
+          throw new Error(
+            "La respuesta no corresponde a la solicitud y al pedido esperados. Consulta su estado antes de volver a aceptar."
+          );
+        }
+
         if (alive.current) {
           setCreatedId(accepted.order.id);
         }
 
-        return "Pedido creado · Pendiente de pago.";
+        return accepted.order.status === "OPEN" &&
+          accepted.order.paymentStatus === "PENDING"
+          ? "Pedido creado · Pendiente de pago."
+          : "Se recuperó el pedido vinculado y su estado actual.";
       }
 
       return action === "contact"

@@ -758,7 +758,7 @@ export function RequestDialog({
           open
           variant="modal"
           className={
-            modal === "accept" && row?.serviceType === "TAKEAWAY"
+            modal === "accept"
               ? "por-dialog por-request-dialog por-pickup-accept"
               : "por-dialog por-request-dialog"
           }
@@ -785,7 +785,7 @@ export function RequestDialog({
                 <p>
                   {row?.serviceType === "TAKEAWAY"
                     ? "Se creará un único pedido para recoger, pendiente de pago. Después podrás registrar el pago y confirmar su envío a preparación desde esta solicitud."
-                    : "Se creará el pedido pendiente de pago. Podrás registrar el pago y confirmar el pedido sin salir de esta solicitud."}
+                    : "Se creará un único pedido a domicilio, pendiente de pago. Después podrás registrar el pago y confirmar su envío a preparación desde esta solicitud."}
                 </p>
 
                 <label className="por-check">
