@@ -54,7 +54,9 @@ export function PreorderPaymentDialog({
   const id = useId();
 
   const styledPay =
-    mode === "pay" && order.serviceType === "TAKEAWAY";
+    mode === "pay" &&
+    (order.serviceType === "TAKEAWAY" ||
+      order.serviceType === "DELIVERY");
 
   const pickupPay = styledPay && order.sourceChannel !== "IN_PERSON";
 
