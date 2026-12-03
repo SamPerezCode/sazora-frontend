@@ -11,6 +11,7 @@ export type RemoteSync = {
   keys: readonly string[];
   paused?: boolean;
   pollMs?: number;
+  keepPreviousData?: boolean;
 };
 
 export function message(error: unknown) {
@@ -31,6 +32,7 @@ export function useRemote<T>(
   loader: (signal: AbortSignal) => Promise<T>,
   sync?: RemoteSync
 ) {
+  const keepPreviousData = sync?.keepPreviousData ?? false;
   const [attempt, setAttempt] = useState(0);
 
   const [snapshot, setSnapshot] = useState<{
@@ -67,18 +69,29 @@ export function useRemote<T>(
       })
       .catch((error: unknown) => {
         if (!current.signal.aborted) {
-          setSnapshot({ loader, attempt, error: message(error) });
+          setSnapshot((previous) => ({
+            loader,
+            attempt,
+            data:
+              keepPreviousData && previous?.loader === loader
+                ? previous.data
+                : undefined,
+            error: message(error),
+          }));
         }
       });
 
     return () => current.abort();
-  }, [loader, attempt]);
+  }, [loader, attempt, keepPreviousData]);
 
   const current =
     snapshot?.loader === loader && snapshot.attempt === attempt;
 
   return {
-    data: current ? snapshot.data : undefined,
+    data:
+      snapshot?.loader === loader && (current || keepPreviousData)
+        ? snapshot.data
+        : undefined,
     error: current ? snapshot.error : undefined,
     loading: !current,
     reload,

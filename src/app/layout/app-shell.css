@@ -1249,3 +1249,54 @@
   box-shadow: 0 0 0 2px var(--sazora-sidebar-bottom, #4f5d7d);
   pointer-events: none;
 }
+
+/* Sidebar: mantener visible el contador de solicitudes nuevas. */
+.shell-sidebar .shell-navigation {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shell-sidebar .shell-navigation > .shell-nav-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shell-sidebar .shell-nav-item > .shell-nav-label {
+  display: block;
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-sidebar .shell-nav-item > .shell-request-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 20px;
+  height: 18px;
+  margin: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-sidebar .shell-nav-item.is-active > .shell-request-count {
+  background: #fff;
+  color: #c2410c;
+}

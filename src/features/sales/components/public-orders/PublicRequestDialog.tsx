@@ -233,6 +233,14 @@ export function RequestDialog({
 
   return (
     <>
+      {successToast && (
+        <SuccessToast
+          key={successToast.id}
+          message={successToast.message}
+          onClose={closeSuccessToast}
+        />
+      )}
+
       <BottomSheet
         id="public-request-detail"
         open
@@ -243,8 +251,8 @@ export function RequestDialog({
         onClose={close}
       >
         <div className="por-dialog-body">
-          {resource.loading && (
-            <p role="status">Actualizando información…</p>
+          {resource.loading && !row && (
+            <p role="status">Cargando solicitud…</p>
           )}
 
           {resource.error && (
@@ -558,11 +566,12 @@ export function RequestDialog({
                     </p>
 
                     {!printOnlyPickup &&
-                      canAccessKitchenDashboard(session) &&
-                      !resource.busy && (
-                        <ContextLink to="/cocina">
-                          Ir a Cocina para despachar
-                        </ContextLink>
+                      canAccessKitchenDashboard(session) && (
+                        <span inert={resource.busy || undefined}>
+                          <ContextLink to="/cocina">
+                            Ir a Cocina para despachar
+                          </ContextLink>
+                        </span>
                       )}
 
                     {!printOnlyPickup &&
@@ -585,7 +594,10 @@ export function RequestDialog({
           )}
         </div>
 
-        <div className="por-dialog-footer">
+        <div
+          className="por-dialog-footer"
+          inert={resource.busy || undefined}
+        >
           {manageable && (
             <>
               <Button
@@ -605,7 +617,7 @@ export function RequestDialog({
             </>
           )}
 
-          {orderId && canOpen && !resource.busy && (
+          {orderId && canOpen && (
             <ContextLink
               to={"/ventas?orderId=" + orderId + "&requestId=" + id}
             >
@@ -613,7 +625,7 @@ export function RequestDialog({
             </ContextLink>
           )}
 
-          {row?.serviceType === "DELIVERY" && orderId && !blocked && (
+          {row?.serviceType === "DELIVERY" && orderId && (
             <RelatedDeliveryLink orderId={orderId} requestId={id} />
           )}
 
@@ -692,13 +704,6 @@ export function RequestDialog({
           busy={resource.busy}
           onClose={() => setModal(null)}
         >
-          {successToast && (
-            <SuccessToast
-              key={successToast.id}
-              message={successToast.message}
-              onClose={closeSuccessToast}
-            />
-          )}
           <div className="por-dialog-body">
             <p>
               Confirma únicamente cuando el cliente haya recibido
@@ -772,13 +777,6 @@ export function RequestDialog({
           busy={resource.busy}
           onClose={() => setModal(null)}
         >
-          {successToast && (
-            <SuccessToast
-              key={successToast.id}
-              message={successToast.message}
-              onClose={closeSuccessToast}
-            />
-          )}
           <div className="por-dialog-body">
             {modal === "accept" ? (
               <>

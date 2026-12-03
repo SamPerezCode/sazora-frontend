@@ -25,7 +25,6 @@ import { Store } from "lucide-react";
 import { Link } from "react-router";
 import { useSearchParams } from "react-router";
 import { useCallback } from "react";
-import { useState } from "react";
 import { useRouteState } from "../../../../hooks/useRouteState";
 
 export function RequestList() {
@@ -37,8 +36,11 @@ export function RequestList() {
     [token]
   );
 
-  const resource = useRemote(loader);
-
+  const resource = useRemote(loader, {
+    token,
+    keys: [],
+    keepPreviousData: true,
+  });
   usePublicRequestsRealtime(session, resource.reload);
   const [filter, setFilter] = useRouteState("requestFilters", {
     q: "",
@@ -72,7 +74,6 @@ export function RequestList() {
     );
   }
 
-  const [notice, setNotice] = useState("");
   const rows = resource.data ?? [];
 
   function change(key: keyof typeof filter, value: string) {
@@ -135,12 +136,6 @@ export function RequestList() {
           )}
         </div>
       </div>
-
-      {notice && (
-        <p role="status" className="por-notice">
-          {notice}
-        </p>
-      )}
 
       <div
         className="por-tabs"
@@ -229,8 +224,10 @@ export function RequestList() {
         />
       </div>
 
-      <Feedback loading={resource.loading} error={resource.error} />
-
+      <Feedback
+        loading={resource.loading && !resource.data}
+        error={resource.error}
+      />
       {resource.data && (
         <>
           <p className="por-muted">
@@ -342,10 +339,7 @@ export function RequestList() {
           key={selected}
           id={selected}
           close={() => setSelected(null)}
-          saved={(message) => {
-            setNotice(message);
-            resource.reload();
-          }}
+          saved={() => resource.reload()}
         />
       )}
     </section>

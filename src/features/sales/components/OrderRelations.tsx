@@ -48,15 +48,16 @@ export function RelatedDeliveryLink({
   const resource = useRemote(loader, {
     token,
     keys: ["deliveries"],
+    keepPreviousData: true,
   });
 
   if (!allowed) return null;
 
-  if (resource.loading) {
+  if (resource.loading && !resource.data) {
     return <small role="status">Consultando domicilio…</small>;
   }
 
-  if (resource.error) {
+  if (resource.error && !resource.data) {
     return <small role="status">{resource.error}</small>;
   }
 
@@ -65,9 +66,13 @@ export function RelatedDeliveryLink({
   }
 
   return (
-    <ContextLink to={"/domicilios?deliveryId=" + resource.data.id}>
-      Ver domicilio
-    </ContextLink>
+    <>
+      <ContextLink to={"/domicilios?deliveryId=" + resource.data.id}>
+        Ver domicilio
+      </ContextLink>
+
+      {resource.error && <small role="alert">{resource.error}</small>}
+    </>
   );
 }
 
