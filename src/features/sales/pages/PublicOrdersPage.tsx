@@ -4,9 +4,13 @@ import "../public-orders.css";
 
 export function PublicOrdersPage() {
   const { session } = useAppShell();
+
   const scope = JSON.stringify([
-    session.business.id, session.membership.id,
-    session.accessToken, session.authorization.permissions,
+    session.business.id,
+    session.membership.id,
+    [...session.authorization.permissions].sort(),
+    session.locationAccess,
   ]);
+
   return <RequestList key={scope} />;
 }

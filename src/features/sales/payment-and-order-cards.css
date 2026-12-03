@@ -2910,3 +2910,42 @@ dialog.pp-payment-detail.pp-receipt-detail
   width: min(420px, 100%);
   margin: 0;
 }
+/* Solicitud y registro de pago: mismo ancho. */
+dialog.bottom-sheet.bottom-sheet-modal#public-request-detail,
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-operation-dialog.pp-request-pay {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+
+dialog.bottom-sheet.bottom-sheet-modal.preorder-dialog.pp-operation-dialog.pp-request-pay {
+  height: fit-content;
+  min-height: min(520px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+
+dialog.pp-request-pay > .bottom-sheet-heading {
+  padding: 16px 24px;
+}
+
+dialog.pp-request-pay > .pp-content {
+  flex: 0 1 auto;
+  min-height: 0;
+  gap: 16px;
+  padding: 16px 24px 20px;
+  overflow-y: auto;
+}
+
+dialog.pp-request-pay > .pp-footer {
+  flex: 0 0 auto;
+  padding: 14px 24px;
+}
+
+@media (max-width: 600px) {
+  dialog.pp-request-pay > .bottom-sheet-heading,
+  dialog.pp-request-pay > .pp-content,
+  dialog.pp-request-pay > .pp-footer {
+    padding-inline: 16px;
+  }
+}

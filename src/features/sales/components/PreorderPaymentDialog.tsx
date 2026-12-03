@@ -79,8 +79,19 @@ export function PreorderPaymentDialog({
     [session, scope, mode, order.id]
   );
 
-  const result = useCashResource(load);
-
+  const result = useCashResource(load, {
+    keepPreviousData: true,
+    scopeKey: JSON.stringify([
+      session.business.id,
+      session.membership.id,
+      [...session.authorization.permissions].sort(),
+      session.locationAccess,
+      scope.businessId,
+      scope.location.id,
+      order.id,
+      mode,
+    ]),
+  });
   const [payments, setPayments] = useState(() => [
     {
       ...newPayment(),
@@ -232,7 +243,13 @@ export function PreorderPaymentDialog({
   }
 
   async function submit() {
-    if (!data || lock.current || resource.busy || !order.total) {
+    if (
+      !data ||
+      lock.current ||
+      resource.busy ||
+      !order.total ||
+      (!intent && (result.loading || !!result.error))
+    ) {
       return;
     }
 
@@ -448,6 +465,10 @@ export function PreorderPaymentDialog({
         styledPay
           ? `preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay${
               pickupPay ? " pp-pickup-pay" : ""
+            }${
+              order.sourceChannel === "PUBLIC_MENU"
+                ? " pp-request-pay"
+                : ""
             }`
           : mode === "refund"
             ? "preorder-dialog pp-operation-dialog pp-refund-dialog"
@@ -480,7 +501,7 @@ export function PreorderPaymentDialog({
             : "Devolución completa"}
         </p>
 
-        {result.loading && (
+        {result.loading && !data && (
           <p role="status">Consultando medios de pago y turnos…</p>
         )}
 

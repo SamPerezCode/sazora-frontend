@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+type CashResourceOptions = {
+  keepPreviousData?: boolean;
+  scopeKey?: string;
+};
+
 export function useCashResource<T>(
-  loader: (signal: AbortSignal) => Promise<T>
+  loader: (signal: AbortSignal) => Promise<T>,
+  options?: CashResourceOptions
 ) {
+  const keepPreviousData = options?.keepPreviousData ?? false;
+  const scopeKey = options?.scopeKey;
+
   const [revision, setRevision] = useState(0);
 
   const [snapshot, setSnapshot] = useState<{
     loader: typeof loader;
     revision: number;
+    scopeKey?: string;
     data?: T;
     error?: string;
   }>();
@@ -26,30 +36,47 @@ export function useCashResource<T>(
     void loader(current.signal)
       .then((data) => {
         if (!current.signal.aborted) {
-          setSnapshot({ loader, revision, data });
+          setSnapshot({ loader, revision, scopeKey, data });
         }
       })
       .catch((cause: unknown) => {
         if (!current.signal.aborted) {
-          setSnapshot({
+          setSnapshot((previous) => ({
             loader,
             revision,
+            scopeKey,
+            data:
+              keepPreviousData &&
+              previous?.scopeKey === scopeKey &&
+              (scopeKey !== undefined || previous?.loader === loader)
+                ? previous?.data
+                : undefined,
             error:
               cause instanceof Error
                 ? cause.message
                 : "No se pudo consultar.",
-          });
+          }));
         }
       });
 
     return () => current.abort();
-  }, [loader, revision]);
+  }, [loader, revision, scopeKey, keepPreviousData]);
 
   const current =
-    snapshot?.loader === loader && snapshot.revision === revision;
+    snapshot?.loader === loader &&
+    snapshot.revision === revision &&
+    snapshot.scopeKey === scopeKey;
+
+  const sameScope =
+    !!snapshot &&
+    snapshot.scopeKey === scopeKey &&
+    (scopeKey !== undefined || snapshot.loader === loader);
 
   return {
-    data: current ? snapshot.data : undefined,
+    data:
+      current || (keepPreviousData && sameScope)
+        ? snapshot?.data
+        : undefined,
     error: current ? snapshot.error : undefined,
     loading: !current,
     reload,
