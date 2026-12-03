@@ -48,14 +48,15 @@ export function CartDialog({
       open
       variant="modal"
       title="Tu pedido"
+      headingContent={
+        <p className="pm-cart-location">
+          Punto de venta:{" "}
+          <strong>{location?.name ?? "Sin seleccionar"}</strong>
+        </p>
+      }
       className="pm-dialog pm-dialog--cart"
       onClose={onClose}
     >
-      <p className="pm-dialog-caption">
-        Punto de venta:{" "}
-        <strong>{location?.name ?? "Sin seleccionar"}</strong>
-      </p>
-
       <div className="pm-dialog-content pm-stack">
         {rows.length === 0 && (
           <p className="pm-notice">
