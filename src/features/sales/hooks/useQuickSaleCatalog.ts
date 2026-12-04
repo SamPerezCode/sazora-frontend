@@ -8,7 +8,8 @@ import { useRemote } from "./usePublicOrders";
 export function useQuickSaleCatalog(
   enabled: boolean,
   locationId: string,
-  paused: boolean
+  paused: boolean,
+  keepPreviousData = false
 ) {
   const { session } = useAppShell();
   const allowed = enabled && hasPermission(session, "catalog.read");
@@ -30,6 +31,7 @@ export function useQuickSaleCatalog(
     keys: ["orders:*"],
     paused: paused || !allowed,
     pollMs: 15_000,
+    keepPreviousData,
   });
 
   const reload = resource.reload;

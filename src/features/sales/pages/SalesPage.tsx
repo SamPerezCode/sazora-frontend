@@ -23,6 +23,7 @@ import {
   UtensilsCrossed,
   Zap,
   Bike,
+  ReceiptText,
 } from "lucide-react";
 
 import { MesasGrid } from "../components/MesasGrid";
@@ -529,19 +530,30 @@ function SalesContent({
 
     if (!entry || resource.busy) return;
 
+    if (entry.order) {
+      setChooseTable(false);
+      resource.select(entry.order.id);
+      return;
+    }
+
+    if (
+      blocked ||
+      !canManageOrders ||
+      !entry.table.isActive ||
+      entry.table.continuityOnly
+    ) {
+      return;
+    }
+
     setChooseTable(false);
 
-    if (entry.order) {
-      resource.select(entry.order.id);
-    } else if (!blocked && canManageOrders) {
-      resource.start({
-        serviceType: "TABLE",
-        sourceChannel: "IN_PERSON",
-        restaurantTableId: id,
-        customerCount: null,
-        notes: null,
-      });
-    }
+    resource.start({
+      serviceType: "TABLE",
+      sourceChannel: "IN_PERSON",
+      restaurantTableId: id,
+      customerCount: null,
+      notes: null,
+    });
   }
 
   function startTakeaway(quick = false) {
@@ -864,7 +876,7 @@ function SalesContent({
 
                 <MesasGrid
                   entries={visible}
-                  loading={resource.loading}
+                  loading={resource.loading && !data}
                   disabled={({ order }) =>
                     resource.busy ||
                     (!order && (blocked || !canManageOrders))
@@ -901,18 +913,33 @@ function SalesContent({
           open
           variant="modal"
           title="Elegir una mesa libre"
-          className="mp-dialog"
+          className="mp-dialog mp-table-picker"
           onClose={() => setChooseTable(false)}
         >
-          <div className="mp-dialog-content">
+          <div
+            className="mp-dialog-content"
+            aria-busy={resource.loading}
+          >
             <p>
               {location.name} · {location.code}
             </p>
 
+            <p className="mp-table-picker-help">
+              Selecciona una mesa libre para preparar el pedido. Se
+              guardará al enviarlo.
+            </p>
+
+            {resource.loading && (
+              <small role="status">
+                Actualizando disponibilidad…
+              </small>
+            )}
+
             <MesasGrid
               compact
               entries={board.filter(
-                ({ table, order }) => table.isActive && !order
+                ({ table, order }) =>
+                  table.isActive && !table.continuityOnly && !order
               )}
               disabled={() => blocked || !canManageOrders}
               onOpen={openTable}
@@ -921,7 +948,6 @@ function SalesContent({
           </div>
         </BottomSheet>
       )}
-
       {(resource.selectedId || draft) && (
         <BottomSheet
           id={`${modalId}-order`}
@@ -968,6 +994,10 @@ function SalesContent({
                   : preorderDetail
                     ? "preorder-dialog delivery-order-detail"
                     : `sales-workspace mp-workspace ${
+                        workspaceOrder?.serviceType === "TABLE"
+                          ? "table-sale-dialog"
+                          : ""
+                      } ${
                         active?.status === "DELIVERED"
                           ? "mp-workspace-summary"
                           : ""
@@ -987,6 +1017,12 @@ function SalesContent({
                 className="quick-title-icon"
                 aria-hidden="true"
               />
+            ) : workspaceOrder?.serviceType === "TABLE" ? (
+              <ReceiptText
+                size={24}
+                className="table-modal-icon"
+                aria-hidden="true"
+              />
             ) : undefined
           }
           headingContent={
@@ -996,8 +1032,8 @@ function SalesContent({
                   {active.location.name} ·{" "}
                   {active.serviceType === "DELIVERY"
                     ? "A domicilio"
-                    : "Para recoger en sitio"}{" "}
-                  ·{" "}
+                    : "Para recoger en sitio"}
+                  {" · "}
                   {
                     {
                       OPEN: "Abierta · sin enviar",
@@ -1023,6 +1059,10 @@ function SalesContent({
                 onGateChange={setQuickGate}
                 disabled={blocked}
               />
+            ) : workspaceOrder?.serviceType === "TABLE" ? (
+              <div className="table-modal-heading">
+                <p>{location.name}</p>
+              </div>
             ) : undefined
           }
         >

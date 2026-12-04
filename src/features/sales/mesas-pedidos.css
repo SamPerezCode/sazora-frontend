@@ -2778,3 +2778,237 @@ dialog.mp-account-details-dialog .sales-form-actions > button {
   > .ui-button.mp-quick-sale-button[data-variant="soft"] {
   color: var(--sazora-accent);
 }
+
+dialog.bottom-sheet.bottom-sheet-modal.mp-table-picker {
+  width: min(720px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--sazora-heading);
+  background: var(--sazora-background);
+}
+
+dialog.mp-table-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.mp-table-picker > .bottom-sheet-heading {
+  flex: 0 0 auto;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--sazora-outline);
+}
+
+dialog.mp-table-picker > .mp-dialog-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+dialog.mp-table-picker .mp-table-picker-help {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+dialog.mp-table-picker [role="status"] {
+  color: var(--sazora-muted);
+}
+
+dialog.mp-table-picker .mesa-option {
+  border-radius: 12px;
+}
+
+dialog.mp-table-picker .mesa-option:focus-visible {
+  outline: 2px solid var(--sazora-brand);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  dialog.bottom-sheet.bottom-sheet-modal.mp-table-picker {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  dialog.mp-table-picker > .bottom-sheet-heading,
+  dialog.mp-table-picker > .mp-dialog-content {
+    padding: 16px;
+  }
+}
+
+/* Header del pedido por mesa. */
+dialog.table-sale-dialog > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 20px 24px;
+}
+
+dialog.table-sale-dialog > .bottom-sheet-heading > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  gap: 14px;
+}
+
+dialog.table-sale-dialog > .bottom-sheet-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+dialog.table-sale-dialog .table-modal-icon {
+  flex: 0 0 auto;
+  box-sizing: content-box;
+  padding: 12px;
+  border-radius: 12px;
+  color: var(--sazora-brand);
+  background: color-mix(
+    in srgb,
+    var(--sazora-brand) 10%,
+    var(--sazora-background)
+  );
+}
+
+dialog.table-sale-dialog .table-modal-heading {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  padding-inline-start: 62px;
+}
+
+dialog.table-sale-dialog .table-modal-heading p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+dialog.table-sale-dialog
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+/* Cards: contenido arriba y acciones en la esquina inferior. */
+dialog.table-sale-dialog .sales-product {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-height: 160px;
+  padding: 18px;
+}
+
+dialog.table-sale-dialog .sales-product-content {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  gap: 8px;
+}
+
+dialog.table-sale-dialog .sales-product-content h3 {
+  margin: 0;
+  color: var(--sazora-heading);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+dialog.table-sale-dialog .sales-product-content > p {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+dialog.table-sale-dialog .sales-product-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+dialog.table-sale-dialog .sales-product-bottom > strong {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--sazora-brand);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+dialog.table-sale-dialog .table-product-availability {
+  color: var(--sazora-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+dialog.table-sale-dialog .sales-product-bottom > .sales-quantity {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+dialog.table-sale-dialog .sales-product .sales-add {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+dialog.table-sale-dialog .sales-product[data-unavailable="true"] {
+  opacity: 0.5;
+}
+
+dialog.table-sale-dialog .sales-product .sales-add:disabled {
+  cursor: not-allowed;
+}
+
+/* Conservar legibilidad cuando el catálogo tiene dos columnas. */
+@media (max-width: 640px) {
+  dialog.table-sale-dialog > .bottom-sheet-heading {
+    padding: 16px;
+  }
+
+  dialog.table-sale-dialog .sales-product {
+    gap: 10px;
+    min-height: 170px;
+    padding: 12px;
+  }
+
+  dialog.table-sale-dialog .sales-product-bottom {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  dialog.table-sale-dialog .sales-product-bottom > strong {
+    flex: 1 1 100%;
+  }
+
+  dialog.table-sale-dialog .sales-product-content h3 {
+    font-size: 14px;
+  }
+}

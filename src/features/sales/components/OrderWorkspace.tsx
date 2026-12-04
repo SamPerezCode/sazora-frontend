@@ -181,9 +181,10 @@ export function OrderWorkspace({
     editable ||
     (!prepaid && canManage && order.status === "CONFIRMED");
   const availability = useQuickSaleCatalog(
-    quickSale && canAdd,
+    (quickSale && canAdd) || tableOrder,
     data.location.id,
-    blocked
+    blocked,
+    tableOrder
   );
   const workflowMode = resolveKitchenMode(
     order,
@@ -320,7 +321,91 @@ export function OrderWorkspace({
       : "";
   }
 
+  function tableStock(productId: string) {
+    const product = data.products.find(
+      (entry) => entry.id === productId
+    );
+
+    if (product?.isAvailable === false) {
+      return {
+        available: false,
+        label: "No disponible",
+        maximum: 0,
+      };
+    }
+
+    if (availability.error) {
+      return {
+        available: false,
+        label: "Sin verificar",
+        maximum: 0,
+      };
+    }
+
+    if (!availability.data) {
+      return {
+        available: false,
+        label: availability.loading
+          ? "Consultando…"
+          : "Sin verificar",
+        maximum: 0,
+      };
+    }
+
+    const row = availability.data.find(
+      (entry) => entry.productId === productId
+    );
+
+    if (!row) {
+      return {
+        available: false,
+        label: "Sin verificar",
+        maximum: 0,
+      };
+    }
+
+    if (
+      row.unavailableReason === "OUT_OF_STOCK" ||
+      row.maxOrderQuantity === 0
+    ) {
+      return {
+        available: false,
+        label: "Agotado",
+        maximum: 0,
+      };
+    }
+
+    if (!row.isAvailable) {
+      return {
+        available: false,
+        label: "No disponible",
+        maximum: 0,
+      };
+    }
+
+    if (row.isInventoryTracked && row.maxOrderQuantity === null) {
+      return {
+        available: false,
+        label: "Sin verificar",
+        maximum: 0,
+      };
+    }
+
+    return {
+      available: true,
+      label: "Disponible",
+      maximum: Math.min(65_535, row.maxOrderQuantity ?? 65_535),
+    };
+  }
+
   function canIncrease(productId: string) {
+    if (tableOrder) {
+      const stock = tableStock(productId);
+      const nextQuantity = (draft[productId]?.quantity ?? 0) + 1;
+
+      return stock.available && nextQuantity <= stock.maximum;
+    }
+
     if (!quickSale) return true;
 
     if (!draft[productId] && draftEntries.length >= 50) {
@@ -407,8 +492,13 @@ export function OrderWorkspace({
 
   function changeQuantity(productId: string, delta: number) {
     if (blocked || !canAdd) return;
-    if (quickSale && delta > 0 && !canIncrease(productId)) return;
-
+    if (
+      (quickSale || tableOrder) &&
+      delta > 0 &&
+      !canIncrease(productId)
+    ) {
+      return;
+    }
     const next = { ...draft };
 
     const product = data.products.find(
@@ -1203,10 +1293,12 @@ export function OrderWorkspace({
                   className="sales-product"
                   data-selected={!!draft[product.id]}
                   data-unavailable={
-                    !product.isAvailable ||
-                    (quickSale &&
-                      canAdd &&
-                      !!quickQuantityIssue(product.id, 1))
+                    tableOrder
+                      ? !tableStock(product.id).available
+                      : !product.isAvailable ||
+                        (quickSale &&
+                          canAdd &&
+                          !!quickQuantityIssue(product.id, 1))
                   }
                 >
                   <Avatar
@@ -1236,6 +1328,12 @@ export function OrderWorkspace({
                     <div className="sales-product-bottom">
                       <strong>
                         {money(cents(product.currentPrice))}
+
+                        {tableOrder && (
+                          <small className="table-product-availability">
+                            {tableStock(product.id).label}
+                          </small>
+                        )}
                       </strong>
 
                       {canAdd && (
@@ -1265,7 +1363,9 @@ export function OrderWorkspace({
                             className="sales-icon sales-add"
                             disabled={
                               blocked ||
-                              !product.isAvailable ||
+                              (tableOrder
+                                ? !tableStock(product.id).available
+                                : !product.isAvailable) ||
                               !canIncrease(product.id)
                             }
                             aria-label={`Agregar ${product.name}`}
