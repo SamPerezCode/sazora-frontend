@@ -957,3 +957,553 @@ dialog.por-request-dialog .por-preparation-details {
   border-radius: 0 0 12px 12px;
   background: var(--sazora-background);
 }
+
+/* Solicitud de domicilio. */
+dialog.bottom-sheet.bottom-sheet-modal.por-delivery-request {
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  font-family: var(--sazora-font-body);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.por-delivery-request[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.por-delivery-request > .bottom-sheet-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 4px 12px;
+  flex: 0 0 auto;
+  align-items: start;
+  padding: 22px 24px 16px;
+  border: 0;
+  background: var(--sazora-background);
+}
+
+dialog.por-delivery-request
+  > .bottom-sheet-heading
+  > div:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+dialog.por-delivery-request .bottom-sheet-heading h2 {
+  margin: 0;
+  color: var(--sazora-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+dialog.por-delivery-request .por-request-caption {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+dialog.por-delivery-request .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 28px;
+  height: 28px;
+  color: var(--sazora-muted);
+  background: transparent;
+}
+
+dialog.por-delivery-request > .por-dialog-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 18px;
+  padding: 4px 24px 20px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+dialog.por-delivery-request > .por-dialog-body > * {
+  flex: 0 0 auto;
+}
+
+dialog.por-delivery-request .por-details {
+  gap: 16px 24px;
+}
+
+dialog.por-delivery-request .por-details dt {
+  font-size: 12px;
+}
+
+dialog.por-delivery-request .por-details dd {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+dialog.por-delivery-request .por-address {
+  gap: 12px;
+  padding: 16px;
+}
+
+dialog.por-delivery-request .por-address > p {
+  font-weight: 500;
+}
+
+dialog.por-delivery-request .por-address > strong {
+  font-size: 16px;
+}
+
+dialog.por-delivery-request .por-items > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--sazora-outline);
+}
+
+dialog.por-delivery-request .por-items strong {
+  font-weight: 500;
+}
+
+dialog.por-delivery-request .por-items .por-notes {
+  font-style: italic;
+}
+
+dialog.por-delivery-request > .por-dialog-footer {
+  flex: 0 0 auto;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--sazora-outline);
+  background: var(--sazora-background);
+}
+
+dialog.por-delivery-request .por-dialog-footer .ui-button,
+dialog.por-delivery-request .por-link {
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+dialog.por-delivery-request .por-link,
+dialog.por-delivery-request .ui-button[data-variant="secondary"] {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+/* Orden de domicilio. */
+dialog.bottom-sheet.preorder-dialog.delivery-order-detail {
+  width: min(864px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  background: var(--sazora-background);
+}
+
+dialog.delivery-order-detail .bottom-sheet-heading h2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+dialog.delivery-order-detail > .preorder-content {
+  gap: 18px;
+  padding: 18px 24px;
+}
+
+dialog.delivery-order-detail .preorder-customer {
+  gap: 4px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.delivery-order-detail .preorder-customer > p,
+dialog.delivery-order-detail .delivery-customer-notes p {
+  margin: 0;
+}
+
+dialog.delivery-order-detail .delivery-customer-notes {
+  display: grid;
+  gap: 8px;
+}
+
+dialog.delivery-order-detail .delivery-customer-notes strong {
+  font-size: 12px;
+}
+
+dialog.delivery-order-detail .preorder-products article {
+  padding: 14px;
+  gap: 14px;
+}
+
+dialog.delivery-order-detail
+  .preorder-products
+  .preorder-product-name {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dialog.delivery-order-detail .preorder-totals {
+  gap: 6px;
+  padding: 14px;
+  font-size: 14px;
+}
+
+dialog.delivery-order-detail .preorder-totals > div:last-child {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+dialog.delivery-order-detail > .preorder-footer {
+  padding: 14px 24px;
+}
+
+dialog.delivery-order-detail .preorder-footer > strong {
+  font-size: 20px;
+}
+
+dialog.delivery-order-detail .preorder-footer .ui-button,
+dialog.delivery-order-detail .preorder-footer .por-link {
+  min-height: 38px;
+  font-size: 13px;
+}
+
+/* Preparación y reparto dentro de ambos detalles. */
+:is(dialog.por-delivery-request, dialog.delivery-order-detail)
+  .order-delivery-actions {
+  gap: 12px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--sazora-outline);
+  border-radius: 0;
+  background: transparent;
+}
+
+:is(dialog.por-delivery-request, dialog.delivery-order-detail)
+  .order-delivery-actions
+  .por-order-tracking {
+  gap: 10px;
+  padding: 14px;
+  background: var(--sazora-surface);
+}
+
+:is(dialog.por-delivery-request, dialog.delivery-order-detail)
+  .order-delivery-actions
+  .ui-button {
+  width: auto;
+  min-height: 38px;
+  justify-self: start;
+  font-size: 13px;
+}
+
+:is(dialog.por-delivery-request, dialog.delivery-order-detail)
+  .order-delivery-actions
+  .por-order-tracking
+  > .ui-button {
+  width: 100%;
+}
+
+/* Listado de domicilios. */
+.delivery-list .por-filters {
+  grid-template-columns:
+    minmax(0, 1.4fr)
+    minmax(0, 1fr)
+    auto;
+  align-items: end;
+}
+
+.delivery-list .por-stats {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--sazora-outline);
+}
+
+.delivery-list .por-stats strong {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.delivery-list .por-cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 360px), 1fr)
+  );
+  gap: 16px;
+  align-items: start;
+}
+
+.delivery-list .delivery-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 12px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.delivery-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.delivery-card-heading > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.delivery-card-heading > strong > svg {
+  flex: 0 0 auto;
+  color: var(--sazora-accent);
+}
+
+.delivery-card .por-badge {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.delivery-card .por-badge[data-status="PENDING_ASSIGNMENT"] {
+  color: #a66300;
+  background: #faf0df;
+}
+
+.delivery-card-customer {
+  display: grid;
+  gap: 2px;
+}
+
+.delivery-card-customer > strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.delivery-card-customer > span {
+  font-size: 13px;
+  color: var(--sazora-muted);
+}
+
+.delivery-card-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.delivery-card-address > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--sazora-muted);
+}
+
+.delivery-card-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delivery-card-shortcuts > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sazora-heading);
+  cursor: pointer;
+}
+
+.delivery-card-shortcuts > :is(button, a):hover {
+  background: var(--sazora-secondary);
+}
+
+.delivery-card-shortcuts > span {
+  font-size: 12px;
+  color: var(--sazora-muted);
+}
+
+.delivery-card .delivery-card-meta {
+  color: var(--sazora-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.delivery-card-status {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sazora-outline);
+}
+
+.delivery-card-status > p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--sazora-muted);
+}
+
+.delivery-card-status > p > span {
+  color: var(--sazora-heading);
+}
+
+.delivery-card-payment {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.delivery-card-payment > span:first-child {
+  color: var(--sazora-muted);
+}
+
+.delivery-card-payment > strong {
+  margin-left: auto;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery-card .preorder-payment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.delivery-card .preorder-payment[data-status="VERIFIED"] {
+  color: var(--sazora-success, #008653);
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--sazora-success, #008653) 10%,
+    transparent
+  );
+}
+
+.delivery-card .preorder-payment[data-status="PENDING"] {
+  color: var(--sazora-warning, #a66300);
+  background: color-mix(
+    in srgb,
+    var(--sazora-warning, #a66300) 10%,
+    transparent
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--sazora-warning, #a66300) 45%,
+    transparent
+  );
+}
+
+.delivery-card .preorder-payment[data-status="REFUNDED"] {
+  color: var(--sazora-danger);
+  background: color-mix(
+    in srgb,
+    var(--sazora-danger) 10%,
+    transparent
+  );
+}
+
+.delivery-card .preorder-payment[data-status="CONSUMED"] {
+  color: var(--sazora-heading);
+  background: var(--sazora-secondary);
+}
+
+.delivery-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sazora-outline);
+}
+
+.delivery-card-actions .por-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.delivery-card-actions .por-link,
+.delivery-card-actions .ui-button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.delivery-card-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sazora-muted);
+}
+
+.delivery-card-error button {
+  color: var(--sazora-heading);
+  text-decoration: underline;
+}
+
+:root[data-theme="dark"]
+  .delivery-card
+  .por-badge[data-status="PENDING_ASSIGNMENT"] {
+  color: #f5b544;
+  background: rgb(245 181 68 / 12%);
+}
+
+@media (max-width: 640px) {
+  dialog.por-delivery-request > .bottom-sheet-heading,
+  dialog.por-delivery-request > .por-dialog-body,
+  dialog.por-delivery-request > .por-dialog-footer {
+    padding-inline: 16px;
+  }
+
+  dialog.bottom-sheet.preorder-dialog.delivery-order-detail {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+  }
+
+  dialog.delivery-order-detail > .preorder-content,
+  dialog.delivery-order-detail > .preorder-footer {
+    padding-inline: 16px;
+  }
+
+  .delivery-list .por-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .delivery-list .delivery-card {
+    padding: 16px;
+  }
+}

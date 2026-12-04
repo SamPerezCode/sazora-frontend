@@ -27,7 +27,7 @@ export function PublicRequestNotes({
 
   return (
     <>
-      {general && (
+      {general && general !== instructions && (
         <div>
           <strong>Notas generales</strong>
           <p className="por-notes">{general}</p>

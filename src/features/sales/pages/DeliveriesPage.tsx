@@ -16,8 +16,8 @@ export function DeliveriesPage() {
   const scope = JSON.stringify([
     session.business.id,
     session.membership.id,
-    session.accessToken,
-    session.authorization.permissions,
+    [...session.authorization.permissions].sort(),
+    session.authorization.locationAccess,
   ]);
 
   return <DeliveryList key={scope} />;

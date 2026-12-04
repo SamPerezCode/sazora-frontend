@@ -252,7 +252,19 @@ export function RequestDialog({
         id="public-request-detail"
         open
         variant="modal"
-        className="por-dialog por-request-dialog"
+        className={
+          "por-dialog por-request-dialog" +
+          (row?.serviceType === "DELIVERY"
+            ? " por-delivery-request"
+            : "")
+        }
+        headingContent={
+          row?.serviceType === "DELIVERY" ? (
+            <p className="por-request-caption">
+              A domicilio · {row.locationName}
+            </p>
+          ) : undefined
+        }
         title={"Solicitud " + (row?.publicCode ?? "")}
         busy={resource.busy || modal !== null}
         onClose={close}
@@ -281,13 +293,11 @@ export function RequestDialog({
 
           {row && (
             <>
-              <p className="por-muted">
-                {row.serviceType === "DELIVERY"
-                  ? "A domicilio"
-                  : "Para recoger"}
-                {" · "}
-                {row.locationName}
-              </p>
+              {row.serviceType !== "DELIVERY" && (
+                <p className="por-muted">
+                  Para recoger · {row.locationName}
+                </p>
+              )}
 
               <div className="por-toolbar">
                 {heading ? (

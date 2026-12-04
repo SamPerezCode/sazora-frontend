@@ -958,7 +958,11 @@ function SalesContent({
                     : ""
                 }`
               : pickupOrderDetail
-                ? "preorder-dialog quick-pending-detail quick-order-detail pickup-order-detail"
+                ? `preorder-dialog quick-pending-detail quick-order-detail pickup-order-detail${
+                    active?.serviceType === "DELIVERY"
+                      ? " delivery-order-detail"
+                      : ""
+                  }`
                 : quickSale
                   ? "sales-workspace mp-workspace quick-sale-dialog"
                   : preorderDetail

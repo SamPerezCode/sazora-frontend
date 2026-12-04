@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Bike, MapPin, RotateCcw } from "lucide-react";
-
+import { RotateCcw } from "lucide-react";
 import { SelectField } from "../../../../components/forms/SelectField";
 import { TextField } from "../../../../components/forms/TextField";
 import { Button } from "../../../../components/ui/Button";
@@ -9,8 +8,8 @@ import { Button } from "../../../../components/ui/Button";
 import { hasPermission } from "../../../auth/utils/permissions";
 
 import { usePresentation } from "../../hooks/usePublicOrdersPresentation";
-import { useRemote } from "../../hooks/usePublicOrders";
-
+import { useCashResource } from "../../../cash/hooks/useCashResource";
+import { useOperationsSync } from "../../../../hooks/useOperationsSync";
 import { useRouteState } from "../../../../hooks/useRouteState";
 
 import {
@@ -22,19 +21,14 @@ import { listDeliveries } from "../../services/deliveries.service";
 
 import { active, text } from "../../utils/public-orders.utils";
 
-import {
-  deliveryLabels,
-  deliveryResponsible,
-  orderLabels,
-} from "../../utils/deliveries";
+import { deliveryLabels } from "../../utils/deliveries";
 
 import { Feedback, Pager } from "../public-orders/PublicOrderShared";
 
 import { DeliveryDialog } from "./DeliveryDialog";
-import { DeliveryLinks } from "./DeliveryLinks";
-
+import { DeliveryCard } from "./DeliveryCard";
 export function DeliveryList() {
-  const { session, date } = usePresentation();
+  const { session } = usePresentation();
   const token = session.accessToken;
 
   const loader = useCallback(
@@ -42,11 +36,23 @@ export function DeliveryList() {
     [token]
   );
 
-  const resource = useRemote(loader, {
-    token,
-    keys: ["deliveries"],
-    pollMs: 15000,
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: JSON.stringify([
+      session.business.id,
+      session.membership.id,
+      [...session.authorization.permissions].sort(),
+      session.authorization.locationAccess,
+    ]),
   });
+
+  useOperationsSync(
+    token,
+    ["deliveries"],
+    resource.reload,
+    false,
+    15000
+  );
   const [params, setParams] = useSearchParams();
 
   const deliveryId = params.get("deliveryId");
@@ -63,8 +69,9 @@ export function DeliveryList() {
   });
 
   const [page, setPage] = useRouteState("deliveryPage", 1);
-  const [notice, setNotice] = useState("");
-
+  const [initialPanel, setInitialPanel] = useState<
+    "detail" | "assign"
+  >("detail");
   const rows = resource.data ?? [];
 
   // Resolver con la lista completa recibida,
@@ -172,7 +179,7 @@ export function DeliveryList() {
   );
 
   return (
-    <section className="por-page">
+    <section className="por-page delivery-list">
       <div className="por-toolbar">
         <p>
           Gestiona la asignación y el recorrido de los domicilios.
@@ -195,13 +202,6 @@ export function DeliveryList() {
           )}
         </div>
       </div>
-
-      {notice && (
-        <p role="status" className="por-notice">
-          {notice}
-        </p>
-      )}
-
       {(invalidTarget || unresolved) && (
         <div role="status" className="por-error">
           <p>
@@ -229,7 +229,6 @@ export function DeliveryList() {
           </Button>
         </div>
       )}
-
       <div className="por-stats">
         {[
           [
@@ -249,11 +248,12 @@ export function DeliveryList() {
         ].map(([label, value]) => (
           <div key={label}>
             <small>{label}</small>
-            <strong>{resource.loading ? "…" : value}</strong>
+            <strong>
+              {resource.loading && !resource.data ? "…" : value}
+            </strong>
           </div>
         ))}
       </div>
-
       <div className="por-filters">
         <TextField
           label="Buscar domicilio"
@@ -295,100 +295,45 @@ export function DeliveryList() {
           Limpiar filtros
         </Button>
       </div>
-
-      <Feedback loading={resource.loading} error={resource.error} />
-
-      <small>
-        La preparación y el punto de venta se consultan al abrir el
-        domicilio.
-      </small>
+      <Feedback
+        loading={resource.loading && !resource.data}
+        error={resource.error}
+      />
 
       {resource.data && !visible.length && (
         <p className="por-empty">
           No hay domicilios con estos filtros.
         </p>
       )}
-
       <div className="por-cards">
         {visible
           .slice((currentPage - 1) * 20, currentPage * 20)
           .map((row) => (
-            <article className="por-card" key={row.id}>
-              <div className="por-toolbar">
-                <strong className="por-inline">
-                  <Bike size={18} />
-                  {row.publicCode}
-                </strong>
-
-                <span className="por-badge" data-status={row.status}>
-                  {deliveryLabels[row.status]}
-                </span>
-              </div>
-
-              <div>
-                <strong>{row.customerName}</strong>
-                <small>{row.customerPhone}</small>
-              </div>
-
-              <p className="por-inline">
-                <MapPin size={16} />
-                {row.deliveryAddress}
-              </p>
-
-              <small>
-                Pedido #{row.orderId} · Creado {date(row.createdAt)}
-              </small>
-
-              <hr />
-
-              <p>Orden: {orderLabels[row.orderStatus]}</p>
-
-              <p>
-                Responsable: {deliveryResponsible(row)}
-                {row.deliveryMode && (
-                  <small>
-                    {row.deliveryMode === "INTERNAL"
-                      ? "Equipo propio"
-                      : "Proveedor externo"}
-                  </small>
-                )}
-              </p>
-
-              {row.status === "DELIVERED" &&
-                row.orderStatus !== "CLOSED" && (
-                  <small>
-                    Pedido entregado. El cierre financiero se
-                    realizará desde el flujo de la orden.
-                  </small>
-                )}
-
-              <DeliveryLinks row={row} />
-
-              <Button
-                variant="secondary"
-                onClick={() => select(row.id)}
-              >
-                Ver domicilio
-              </Button>
-            </article>
+            <DeliveryCard
+              key={row.id}
+              row={row}
+              onOpen={(panel) => {
+                setInitialPanel(panel);
+                select(row.id);
+              }}
+            />
           ))}
       </div>
-
       <Pager
         page={currentPage}
         total={visible.length}
         change={setPage}
       />
-
       {deliveryId !== null && !invalidTarget && (
         <DeliveryDialog
           key={deliveryId}
           deliveryId={deliveryId}
-          close={() => select(null)}
-          saved={(message) => {
-            setNotice(message);
-            resource.reload();
+          initialPanel={initialPanel}
+          close={() => {
+            setInitialPanel("detail");
+            select(null);
           }}
+          saved={() => resource.reload()}
         />
       )}
     </section>

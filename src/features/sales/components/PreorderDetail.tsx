@@ -24,6 +24,9 @@ import { QuickSaleCompletedSummary } from "./QuickSaleCompletedSummary";
 import { PickupSaleFinalizeButton } from "./PickupSaleFinalizeButton";
 import { SuccessToast } from "../../../components/ui/SuccessToast";
 import { OrderDeliveryActions } from "./deliveries/OrderDeliveryActions";
+
+import { PublicRequestNotes } from "./public-orders/PublicRequestNotes";
+import { DeliveryPreparationSummary } from "./public-orders/DeliveryPreparationSummary";
 import {
   quickSaleHasPayableTotal,
   quickSalePaymentPermissionIssue,
@@ -411,7 +414,10 @@ export function PreorderDetail({
           <p className="preorder-banner">
             {quick
               ? "Orden confirmada. El pago sigue verificado."
-              : "Orden confirmada y enviada a cocina."}{" "}
+              : deliveryDetail &&
+                  order.kitchenWorkflowMode === "PRINT_ONLY"
+                ? "Orden confirmada · Preparación con comandas impresas."
+                : "Orden confirmada y enviada a cocina."}
           </p>
         )}
 
@@ -502,8 +508,14 @@ export function PreorderDetail({
                 : "No informado"}
             </small>
 
-            {order.notes && <p>{order.notes}</p>}
-
+            {order.notes &&
+              (deliveryDetail ? (
+                <div className="delivery-customer-notes">
+                  <PublicRequestNotes notes={order.notes} delivery />
+                </div>
+              ) : (
+                <p>{order.notes}</p>
+              ))}
             {whatsapp && !terminal && (
               <a
                 className="preorder-contact"
@@ -677,7 +689,15 @@ export function PreorderDetail({
               )}
             </section>
           )}
+        {deliveryDetail && order.status === "CONFIRMED" && (
+          <DeliveryPreparationSummary
+            history={history ?? null}
+            error={related.data?.historyError ?? related.error ?? ""}
+          />
+        )}
+
         {order.status !== "OPEN" &&
+          !(deliveryDetail && order.status === "CONFIRMED") &&
           !(compact && order.status === "CLOSED") &&
           (!quick ||
             order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (

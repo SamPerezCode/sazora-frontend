@@ -9,6 +9,7 @@ import { hasPermission } from "../../../auth/utils/permissions";
 import { usePresentation } from "../../hooks/usePublicOrdersPresentation";
 import { useMutation, useRemote } from "../../hooks/usePublicOrders";
 import { DeliveryPreparationAction } from "./DeliveryPreparationAction";
+import { SuccessToast } from "../../../../components/ui/SuccessToast";
 
 import type {
   Assignment,
@@ -44,10 +45,12 @@ export function DeliveryDialog({
   deliveryId,
   close,
   saved,
+  initialPanel = "detail",
 }: {
   deliveryId: string;
   close: () => void;
   saved: (message: string) => void;
+  initialPanel?: "detail" | "assign";
 }) {
   const { session, business, date } = usePresentation();
   const token = session.accessToken;
@@ -73,7 +76,7 @@ export function DeliveryDialog({
 
   const [panel, setPanel] = useState<
     "detail" | "assign" | DeliveryAction
-  >("detail");
+  >(initialPanel);
 
   const resource = useRemote(loader, {
     token,
@@ -84,6 +87,7 @@ export function DeliveryDialog({
   });
 
   const [notice, setNotice] = useState("");
+  const closeNotice = useCallback(() => setNotice(""), []);
 
   const context = resource.data;
   const row = context?.delivery;
@@ -251,9 +255,7 @@ export function DeliveryDialog({
         )}
 
         {notice && (
-          <p role="status" className="por-notice">
-            {notice}
-          </p>
+          <SuccessToast message={notice} onClose={closeNotice} />
         )}
 
         {context?.orderError && (

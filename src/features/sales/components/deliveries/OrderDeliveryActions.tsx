@@ -293,8 +293,9 @@ export function OrderDeliveryActions({
             <span className="por-badge" data-status={row.status}>
               {deliveryLabels[row.status]}
             </span>
-
-            <span>{deliveryResponsible(row)}</span>
+            {row.deliveryMode && (
+              <span>{deliveryResponsible(row)}</span>
+            )}{" "}
           </div>
 
           <DeliveryPreparationAction
