@@ -39,7 +39,17 @@ export function CheckoutDialog(props: Props) {
     [session, props.orderId, props.locationId]
   );
 
-  const resource = useCashResource(loader);
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: JSON.stringify([
+      session.business.id,
+      session.membership.id,
+      props.locationId,
+      props.orderId,
+      [...session.authorization.permissions].sort(),
+      session.authorization.locationAccess,
+    ]),
+  });
 
   if (resource.data) {
     return (
@@ -47,6 +57,7 @@ export function CheckoutDialog(props: Props) {
         {...props}
         data={resource.data}
         reload={resource.reload}
+        loadError={resource.error ?? ""}
       />
     );
   }
@@ -87,9 +98,11 @@ function CheckoutForm({
   reload,
   onClose,
   onRecorded,
+  loadError,
 }: Props & {
   data: CheckoutData;
   reload: () => void;
+  loadError: string;
 }) {
   const { session, settings } = useAppShell();
   const mutation = useCheckoutMutation(session, data, onRecorded);
@@ -122,10 +135,12 @@ function CheckoutForm({
   const sale = mutation.sale;
 
   const blocked =
+    !!loadError ||
     mutation.busy ||
     mutation.review ||
     mutation.uncertain ||
     mutation.closed;
+
   const canSubmit =
     !blocked &&
     !!selected &&
@@ -239,6 +254,20 @@ function CheckoutForm({
           }}
         >
           <div className="checkout-body">
+            {loadError && (
+              <div className="checkout-error" role="alert">
+                <p>{loadError}</p>
+
+                <Button
+                  variant="secondary"
+                  disabled={mutation.busy || mutation.uncertain}
+                  onClick={reload}
+                >
+                  Reintentar consulta
+                </Button>
+              </div>
+            )}
+
             <div className="checkout-items">
               {order.items
                 .filter((item) => item.status === "ACTIVE")
@@ -447,23 +476,62 @@ function CheckoutForm({
             )}
           </div>
 
-          <footer className="checkout-footer">
-            <Button
-              variant="secondary"
-              disabled={mutation.busy || mutation.uncertain}
-              onClick={onClose}
+          <footer className="checkout-footer checkout-payment-footer">
+            <dl
+              className="checkout-payment-summary"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
             >
-              Volver
-            </Button>
+              <div>
+                <dt>Total aplicado</dt>
+                <dd>{cashMoney(result.paid, currency)}</dd>
+              </div>
 
-            <Button
-              type="submit"
-              loading={mutation.busy}
-              loadingText="Procesando cobro…"
-              disabled={!canSubmit}
-            >
-              Confirmar cobro y cerrar
-            </Button>
+              <div data-pending={result.remaining > 0n}>
+                <dt>Pendiente por pagar</dt>
+                <dd>
+                  {cashMoney(
+                    result.remaining > 0n ? result.remaining : 0n,
+                    currency
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Cambio</dt>
+                <dd>{cashMoney(result.change, currency)}</dd>
+              </div>
+            </dl>
+
+            {result.remaining < 0n && (
+              <p className="checkout-payment-warning" role="alert">
+                Los valores aplicados exceden la cuenta en{" "}
+                {cashMoney(-result.remaining, currency)}. Si
+                corresponde a efectivo recibido, coloca ese valor en
+                «Valor entregado» y aplica únicamente el saldo que
+                falta.
+              </p>
+            )}
+
+            <div className="checkout-payment-actions">
+              <Button
+                variant="secondary"
+                disabled={mutation.busy || mutation.uncertain}
+                onClick={onClose}
+              >
+                Volver
+              </Button>
+
+              <Button
+                type="submit"
+                loading={mutation.busy}
+                loadingText="Procesando cobro…"
+                disabled={!canSubmit}
+              >
+                Confirmar cobro y cerrar
+              </Button>
+            </div>
           </footer>
         </form>
       )}

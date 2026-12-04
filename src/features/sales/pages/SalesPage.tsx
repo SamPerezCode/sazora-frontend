@@ -1187,8 +1187,10 @@ function SalesContent({
         <CheckoutDialog
           key={JSON.stringify([
             checkoutId,
-            session.accessToken,
-            session.authorization.permissions,
+            location.id,
+            session.business.id,
+            session.membership.id,
+            [...session.authorization.permissions].sort(),
             session.authorization.locationAccess,
           ])}
           orderId={checkoutId}

@@ -610,3 +610,97 @@ dialog.checkout-dialog > .checkout-success {
     justify-content: center;
   }
 }
+
+dialog.checkout-dialog .checkout-footer.checkout-payment-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+dialog.checkout-dialog .checkout-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+}
+
+dialog.checkout-dialog .checkout-payment-summary > div {
+  min-width: 0;
+}
+
+dialog.checkout-dialog .checkout-payment-summary dt {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+dialog.checkout-dialog .checkout-payment-summary dd {
+  margin: 3px 0 0;
+  color: var(--sazora-heading);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.checkout-dialog
+  .checkout-payment-summary
+  > div[data-pending="true"]
+  dd {
+  color: var(--sazora-accent);
+}
+
+dialog.checkout-dialog .checkout-payment-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 10px;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+dialog.checkout-dialog .checkout-payment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+dialog.checkout-dialog
+  .checkout-payment-actions
+  > .ui-button[data-variant="primary"] {
+  --button-primary-background: var(--sazora-accent);
+  --button-primary-foreground: var(--sazora-on-accent);
+  --button-primary-hover: color-mix(
+    in srgb,
+    var(--sazora-accent) 90%,
+    black
+  );
+}
+
+@media (max-width: 600px) {
+  dialog.checkout-dialog .checkout-payment-summary {
+    gap: 10px;
+  }
+
+  dialog.checkout-dialog .checkout-payment-summary dt {
+    font-size: 11px;
+  }
+
+  dialog.checkout-dialog .checkout-payment-summary dd {
+    font-size: 14px;
+  }
+
+  dialog.checkout-dialog .checkout-payment-actions > .ui-button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
