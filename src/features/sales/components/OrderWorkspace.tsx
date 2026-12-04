@@ -580,73 +580,33 @@ export function OrderWorkspace({
       )}
 
       {!quickSale && (
-        <>
-          <div className="sales-total">
-            <div>
-              <span>
-                {quickSale
-                  ? pendingCount || !order.id
-                    ? "Total estimado"
-                    : "Total"
-                  : pendingCount
-                    ? "Subtotal estimado"
-                    : "Subtotal"}
-                {" · "}
-                {items.reduce((sum, item) => sum + item.quantity, 0) +
-                  pendingCount}{" "}
-                unidades
-              </span>
+        <div className="sales-total">
+          <div>
+            <span>
+              {tableOrder
+                ? pendingCount || !order.id
+                  ? "Total estimado"
+                  : "Total"
+                : pendingCount
+                  ? "Subtotal estimado"
+                  : "Subtotal"}
+              {" · "}
+              {items.reduce((sum, item) => sum + item.quantity, 0) +
+                pendingCount}
+              {" unidades"}
+            </span>
 
-              <strong>
-                {quickSale && order.total && !pendingCount
-                  ? money(cents(order.total))
-                  : money(total)}
-              </strong>
-            </div>
-
-            {canAdd && pendingCount > 0 && (
-              <small>{pendingCount} por enviar</small>
-            )}
+            <strong>
+              {tableOrder && order.total && !pendingCount
+                ? money(cents(order.total))
+                : money(total)}
+            </strong>
           </div>
 
-          {(quickSale || tableOrder) && (
-            <details className="quick-disclosure" open={!quickSale}>
-              <summary>Ver desglose de impuestos</summary>
-
-              <dl className="preorder-totals">
-                <div>
-                  <dt>Subtotal neto</dt>
-
-                  <dd>
-                    {order.id && !pendingCount && order.netSubtotal
-                      ? preciseOrderMoney(order.netSubtotal)
-                      : "Estimación pendiente de confirmar"}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Impuestos</dt>
-
-                  <dd>
-                    {order.id && !pendingCount && order.taxTotal
-                      ? preciseOrderMoney(order.taxTotal)
-                      : "Se calculan al guardar"}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Total</dt>
-
-                  <dd>
-                    {order.id && !pendingCount && order.total
-                      ? money(cents(order.total))
-                      : "Se confirma antes del pago"}
-                  </dd>
-                </div>
-              </dl>
-            </details>
+          {!tableOrder && canAdd && pendingCount > 0 && (
+            <small>{pendingCount} por enviar</small>
           )}
-        </>
+        </div>
       )}
 
       {invalidDraft && !quickSale && (
@@ -692,7 +652,7 @@ export function OrderWorkspace({
           </div>
         )}
 
-      {!quickSale && pendingCount > 0 && (
+      {!quickSale && !tableOrder && pendingCount > 0 && (
         <p className="sales-price-note">
           El servidor confirma los precios al enviar.
         </p>
@@ -706,6 +666,16 @@ export function OrderWorkspace({
       )}
 
       <div className="sales-footer-actions">
+        {tableOrder && (
+          <OrderCancellationActions
+            resource={resource}
+            orderId={order.id}
+            status={order.status}
+            pendingCount={pendingCount}
+            hasDelivered={hasDelivered}
+            paymentStatus={order.paymentStatus}
+          />
+        )}
         {directDelivery && (
           <Button
             size="sm"
@@ -783,22 +753,22 @@ export function OrderWorkspace({
         ) : null}
       </div>
 
-      {(!prepaid ||
-        !order.id ||
-        ["PENDING", "REFUNDED"].includes(
-          order.paymentStatus ?? ""
-        )) && (
-        <OrderCancellationActions
-          resource={resource}
-          orderId={order.id}
-          status={order.status}
-          pendingCount={pendingCount}
-          hasDelivered={hasDelivered}
-          paymentStatus={order.paymentStatus}
-        />
-      )}
-
-      {order.status === "DELIVERED" && (
+      {!tableOrder &&
+        (!prepaid ||
+          !order.id ||
+          ["PENDING", "REFUNDED"].includes(
+            order.paymentStatus ?? ""
+          )) && (
+          <OrderCancellationActions
+            resource={resource}
+            orderId={order.id}
+            status={order.status}
+            pendingCount={pendingCount}
+            hasDelivered={hasDelivered}
+            paymentStatus={order.paymentStatus}
+          />
+        )}
+      {!tableOrder && order.status === "DELIVERED" && (
         <p className="sales-price-note">
           Registra el pago para cerrar la cuenta.
         </p>
