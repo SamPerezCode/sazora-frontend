@@ -770,7 +770,10 @@ export function PreorderDetail({
             key={order.id}
             orderId={order.id}
             disabled={
-              blocked ||
+              resource.busy ||
+              resource.uncertain ||
+              !!resource.error ||
+              resource.accessLost ||
               paymentMode !== null ||
               paymentDetail !== null ||
               confirmation !== null
@@ -915,11 +918,19 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {pickupDetail && (
+          {(pickupDetail || deliveryDetail) && (
             <PickupSaleFinalizeButton
               order={order}
               scope={scope}
-              disabled={blocked || pending > 0}
+              disabled={
+                pending > 0 ||
+                (deliveryDetail
+                  ? resource.busy ||
+                    resource.uncertain ||
+                    !!resource.error ||
+                    resource.accessLost
+                  : blocked)
+              }
               refresh={update}
               onFinalized={() => setSaleToast(true)}
             />

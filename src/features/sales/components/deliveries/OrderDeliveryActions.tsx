@@ -33,7 +33,6 @@ import type {
 
 import { AssignmentForm } from "./AssignmentForm";
 import { DeliveryPreparationAction } from "./DeliveryPreparationAction";
-import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
 
 import "../../public-orders.css";
 
@@ -148,10 +147,11 @@ export function OrderDeliveryActions({
   const blocked =
     disabled ||
     mutation.busy ||
-    resource.loading ||
+    (resource.loading && !context) ||
     !!resource.error ||
     needsCheck ||
-    !!context?.orderError;
+    !!context?.orderError ||
+    !!context?.historyError;
 
   function refresh() {
     resource.reload();
@@ -333,27 +333,6 @@ export function OrderDeliveryActions({
               La recogida estará disponible cuando todos los productos
               estén listos.
             </p>
-          )}
-
-          {context.order && (
-            <PickupSaleFinalizeButton
-              order={context.order}
-              scope={{
-                businessId,
-                location: context.order.location,
-              }}
-              disabled={blocked}
-              refresh={refresh}
-              onFinalized={() => {
-                setToast("Venta finalizada");
-
-                invalidateRelated(token, {
-                  orderId,
-                  deliveryId: row.id,
-                  requestId: row.publicOrderRequestId,
-                });
-              }}
-            />
           )}
         </>
       )}

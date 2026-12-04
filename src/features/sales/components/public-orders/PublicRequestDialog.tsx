@@ -634,7 +634,9 @@ export function RequestDialog({
                 key={order.id}
                 orderId={order.id}
                 requestId={id}
-                disabled={blocked || modal !== null}
+                disabled={
+                  resource.busy || !!resource.error || modal !== null
+                }
                 onChanged={() => void resource.reload()}
               />
             )}
@@ -704,22 +706,25 @@ export function RequestDialog({
             </Button>
           )}
 
-          {order?.serviceType === "TAKEAWAY" && scope && (
-            <PickupSaleFinalizeButton
-              order={order}
-              scope={scope}
-              disabled={blocked}
-              refresh={() => void resource.reload()}
-              onFinalized={() => {
-                setSuccessToast({
-                  message: "Venta finalizada",
-                  id: Date.now(),
-                });
+          {order &&
+            scope &&
+            (order.serviceType === "TAKEAWAY" ||
+              order.serviceType === "DELIVERY") && (
+              <PickupSaleFinalizeButton
+                order={order}
+                scope={scope}
+                disabled={blocked}
+                refresh={() => void resource.reload()}
+                onFinalized={() => {
+                  setSuccessToast({
+                    message: "Venta finalizada",
+                    id: Date.now(),
+                  });
 
-                saved("Venta finalizada");
-              }}
-            />
-          )}
+                  saved("Venta finalizada");
+                }}
+              />
+            )}
 
           {canDeliver && (
             <Button disabled={blocked} onClick={() => ask("deliver")}>

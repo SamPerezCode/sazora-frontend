@@ -36,7 +36,7 @@ export function PickupSaleFinalizeButton({
 
   if (
     !allowed ||
-    order.serviceType !== "TAKEAWAY" ||
+    !["TAKEAWAY", "DELIVERY"].includes(order.serviceType) ||
     order.status !== "DELIVERED" ||
     order.paymentStatus !== "VERIFIED"
   ) {
@@ -61,7 +61,7 @@ export function PickupSaleFinalizeButton({
 
         if (
           current.id !== order.id ||
-          current.serviceType !== "TAKEAWAY"
+          current.serviceType !== order.serviceType
         ) {
           throw new Error("La respuesta no corresponde al pedido.");
         }

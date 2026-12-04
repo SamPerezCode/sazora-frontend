@@ -11,6 +11,9 @@ import { useMutation, useRemote } from "../../hooks/usePublicOrders";
 import { DeliveryPreparationAction } from "./DeliveryPreparationAction";
 import { SuccessToast } from "../../../../components/ui/SuccessToast";
 
+import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
+import { invalidateRelated } from "../../../../lib/operations-sync";
+
 import type {
   Assignment,
   DeliveryAction,
@@ -371,8 +374,7 @@ export function DeliveryDialog({
 
               {row.status === "DELIVERED" && status !== "CLOSED" && (
                 <p className="por-notice">
-                  Pedido entregado. El cierre financiero se realizará
-                  desde el flujo de la orden.
+                  Pedido entregado. Pendiente de finalizar la venta.
                 </p>
               )}
 
@@ -458,6 +460,32 @@ export function DeliveryDialog({
         >
           Actualizar
         </Button>
+
+        {panel === "detail" &&
+          row?.status === "DELIVERED" &&
+          context?.order && (
+            <PickupSaleFinalizeButton
+              order={context.order}
+              scope={{
+                businessId: business.id,
+                location: context.order.location,
+              }}
+              disabled={blocked || !!context.orderError}
+              refresh={() => {
+                resource.reload();
+                saved("");
+              }}
+              onFinalized={() => {
+                setNotice("Venta finalizada");
+
+                invalidateRelated(token, {
+                  orderId: row.orderId,
+                  deliveryId: row.id,
+                  requestId: row.publicOrderRequestId,
+                });
+              }}
+            />
+          )}
 
         {panel !== "detail" && panel !== "assign" && (
           <Button

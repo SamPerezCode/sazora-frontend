@@ -144,10 +144,13 @@ export function DeliveryPreparationAction({
             </p>
 
             <Button
-              disabled={mutation.busy || !checked}
-              loading={mutation.busy}
-              loadingText="Verificando preparación…"
-              onClick={() => void execute()}
+              disabled={
+                disabled || mutation.busy || uncertain || !state.valid
+              }
+              onClick={() => {
+                setChecked(false);
+                setOpen(true);
+              }}
             >
               Confirmar preparación
             </Button>
@@ -230,13 +233,9 @@ export function DeliveryPreparationAction({
               </Button>
             ) : (
               <Button
-                disabled={
-                  disabled ||
-                  mutation.busy ||
-                  !checked ||
-                  !state.valid
-                }
+                disabled={mutation.busy || !checked}
                 loading={mutation.busy}
+                loadingText="Verificando preparación…"
                 onClick={() => void execute()}
               >
                 Confirmar preparación
