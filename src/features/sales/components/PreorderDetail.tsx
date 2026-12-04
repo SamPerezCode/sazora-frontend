@@ -26,7 +26,6 @@ import { SuccessToast } from "../../../components/ui/SuccessToast";
 import { OrderDeliveryActions } from "./deliveries/OrderDeliveryActions";
 
 import { PublicRequestNotes } from "./public-orders/PublicRequestNotes";
-import { DeliveryPreparationSummary } from "./public-orders/DeliveryPreparationSummary";
 import {
   quickSaleHasPayableTotal,
   quickSalePaymentPermissionIssue,
@@ -689,12 +688,6 @@ export function PreorderDetail({
               )}
             </section>
           )}
-        {deliveryDetail && order.status === "CONFIRMED" && (
-          <DeliveryPreparationSummary
-            history={history ?? null}
-            error={related.data?.historyError ?? related.error ?? ""}
-          />
-        )}
 
         {order.status !== "OPEN" &&
           !(deliveryDetail && order.status === "CONFIRMED") &&

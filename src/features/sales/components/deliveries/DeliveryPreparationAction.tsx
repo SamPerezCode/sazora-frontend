@@ -47,7 +47,7 @@ export function DeliveryPreparationAction({
     if (
       !allowed ||
       mutation.busy ||
-      (!recoverOnly && (disabled || uncertain || !checked))
+      (!recoverOnly && ((!open && disabled) || uncertain || !checked))
     ) {
       return;
     }
@@ -144,13 +144,10 @@ export function DeliveryPreparationAction({
             </p>
 
             <Button
-              disabled={
-                disabled || mutation.busy || uncertain || !state.valid
-              }
-              onClick={() => {
-                setChecked(false);
-                setOpen(true);
-              }}
+              disabled={mutation.busy || !checked}
+              loading={mutation.busy}
+              loadingText="Verificando preparación…"
+              onClick={() => void execute()}
             >
               Confirmar preparación
             </Button>
