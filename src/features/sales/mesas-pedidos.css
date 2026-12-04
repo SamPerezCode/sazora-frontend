@@ -3283,3 +3283,456 @@ dialog.table-sale-dialog
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Resumen de mesa entregada, pendiente de cobro. */
+dialog.table-sale-dialog.mp-workspace-summary {
+  width: min(1480px, calc(100vw - 48px));
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border-radius: 14px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  font-family: var(--sazora-font-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  > .bottom-sheet-heading {
+  flex: 0 0 auto;
+  padding: 20px 28px;
+  margin: 0;
+  background: var(--sazora-surface);
+  border-bottom: 1px solid var(--sazora-outline);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  > .bottom-sheet-heading
+  h2 {
+  font-family: var(--sazora-font-heading);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .table-modal-heading p {
+  color: var(--sazora-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  > .bottom-sheet-heading
+  > .bottom-sheet-close {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sazora-heading);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  > .mp-workspace-location {
+  flex: 0 0 auto;
+  min-height: 54px;
+  padding: 12px 28px;
+  background: var(--sazora-background);
+  color: var(--sazora-muted);
+  font-size: 13px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-layout {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-detail {
+  min-width: 0;
+  padding: 26px 28px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-detail
+  > h3 {
+  margin: 0 0 20px;
+  color: var(--sazora-heading);
+  font-family: var(--sazora-font-heading);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-meta {
+  display: grid;
+  grid-template-columns: 0.7fr 1fr 1.4fr;
+  align-items: start;
+  gap: 16px;
+  padding: 16px 18px;
+  margin: 0 0 22px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 13px;
+  background: var(--sazora-surface);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-meta > div {
+  min-width: 0;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-meta dt {
+  margin: 0;
+  color: var(--sazora-muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-meta dd {
+  margin: 4px 0 0;
+  color: var(--sazora-heading);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-table-scroll {
+  border: 1px solid var(--sazora-outline);
+  border-radius: 13px;
+  overflow-x: auto;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  font-size: 14px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-table th,
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-table td {
+  padding: 14px 18px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--sazora-outline);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  thead {
+  background: var(--sazora-background);
+  color: var(--sazora-muted);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  thead
+  th {
+  padding-block: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  tbody
+  th {
+  font-weight: 500;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  tbody
+  td:last-child {
+  font-weight: 700;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  small {
+  margin-top: 4px;
+  color: var(--sazora-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  tfoot
+  th,
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-table
+  tfoot
+  td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-totals {
+  min-width: 0;
+  padding: 24px;
+  border-left: 1px solid var(--sazora-outline);
+  background: var(--sazora-surface);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  > small {
+  display: block;
+  color: var(--sazora-muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  > strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--sazora-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-summary-totals p {
+  margin: 8px 0 0;
+  color: var(--sazora-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  margin: 14px 0;
+  border-block: 1px solid var(--sazora-outline);
+  border-radius: 0;
+  background: transparent;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  dt,
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  dd {
+  margin: 0;
+  font-size: 13px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  dt {
+  color: var(--sazora-muted);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  dd {
+  color: var(--sazora-heading);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals
+  > div:last-child {
+  padding-top: 8px;
+  border-top: 1px solid var(--sazora-outline);
+  font-weight: 700;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary .mp-badges {
+  gap: 8px;
+  margin: 14px 0;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .kf-print-panel {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--sazora-outline);
+  background: var(--sazora-surface);
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-footer
+  > div {
+  display: grid;
+  gap: 2px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-footer
+  small {
+  color: var(--sazora-muted);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-footer
+  strong {
+  color: var(--sazora-heading);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-footer
+  > .ui-button {
+  min-height: 42px;
+  height: auto;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  dialog.table-sale-dialog.mp-workspace-summary {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-totals {
+    border-left: 0;
+    border-top: 1px solid var(--sazora-outline);
+  }
+}
+
+@media (max-width: 600px) {
+  dialog.table-sale-dialog.mp-workspace-summary
+    > .bottom-sheet-heading,
+  dialog.table-sale-dialog.mp-workspace-summary
+    > .mp-workspace-location {
+    padding: 14px 16px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    > .bottom-sheet-heading
+    h2 {
+    font-size: 20px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-detail,
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-totals {
+    padding: 18px 16px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    .mp-summary-meta
+    > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-table th,
+  dialog.table-sale-dialog.mp-workspace-summary .mp-summary-table td {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    .mp-summary-table
+    thead
+    th {
+    font-size: 9px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    .mp-summary-footer
+    strong {
+    font-size: 21px;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    .mp-summary-footer
+    > .ui-button {
+    flex: 1 1 190px;
+    justify-content: center;
+  }
+}
+
+/* Resumen de mesa: sin espacio debajo del footer. */
+dialog.bottom-sheet.bottom-sheet-modal.table-sale-dialog.mp-workspace-summary {
+  height: fit-content;
+  min-height: 0;
+  padding: 0;
+  row-gap: 0;
+  overflow: hidden;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-footer {
+  flex: 0 0 auto;
+  margin: 0;
+}

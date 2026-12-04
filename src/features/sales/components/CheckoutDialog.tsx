@@ -458,7 +458,7 @@ function CheckoutForm({
             <Button
               type="submit"
               loading={mutation.busy}
-              loadingText="Verificando…"
+              loadingText="Procesando cobro…"
               disabled={!canSubmit}
             >
               Confirmar cobro y cerrar

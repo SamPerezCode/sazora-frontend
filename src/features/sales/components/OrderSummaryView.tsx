@@ -35,7 +35,6 @@ export function OrderSummaryView({
   const blocked =
     !!resource &&
     (resource.busy ||
-      resource.loading ||
       resource.uncertain ||
       !!resource.error ||
       resource.accessLost);

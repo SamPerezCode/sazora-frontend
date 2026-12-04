@@ -514,7 +514,10 @@ function SalesContent({
       !active ||
       active.status !== "DELIVERED" ||
       !canCheckout ||
-      blocked ||
+      resource.busy ||
+      resource.uncertain ||
+      !!resource.error ||
+      resource.accessLost ||
       Object.keys(resource.drafts[active.id] ?? {}).length > 0
     ) {
       return;
