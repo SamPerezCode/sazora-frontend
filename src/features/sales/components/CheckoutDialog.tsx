@@ -150,11 +150,12 @@ function CheckoutForm({
       }
       busy={mutation.busy || mutation.uncertain}
       onClose={onClose}
+      headingContent={
+        <p className="checkout-subtitle">
+          Orden #{order.id} · {order.location.name}
+        </p>
+      }
     >
-      <p className="checkout-subtitle">
-        Orden #{order.id} · {order.location.name}
-      </p>
-
       {sale ? (
         <>
           <div className="checkout-success" role="status">
