@@ -153,7 +153,11 @@ function CheckoutForm({
       id="checkout"
       open
       variant="modal"
-      className="checkout-dialog"
+      className={`checkout-dialog${
+        sale?.status === "COMPLETED"
+          ? " checkout-completed-dialog"
+          : ""
+      }`}
       title={
         sale
           ? sale.status === "COMPLETED"
@@ -180,8 +184,9 @@ function CheckoutForm({
 
             <p>Total {cashMoney(sale.total, sale.currencyCode)}</p>
 
-            <small>{saleLabels[sale.status]}</small>
-
+            {sale.status !== "COMPLETED" && (
+              <small>{saleLabels[sale.status]}</small>
+            )}
             <div className="checkout-receipt">
               {sale.payments.map((payment) => (
                 <div className="checkout-row" key={payment.id}>
