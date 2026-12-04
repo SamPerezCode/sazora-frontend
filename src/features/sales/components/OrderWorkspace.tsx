@@ -161,7 +161,7 @@ export function OrderWorkspace({
 
   const blocked =
     resource.busy ||
-    ((tableOrder || quickSale) && resource.loading) ||
+    (quickSale && resource.loading) ||
     resource.accessLost ||
     resource.uncertain ||
     !!resource.error ||
@@ -1560,9 +1560,11 @@ export function OrderWorkspace({
                                   )
                                 }
                               >
-                                {item.quantity > 1
-                                  ? "Cancelar producto completo"
-                                  : "Cancelar producto"}
+                                <Trash2
+                                  size={15}
+                                  aria-hidden="true"
+                                />
+                                Cancelar producto completo
                               </button>
                             </>
                           )}

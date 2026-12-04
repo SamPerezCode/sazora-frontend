@@ -1759,6 +1759,17 @@ export function useSales(
 
   async function send(cashSessionId = "") {
     if (locked.current || uncertain || error || !data || accessLost) {
+      setNotice(
+        locked.current
+          ? "Hay una operación en curso. Espera antes de enviar."
+          : uncertain
+            ? "Consulta el resultado de la operación pendiente antes de enviar."
+            : accessLost
+              ? "El acceso al punto de venta cambió. Actualiza la cuenta."
+              : error ||
+                "No se pudo consultar la cuenta. Actualiza antes de enviar."
+      );
+
       return false;
     }
 
@@ -1775,6 +1786,7 @@ export function useSales(
       target.sourceChannel === "IN_PERSON";
 
     if (!hasPermission(session, "orders.manage")) {
+      setNotice("No tienes permiso para enviar productos.");
       return false;
     }
 
@@ -1782,6 +1794,10 @@ export function useSales(
       !local &&
       (!order || !["OPEN", "CONFIRMED"].includes(order.status))
     ) {
+      setNotice(
+        "No se pudo verificar una orden abierta o confirmada para enviar. Actualiza su detalle."
+      );
+
       return false;
     }
 
