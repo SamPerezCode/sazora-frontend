@@ -15,6 +15,7 @@ import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
 import { QuickSaleCompletedSummary } from "../QuickSaleCompletedSummary";
 
 import { DeliveryPreparationSummary } from "./DeliveryPreparationSummary";
+import { OrderDeliveryActions } from "../deliveries/OrderDeliveryActions";
 
 import {
   hasEveryPermission,
@@ -267,7 +268,8 @@ export function RequestDialog({
             </p>
           )}
 
-          {order?.serviceType === "TAKEAWAY" &&
+          {(order?.serviceType === "TAKEAWAY" ||
+            order?.serviceType === "DELIVERY") &&
             order.status === "CLOSED" &&
             scope && (
               <QuickSaleCompletedSummary
@@ -614,6 +616,18 @@ export function RequestDialog({
                 )}
             </section>
           )}
+
+          {order?.serviceType === "DELIVERY" &&
+            order.status !== "CLOSED" &&
+            order.status !== "CANCELLED" && (
+              <OrderDeliveryActions
+                key={order.id}
+                orderId={order.id}
+                requestId={id}
+                disabled={blocked || modal !== null}
+                onChanged={() => void resource.reload()}
+              />
+            )}
         </div>
 
         <div

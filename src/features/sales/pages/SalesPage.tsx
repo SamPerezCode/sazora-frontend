@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   UtensilsCrossed,
   Zap,
+  Bike,
 } from "lucide-react";
 
 import { MesasGrid } from "../components/MesasGrid";
@@ -484,7 +485,8 @@ function SalesContent({
   const pickupOrderDetail =
     !!active &&
     preorderDetail &&
-    active.serviceType === "TAKEAWAY" &&
+    (active.serviceType === "TAKEAWAY" ||
+      active.serviceType === "DELIVERY") &&
     !quickSale;
 
   const table = data?.tables.find(
@@ -970,7 +972,11 @@ function SalesContent({
           onClose={closeWorkspace}
           titleIcon={
             quickOrderDetail || pickupOrderDetail ? (
-              <ShoppingBag size={24} aria-hidden="true" />
+              active?.serviceType === "DELIVERY" ? (
+                <Bike size={24} aria-hidden="true" />
+              ) : (
+                <ShoppingBag size={24} aria-hidden="true" />
+              )
             ) : quickSale ? (
               <Zap
                 size={22}
@@ -983,7 +989,11 @@ function SalesContent({
             (quickOrderDetail || pickupOrderDetail) && active ? (
               <div className="quick-pending-heading">
                 <p>
-                  {active.location.name} · Para recoger en sitio ·{" "}
+                  {active.location.name} ·{" "}
+                  {active.serviceType === "DELIVERY"
+                    ? "A domicilio"
+                    : "Para recoger en sitio"}{" "}
+                  ·{" "}
                   {
                     {
                       OPEN: "Abierta · sin enviar",

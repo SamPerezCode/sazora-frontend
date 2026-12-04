@@ -23,6 +23,7 @@ import { preciseOrderMoney } from "../schemas/sales.schema";
 import { QuickSaleCompletedSummary } from "./QuickSaleCompletedSummary";
 import { PickupSaleFinalizeButton } from "./PickupSaleFinalizeButton";
 import { SuccessToast } from "../../../components/ui/SuccessToast";
+import { OrderDeliveryActions } from "./deliveries/OrderDeliveryActions";
 import {
   quickSaleHasPayableTotal,
   quickSalePaymentPermissionIssue,
@@ -203,8 +204,12 @@ export function PreorderDetail({
   const pendingPayment = canEditPreorder(order);
   const pickupDetail = order.serviceType === "TAKEAWAY" && !quick;
 
-  const compact = !!quick || pickupDetail;
+  const deliveryDetail = order.serviceType === "DELIVERY" && !quick;
+
+  const compact = !!quick || pickupDetail || deliveryDetail;
+
   const editable = pendingPayment && canManage;
+
   const verified = order.paymentStatus === "VERIFIED";
   const refunded = order.paymentStatus === "REFUNDED";
 
@@ -244,6 +249,7 @@ export function PreorderDetail({
     verified &&
     canRefund &&
     (order.status === "OPEN" ||
+      (deliveryDetail && order.status === "CONFIRMED") ||
       (!!quick &&
         order.status === "CONFIRMED" &&
         !!history &&
@@ -350,13 +356,14 @@ export function PreorderDetail({
           />
         )}
 
-        {pickupDetail && order.status === "CLOSED" && (
-          <QuickSaleCompletedSummary
-            order={order}
-            scope={scope}
-            pickup
-          />
-        )}
+        {(pickupDetail || deliveryDetail) &&
+          order.status === "CLOSED" && (
+            <QuickSaleCompletedSummary
+              order={order}
+              scope={scope}
+              pickup
+            />
+          )}
         {quick && order.status === "CLOSED" && (
           <QuickSaleCompletedSummary order={order} scope={scope} />
         )}
@@ -531,7 +538,7 @@ export function PreorderDetail({
             <div>
               <dt>Subtotal</dt>
               <dd>
-                {pickupDetail
+                {pickupDetail || deliveryDetail
                   ? cashMoney(order.netSubtotal ?? null, "COP")
                   : quick
                     ? order.netSubtotal
@@ -544,7 +551,7 @@ export function PreorderDetail({
             <div>
               <dt>Impuestos</dt>
               <dd>
-                {pickupDetail
+                {pickupDetail || deliveryDetail
                   ? cashMoney(order.taxTotal ?? null, "COP")
                   : quick && order.taxTotal
                     ? preciseOrderMoney(order.taxTotal)
@@ -742,6 +749,20 @@ export function PreorderDetail({
             orderId={order.id}
             printing={resource.printing}
             disabled={blocked}
+          />
+        )}
+
+        {deliveryDetail && !terminal && (
+          <OrderDeliveryActions
+            key={order.id}
+            orderId={order.id}
+            disabled={
+              blocked ||
+              paymentMode !== null ||
+              paymentDetail !== null ||
+              confirmation !== null
+            }
+            onChanged={update}
           />
         )}
       </div>

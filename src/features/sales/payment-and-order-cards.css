@@ -2991,3 +2991,43 @@ dialog.delivery-order-detail > .preorder-footer {
 dialog.delivery-order-detail > .preorder-footer {
   position: static;
 }
+
+.order-delivery-actions {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 12px;
+  background: var(--sazora-background);
+  color: var(--sazora-heading);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.order-delivery-actions > p {
+  margin: 0;
+}
+
+.order-delivery-actions > [role="alert"] {
+  color: var(--sazora-danger);
+}
+
+.order-delivery-actions .por-actions {
+  flex-wrap: wrap;
+}
+
+.order-delivery-actions .por-order-tracking {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 10px;
+}
+
+.order-delivery-actions .por-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
