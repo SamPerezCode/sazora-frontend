@@ -134,7 +134,12 @@ export function deliveryPolicy(
       ["PENDING_ASSIGNMENT", "ASSIGNED"].includes(row.status),
     next: !blocked && execute ? next : null,
     advance:
-      !blocked && execute && !!next && (next !== "pick-up" || ready),
+      !blocked &&
+      execute &&
+      !!next &&
+      (order?.kitchenWorkflowMode !== "PRINT_ONLY" ||
+        order.paymentStatus === "VERIFIED") &&
+      (next !== "pick-up" || ready),
   };
 }
 

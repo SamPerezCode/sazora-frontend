@@ -8,6 +8,7 @@ import { hasPermission } from "../../../auth/utils/permissions";
 
 import { usePresentation } from "../../hooks/usePublicOrdersPresentation";
 import { useMutation, useRemote } from "../../hooks/usePublicOrders";
+import { DeliveryPreparationAction } from "./DeliveryPreparationAction";
 
 import type {
   Assignment,
@@ -79,6 +80,7 @@ export function DeliveryDialog({
     keys: ["deliveries:" + deliveryId],
     paused: mutation.busy || panel !== "detail",
     pollMs: 15000,
+    keepPreviousData: true,
   });
 
   const [notice, setNotice] = useState("");
@@ -102,8 +104,8 @@ export function DeliveryDialog({
       context.orderError
     );
 
-  const blocked = mutation.busy || resource.loading;
-
+  const blocked =
+    mutation.busy || resource.loading || !!resource.error;
   const status = policy?.cancelled
     ? "CANCELLED"
     : (context?.order?.status ?? row?.orderStatus);
@@ -238,8 +240,10 @@ export function DeliveryDialog({
       }
     >
       <div className="por-dialog-body">
-        <Feedback loading={resource.loading} error={resource.error} />
-
+        <Feedback
+          loading={resource.loading && !context}
+          error={resource.error}
+        />
         {mutation.error && (
           <p role="alert" className="por-error">
             {mutation.error}
@@ -378,6 +382,12 @@ export function DeliveryDialog({
 
               <DeliveryLinks row={row} />
 
+              <DeliveryPreparationAction
+                key={row.id}
+                context={context}
+                disabled={blocked}
+                onRefresh={resource.reload}
+              />
               <div className="por-actions">
                 {policy.assign && (
                   <Button
