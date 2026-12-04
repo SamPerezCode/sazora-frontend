@@ -124,6 +124,7 @@ export function KitchenTicketItem({
             next === "IN_PREPARATION" ? "secondary" : "primary"
           }
           data-delivery={next === "DELIVERED"}
+          data-next={next}
           disabled={disabled}
           onClick={() =>
             onAction({
@@ -205,8 +206,8 @@ export function KitchenTicketCard({
           Comanda #{ticket.id} · {ticket.preparationAreaName}
           {" · "}
           {clockTime(ticket.createdAt)}
-          <span className="block mt-1 text-accent">
-            Versión {ticket.currentVersion}
+          <span className="kitchen-ticket-version">
+            {" · "}Versión {ticket.currentVersion}
           </span>
         </p>
 
@@ -252,6 +253,7 @@ export function KitchenTicketCard({
             next === "IN_PREPARATION" ? "secondary" : "primary"
           }
           data-delivery={next === "DELIVERED"}
+          data-next={next}
           loading={bulkBusy}
           disabled={disabled || busy}
           onClick={() =>
