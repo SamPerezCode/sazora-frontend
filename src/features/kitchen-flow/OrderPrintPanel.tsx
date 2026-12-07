@@ -14,7 +14,7 @@ import { Button } from "../../components/ui/Button";
 
 import { currentInitialPrint } from "./kitchen-print.store";
 import { KitchenPrintPreview } from "./KitchenPrintPreview";
-
+import { KitchenPrintPdfPreview } from "./KitchenPrintPdfPreview";
 import type {
   KitchenPrintStore,
   PrintEntry,
@@ -41,6 +41,7 @@ interface Props {
   orderId: string;
   printing: KitchenPrintStore;
   disabled?: boolean;
+  pdfEnabled?: boolean;
 }
 
 /*
@@ -55,6 +56,7 @@ function PrintPanelContent({
   orderId,
   printing,
   disabled = false,
+  pdfEnabled = false,
 }: Props) {
   const id = useId();
 
@@ -313,7 +315,7 @@ function PrintPanelContent({
                 )}
 
                 <div className="kf-actions">
-                  {availableSnapshot && (
+                  {!pdfEnabled && availableSnapshot && (
                     <button
                       type="button"
                       className="kf-text-button"
@@ -358,6 +360,61 @@ function PrintPanelContent({
                     </Button>
                   )}
                 </div>
+
+                {pdfEnabled && entry.prints.length > 0 && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-heading">
+                      Historial de documentos ({entry.prints.length})
+                    </summary>
+
+                    <div className="mt-3 space-y-3">
+                      {[...entry.prints]
+                        .sort(
+                          (a, b) =>
+                            Date.parse(b.createdAt) -
+                            Date.parse(a.createdAt)
+                        )
+                        .map((record) => (
+                          <div
+                            key={record.id}
+                            className="rounded-xl border border-outline bg-surface p-3"
+                          >
+                            <strong className="block text-sm text-heading">
+                              {record.printType === "REPRINT"
+                                ? "Reimpresión"
+                                : record.printType === "MODIFICATION"
+                                  ? "Modificación"
+                                  : "Comanda inicial"}
+                              {" · Versión "}
+                              {record.ticketVersion}
+                            </strong>
+
+                            <p className="mt-1 text-xs text-muted">
+                              Registro #{record.id}
+                              {" · "}
+                              {printDate(record.createdAt)}
+                            </p>
+
+                            {record.reason && (
+                              <p className="mt-1 text-xs text-muted">
+                                Motivo: {record.reason}
+                              </p>
+                            )}
+
+                            <Button
+                              size="compact"
+                              variant="secondary"
+                              className="mt-3"
+                              onClick={() => setPreview(record)}
+                            >
+                              <Eye size={16} aria-hidden="true" />
+                              Vista previa
+                            </Button>
+                          </div>
+                        ))}
+                    </div>
+                  </details>
+                )}
               </article>
             );
           })}
@@ -366,12 +423,19 @@ function PrintPanelContent({
 
       {notice && <p role="status">{notice}</p>}
 
-      {preview && (
-        <KitchenPrintPreview
-          print={preview}
-          onClose={() => setPreview(null)}
-        />
-      )}
+      {preview &&
+        (pdfEnabled ? (
+          <KitchenPrintPdfPreview
+            key={`${preview.kitchenTicketId}:${preview.id}`}
+            print={preview}
+            onClose={() => setPreview(null)}
+          />
+        ) : (
+          <KitchenPrintPreview
+            print={preview}
+            onClose={() => setPreview(null)}
+          />
+        ))}
 
       {copy && (
         <BottomSheet

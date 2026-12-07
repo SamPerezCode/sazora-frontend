@@ -27,6 +27,9 @@ import {
 
 import { createKitchenPrintApi } from "../../kitchen-flow/kitchen-flow.service";
 
+import { KitchenPrintPdfPreview } from "../../kitchen-flow/KitchenPrintPdfPreview";
+import { isQuickSale } from "../services/quick-sale.service";
+
 import {
   cents,
   money,
@@ -143,6 +146,7 @@ function HistoryDetailContent({
   formatDate = printDate,
 }: Props) {
   const id = useId();
+
   const { session } = useAppShell();
 
   const [attempt, setAttempt] = useState(0);
@@ -590,6 +594,9 @@ function HistoricalPrints({
 }) {
   const id = useId();
 
+  const pdfEnabled =
+    order.serviceType === "TABLE" || isQuickSale(order);
+
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<HistoricalPrint | null>(
     null
@@ -613,7 +620,7 @@ function HistoricalPrints({
           onClick={() => setPreview(print)}
         >
           <Eye size={16} aria-hidden="true" />
-          Ver
+          {pdfEnabled ? "Vista previa" : "Ver"}
         </Button>
 
         {canReprint && print.contentSnapshot && (
@@ -805,12 +812,19 @@ function HistoricalPrints({
         </p>
       )}
 
-      {preview && (
-        <KitchenPrintPreview
-          print={preview}
-          onClose={() => setPreview(null)}
-        />
-      )}
+      {preview &&
+        (pdfEnabled ? (
+          <KitchenPrintPdfPreview
+            key={`${preview.kitchenTicketId}:${preview.id}`}
+            print={preview}
+            onClose={() => setPreview(null)}
+          />
+        ) : (
+          <KitchenPrintPreview
+            print={preview}
+            onClose={() => setPreview(null)}
+          />
+        ))}
 
       {copy && (
         <HistoricalReprintDialog

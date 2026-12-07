@@ -267,6 +267,7 @@ export function OrderSummaryView({
               orderId={order.id}
               printing={resource.printing}
               disabled={blocked}
+              pdfEnabled={order.serviceType === "TABLE"}
             />
           )}
         </aside>

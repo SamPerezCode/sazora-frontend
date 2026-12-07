@@ -764,6 +764,7 @@ export function PreorderDetail({
             orderId={order.id}
             printing={resource.printing}
             disabled={blocked}
+            pdfEnabled={!!quick}
           />
         )}
 

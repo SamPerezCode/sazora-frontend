@@ -1846,6 +1846,7 @@ export function OrderWorkspace({
                     orderId={order.id}
                     printing={resource.printing}
                     disabled={blocked}
+                    pdfEnabled={tableOrder || quickSale}
                   />
                 )}
               </div>
