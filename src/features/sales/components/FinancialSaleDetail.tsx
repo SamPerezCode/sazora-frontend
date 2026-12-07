@@ -3,6 +3,8 @@ import { Ban, RotateCcw } from "lucide-react";
 import { RefundDialog } from "./RefundDialog";
 import { SaleRefunds } from "./SaleRefunds";
 import { readSaleWithRefunds } from "../services/refund.service";
+
+import { HistoricalSaleReceiptButton } from "./HistoricalSaleReceiptButton";
 import {
   returnedQuantity,
   returnedPayment,
@@ -101,6 +103,13 @@ export function FinancialSaleDetail({
             <h2>Venta #{row.id}</h2>
 
             <div className="fh-sale-actions">
+              <HistoricalSaleReceiptButton
+                key={row.id}
+                saleId={row.id}
+                orderId={row.orderId}
+                locationId={row.locationId}
+                status={row.status}
+              />
               <span className="por-badge" data-status={row.status}>
                 {saleLabels[row.status]}
               </span>

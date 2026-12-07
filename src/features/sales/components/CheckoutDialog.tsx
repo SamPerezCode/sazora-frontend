@@ -11,6 +11,7 @@ import { cashCents, cashMoney } from "../../cash/utils/cash-format";
 import { useCheckoutMutation } from "../hooks/useCheckoutMutation";
 import { saleLabels } from "../schemas/financial-sales.schema";
 import { preciseOrderMoney } from "../schemas/sales.schema";
+import { SaleReceiptButton } from "./SaleReceiptButton";
 import {
   readCheckout,
   type CheckoutData,
@@ -222,6 +223,14 @@ function CheckoutForm({
           </div>
 
           <footer className="checkout-footer">
+            {order.serviceType === "TABLE" && (
+              <SaleReceiptButton
+                key={sale.id}
+                saleId={sale.id}
+                status={sale.status}
+              />
+            )}
+
             <Button onClick={onClose}>Finalizar</Button>
           </footer>
         </>

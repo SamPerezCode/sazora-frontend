@@ -15,6 +15,9 @@ import { saleLabels } from "../schemas/financial-sales.schema";
 import type { Order } from "../schemas/sales.schema";
 import type { SalesScope } from "../services/sales.service";
 
+import { SaleReceiptButton } from "./SaleReceiptButton";
+import { isQuickSale } from "../services/quick-sale.service";
+
 export function QuickSaleCompletedSummary({
   order,
   scope,
@@ -100,6 +103,18 @@ export function QuickSaleCompletedSummary({
             {" por "}
             {sale.soldBy.fullName}
           </span>
+
+          {!pickup &&
+            isQuickSale(order) &&
+            order.status === "CLOSED" && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <SaleReceiptButton
+                  key={sale.id}
+                  saleId={sale.id}
+                  status={sale.status}
+                />
+              </div>
+            )}
         </>
       ) : (
         <>
