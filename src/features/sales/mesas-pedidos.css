@@ -3736,3 +3736,44 @@ dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-footer {
   flex: 0 0 auto;
   margin: 0;
 }
+
+dialog.table-sale-dialog.mp-workspace-summary
+  > .mp-summary-footer
+  > .mp-summary-document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-document-actions
+  > .ui-button {
+  min-height: 42px;
+  height: auto;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  dialog.table-sale-dialog.mp-workspace-summary > .mp-summary-footer {
+    flex-wrap: wrap;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    > .mp-summary-footer
+    > .mp-summary-document-actions {
+    width: 100%;
+  }
+
+  dialog.table-sale-dialog.mp-workspace-summary
+    .mp-summary-document-actions
+    > .ui-button {
+    flex: 1 1 160px;
+    justify-content: center;
+  }
+}

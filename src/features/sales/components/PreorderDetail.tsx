@@ -49,6 +49,8 @@ import { PaymentBadge } from "./PreorderList";
 import { PreorderPaymentDialog } from "./PreorderPaymentDialog";
 import { PreorderPaymentDetailDialog } from "./PreorderPaymentDetailDialog";
 
+import { PrebillButton } from "./PrebillButton";
+
 const STATES = {
   OPEN: "Abierta · sin enviar",
   CONFIRMED: "Confirmada · en cocina",
@@ -835,6 +837,43 @@ export function PreorderDetail({
                 Falta verificar el total y el desglose de la API.
                 Actualiza la orden.
               </p>
+            )}
+
+          {!!quick &&
+            order.serviceType === "TAKEAWAY" &&
+            pendingPayment &&
+            canPay &&
+            canManage &&
+            hasPermission(session, "orders.read") && (
+              <PrebillButton
+                key={JSON.stringify([
+                  session.business.id,
+                  session.membership.id,
+                  session.accessToken,
+                  order.id,
+                ])}
+                className="pending-prebill"
+                accessToken={session.accessToken}
+                orderId={order.id}
+                revision={JSON.stringify(order)}
+                disabled={
+                  blocked ||
+                  resource.sending ||
+                  resource.uncertainAdditions ||
+                  resource.creationUncertain ||
+                  resource.needsWriteVerification ||
+                  cancelling ||
+                  pending > 0 ||
+                  !order.items.some(
+                    (item) => item.status === "ACTIVE"
+                  ) ||
+                  !quickSaleHasPayableTotal(order) ||
+                  paymentMode !== null ||
+                  paymentDetail !== null ||
+                  confirmation !== null
+                }
+                onClosed={resource.retry}
+              />
             )}
 
           {pendingPayment && canPay && (

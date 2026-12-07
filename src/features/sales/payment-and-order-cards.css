@@ -3080,3 +3080,22 @@ dialog.delivery-order-detail
     flex-basis: 100%;
   }
 }
+/* Caja rápida: precuenta junto al registro del pago. */
+dialog.quick-pending-detail
+  > .preorder-footer
+  > .sales-form-actions
+  > .pending-prebill {
+  order: 6;
+  flex: 0 1 auto;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  dialog.quick-pending-detail
+    > .preorder-footer
+    > .sales-form-actions
+    > .pending-prebill {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

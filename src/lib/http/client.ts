@@ -67,12 +67,11 @@ async function sendRequest<T>(
   path: string,
   schema: z.ZodType<T>,
   options: RequestOptions = {},
-  binary = false
+  binary = false,
+  accept = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 ): Promise<T> {
   const headers = new Headers({
-    Accept: binary
-      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      : "application/json",
+    Accept: binary ? accept : "application/json",
   });
 
   const multipart = options.body instanceof FormData;
@@ -309,7 +308,8 @@ export async function request<T>(
 
 export function requestBlob(
   path: string,
-  options: Omit<RequestOptions, "method" | "body"> = {}
+  options: Omit<RequestOptions, "method" | "body"> = {},
+  accept = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 ) {
   return sendRequest(
     path,
@@ -318,6 +318,30 @@ export function requestBlob(
       contentDisposition: z.string().nullable(),
     }),
     { ...options, method: "GET" },
-    true
+    true,
+    accept
   );
+}
+
+export async function requestPdf(
+  path: string,
+  options: Omit<RequestOptions, "method" | "body"> = {}
+): Promise<Blob> {
+  const { blob } = await requestBlob(
+    path,
+    { ...options, cache: "no-store" },
+    "application/pdf"
+  );
+
+  const contentType = blob.type.split(";")[0].trim().toLowerCase();
+
+  if (contentType !== "application/pdf" || blob.size === 0) {
+    throw new ApiError(
+      502,
+      "INVALID_PDF",
+      "El servidor no devolvió un documento PDF válido."
+    );
+  }
+
+  return blob;
 }

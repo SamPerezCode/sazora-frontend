@@ -9,6 +9,10 @@ import type { SalesTable } from "../services/sales.service";
 import { OrderPrintPanel } from "../../kitchen-flow/OrderPrintPanel";
 import { preciseOrderMoney } from "../schemas/sales.schema";
 
+import { useAppShell } from "../../../app/layout/shell-context";
+import { hasEveryPermission } from "../../auth/utils/permissions";
+import { PrebillButton } from "./PrebillButton";
+
 interface Props {
   order: Order;
   table?: SalesTable;
@@ -22,6 +26,12 @@ export function OrderSummaryView({
   resource,
   onCheckout,
 }: Props) {
+  const { session } = useAppShell();
+
+  const canReadPrebill = hasEveryPermission(session, [
+    "orders.manage",
+    "orders.read",
+  ]);
   const active = order.items.filter(
     (item) => item.status === "ACTIVE"
   );
@@ -279,13 +289,41 @@ export function OrderSummaryView({
         </div>
 
         {resource && order.status === "DELIVERED" && onCheckout && (
-          <Button
-            disabled={blocked || pending.length > 0}
-            onClick={onCheckout}
-          >
-            <CircleDollarSign size={16} />
-            Cobrar y cerrar cuenta
-          </Button>
+          <div className="mp-summary-document-actions">
+            {order.serviceType === "TABLE" && canReadPrebill && (
+              <PrebillButton
+                key={JSON.stringify([
+                  session.business.id,
+                  session.membership.id,
+                  session.accessToken,
+                  order.id,
+                ])}
+                accessToken={session.accessToken}
+                orderId={order.id}
+                revision={JSON.stringify(order)}
+                disabled={
+                  blocked ||
+                  resource.loading ||
+                  resource.sending ||
+                  resource.uncertainAdditions ||
+                  resource.creationUncertain ||
+                  resource.needsWriteVerification ||
+                  pending.length > 0 ||
+                  active.length === 0 ||
+                  order.paymentStatus !== "PENDING"
+                }
+                onClosed={resource.retry}
+              />
+            )}
+
+            <Button
+              disabled={blocked || pending.length > 0}
+              onClick={onCheckout}
+            >
+              <CircleDollarSign size={16} />
+              Cobrar y cerrar cuenta
+            </Button>
+          </div>
         )}
       </footer>
     </>
