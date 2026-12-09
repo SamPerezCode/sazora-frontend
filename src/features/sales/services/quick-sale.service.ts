@@ -7,6 +7,7 @@ import { invalidateRelated } from "../../../lib/operations-sync";
 import {
   ordersResponseSchema,
   type Order,
+  type OrderSummary,
 } from "../schemas/sales.schema";
 
 import {
@@ -41,34 +42,99 @@ export async function getQuickSales(
   page: number,
   signal: AbortSignal
 ) {
-  const query = new URLSearchParams({
-    locationId: scope.location.id,
-    serviceType: "TAKEAWAY",
-    sourceChannel: "IN_PERSON",
-    page: String(page),
-    pageSize: "12",
-  });
+  const pageSize = 12;
 
-  const response = await request(
-    "/orders?" + query,
-    ordersResponseSchema,
-    {
-      accessToken: token,
-      signal,
-      cache: "no-store",
-    }
+  const activeStatuses = ["OPEN", "CONFIRMED", "DELIVERED"] as const;
+
+  // El backend admite un estado por consulta.
+  // Reunimos solo las órdenes activas antes de paginar.
+  const groups = await Promise.all(
+    activeStatuses.map(async (status) => {
+      const rows: OrderSummary[] = [];
+
+      let currentPage = 1;
+      let totalPages: number;
+      do {
+        signal.throwIfAborted();
+
+        const query = new URLSearchParams({
+          locationId: scope.location.id,
+          serviceType: "TAKEAWAY",
+          sourceChannel: "IN_PERSON",
+          status,
+          page: String(currentPage),
+          pageSize: "100",
+        });
+
+        const response = await request(
+          "/orders?" + query,
+          ordersResponseSchema,
+          {
+            accessToken: token,
+            signal,
+            cache: "no-store",
+          }
+        );
+
+        for (const order of response.data.orders) {
+          assertOrderScope(order, scope);
+
+          if (!isQuickSale(order)) {
+            throw new Error("El listado contiene otra modalidad.");
+          }
+
+          if (
+            order.status === status &&
+            order.paymentStatus !== "CONSUMED"
+          ) {
+            rows.push(order);
+          }
+        }
+
+        totalPages = response.data.pagination.totalPages;
+        currentPage++;
+      } while (currentPage <= totalPages);
+
+      return rows;
+    })
   );
 
-  const orders = await Promise.all(
-    response.data.orders.map(async (row) => {
-      assertOrderScope(row, scope);
+  const activeOrders = [
+    ...new Map(
+      groups.flat().map((order) => [order.id, order])
+    ).values(),
+  ].sort((a, b) => {
+    const dateDifference =
+      Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
-      if (!isQuickSale(row)) {
-        throw new Error("El listado contiene otra modalidad.");
-      }
+    if (dateDifference !== 0) return dateDifference;
 
-      // El listado actual no incluye total.
-      // Se consulta únicamente el detalle de esta página.
+    return BigInt(a.id) > BigInt(b.id)
+      ? -1
+      : BigInt(a.id) < BigInt(b.id)
+        ? 1
+        : 0;
+  });
+
+  const total = activeOrders.length;
+  const totalPages = Math.ceil(total / pageSize);
+
+  const requestedPage =
+    Number.isSafeInteger(page) && page > 0 ? page : 1;
+
+  // Si desaparece la última orden de una página, regresar
+  // a una página válida en lugar de mostrar una vacía.
+  const currentPage = Math.min(
+    requestedPage,
+    Math.max(1, totalPages)
+  );
+
+  const start = (currentPage - 1) * pageSize;
+  const selected = activeOrders.slice(start, start + pageSize);
+
+  // Consultar los importes únicamente de la página visible.
+  const details = await Promise.all(
+    selected.map(async (row) => {
       const detail = await getOrder(token, row.id, scope, signal);
 
       return {
@@ -80,8 +146,17 @@ export async function getQuickSales(
   );
 
   return {
-    ...response.data,
-    orders,
+    orders: details.filter(
+      (order) =>
+        ["OPEN", "CONFIRMED", "DELIVERED"].includes(order.status) &&
+        order.paymentStatus !== "CONSUMED"
+    ),
+    pagination: {
+      page: currentPage,
+      pageSize,
+      total,
+      totalPages,
+    },
   };
 }
 

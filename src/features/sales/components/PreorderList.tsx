@@ -118,12 +118,24 @@ export function PreorderList({
   });
 
   const rows = quick
-    ? (remote.data?.orders ?? [])
-    : preorderRows(orders, filter);
+    ? (remote.data?.orders ?? []).filter(
+        (order) =>
+          ["OPEN", "CONFIRMED", "DELIVERED"].includes(order.status) &&
+          order.paymentStatus !== "CONSUMED"
+      )
+    : preorderRows(orders, filter).filter(
+        (order) => order.paymentStatus !== "CONSUMED"
+      );
+
+  const displayedPage = quick
+    ? (remote.data?.pagination.page ?? page)
+    : page;
 
   const count = quick
     ? (remote.data?.pagination.total ?? 0)
-    : preorderRows(orders, "ALL").length;
+    : preorderRows(orders, "ALL").filter(
+        (order) => order.paymentStatus !== "CONSUMED"
+      ).length;
 
   const zone = settings.data?.timezone ?? "America/Bogota";
 
@@ -157,8 +169,8 @@ export function PreorderList({
 
         <small>
           {quick
-            ? "Caja rápida incluye órdenes activas, cerradas y canceladas del punto de venta."
-            : "Los filtros de estado incluyen las órdenes activas del punto de venta."}
+            ? "Caja rápida muestra únicamente órdenes activas pendientes de finalizar. Las ventas finalizadas se consultan en el historial de ventas."
+            : "Los filtros muestran únicamente órdenes activas pendientes de finalizar."}
         </small>
       </div>
 
@@ -332,18 +344,20 @@ export function PreorderList({
         )
       )}
 
-      {quick && (
+      {quick && (remote.data?.pagination.totalPages ?? 0) > 1 && (
         <div className="sales-form-actions">
           <Button
             variant="soft"
-            disabled={disabled || remote.loading || page <= 1}
-            onClick={() => setPage(page - 1)}
+            disabled={
+              disabled || remote.loading || displayedPage <= 1
+            }
+            onClick={() => setPage(displayedPage - 1)}
           >
             Anterior
           </Button>
 
           <span>
-            Página {page} de{" "}
+            Página {displayedPage} de{" "}
             {Math.max(1, remote.data?.pagination.totalPages ?? 1)}
           </span>
 
@@ -352,9 +366,10 @@ export function PreorderList({
             disabled={
               disabled ||
               remote.loading ||
-              page >= (remote.data?.pagination.totalPages ?? 1)
+              displayedPage >=
+                (remote.data?.pagination.totalPages ?? 1)
             }
-            onClick={() => setPage(page + 1)}
+            onClick={() => setPage(displayedPage + 1)}
           >
             Siguiente
           </Button>
