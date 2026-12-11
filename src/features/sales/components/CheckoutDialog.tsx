@@ -214,7 +214,7 @@ function CheckoutForm({
               locationId={sale.locationId}
               orderId={sale.orderId}
             />
-            s
+
             <Link
               to={"/historial-ventas?venta=" + sale.id}
               onClick={onClose}
