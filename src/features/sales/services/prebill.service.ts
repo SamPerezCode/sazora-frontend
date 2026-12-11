@@ -156,3 +156,52 @@ export async function loadPrebillPdf(
     }
   );
 }
+
+export async function getDurablePrebillAttempt(
+  scope: string,
+  revision: string,
+  paperWidth: PaperWidth
+): Promise<PrebillAttempt> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(
+      JSON.stringify([scope, revision, paperWidth])
+    )
+  );
+
+  const fingerprint = Array.from(new Uint8Array(digest))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+
+  const key = `sazora.prebill-emission.v1:${fingerprint}`;
+
+  const schema = z.object({
+    idempotencyKey: z.uuid(),
+    started: z.literal(true),
+  });
+
+  try {
+    const stored = localStorage.getItem(key);
+
+    if (stored) {
+      return schema.parse(JSON.parse(stored));
+    }
+
+    // Persistir antes de emitir. El servicio consultará primero
+    // por este UUID y solo creará si no existe.
+    const attempt = {
+      idempotencyKey: crypto.randomUUID(),
+      started: true as const,
+    };
+
+    localStorage.setItem(key, JSON.stringify(attempt));
+
+    return attempt;
+  } catch {
+    throw new ApiError(
+      0,
+      "PREBILL_STORAGE_UNAVAILABLE",
+      "No pudimos conservar la identidad de la precuenta. Revisa el almacenamiento del navegador antes de continuar."
+    );
+  }
+}

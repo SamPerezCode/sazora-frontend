@@ -1,18 +1,22 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { FileText } from "lucide-react";
 
+import { useAppShell } from "../../../app/layout/shell-context";
 import { Button } from "../../../components/ui/Button";
 import { PdfDocumentPreview } from "../../../components/feedback/PdfDocumentPreview";
 
+import { PrebillPrintAction } from "../../printing/components/PrebillPrintAction";
+
 import {
+  getDurablePrebillAttempt,
   loadPrebillPdf,
   type PaperWidth,
-  type PrebillAttempt,
 } from "../services/prebill.service";
 
 interface PrebillButtonProps {
   accessToken: string;
   orderId: string;
+  locationId: string;
   revision: string;
   disabled?: boolean;
   className?: string;
@@ -22,55 +26,64 @@ interface PrebillButtonProps {
 interface PreviewContext {
   accessToken: string;
   orderId: string;
+  locationId: string;
   revision: string;
+  scope: string;
 }
 
 export function PrebillButton({
   accessToken,
   orderId,
+  locationId,
   revision,
   disabled = false,
   className,
   onClosed,
 }: PrebillButtonProps) {
+  const { session } = useAppShell();
+
   const [preview, setPreview] = useState<PreviewContext | null>(null);
 
-  const requests = useRef(new Map<string, PrebillAttempt>());
+  const [documents, setDocuments] = useState<
+    Partial<Record<PaperWidth, string>>
+  >({});
 
-  // El contexto se captura al pulsar el botón y permanece estable
-  // durante las actualizaciones automáticas de la cuenta.
   const load = useCallback(
-    (paperWidth: PaperWidth, signal: AbortSignal) => {
+    async (paperWidth: PaperWidth, signal: AbortSignal) => {
       if (!preview) {
-        return Promise.reject(
-          new Error("No hay una precuenta seleccionada.")
-        );
+        throw new Error("No hay una precuenta seleccionada.");
       }
 
-      const key = JSON.stringify([
-        preview.orderId,
+      const attempt = await getDurablePrebillAttempt(
+        preview.scope,
         preview.revision,
-        paperWidth,
-      ]);
+        paperWidth
+      );
 
-      let request = requests.current.get(key);
+      signal.throwIfAborted();
 
-      if (!request) {
-        request = {
-          idempotencyKey: crypto.randomUUID(),
-          started: false,
-        };
-
-        requests.current.set(key, request);
-      }
-
-      return loadPrebillPdf(
+      const blob = await loadPrebillPdf(
         preview.accessToken,
         preview.orderId,
         paperWidth,
-        request,
+        attempt,
         signal
       );
+
+      signal.throwIfAborted();
+
+      if (!attempt.prebillId) {
+        throw new Error("No se pudo identificar la precuenta.");
+      }
+
+      const prebillId = attempt.prebillId;
+
+      setDocuments((previous) => ({
+        ...previous,
+        [paperWidth]: prebillId,
+      }));
+
+      return blob;
     },
     [preview]
   );
@@ -78,10 +91,20 @@ export function PrebillButton({
   function open() {
     if (disabled || preview) return;
 
+    setDocuments({});
+
     setPreview({
       accessToken,
       orderId,
+      locationId,
       revision,
+      scope: JSON.stringify([
+        session.user.id,
+        session.business.id,
+        session.membership.id,
+        locationId,
+        orderId,
+      ]),
     });
   }
 
@@ -111,12 +134,23 @@ export function PrebillButton({
           title="Precuenta"
           description={
             accountChanged
-              ? "La cuenta cambió mientras consultabas este documento. Esta precuenta conserva los datos de su emisión. Cierra y vuelve a abrir para solicitar una actualizada. No acredita un pago y no es una factura electrónica."
+              ? "La cuenta cambió. Esta precuenta conserva los datos de su emisión. Cierra y vuelve a abrir para solicitar una actualizada. No acredita un pago y no es una factura electrónica."
               : "Documento informativo previo al pago. No acredita un pago y no es una factura electrónica."
           }
           filenamePrefix={`precuenta-orden-${preview.orderId}`}
           load={load}
           onClose={close}
+          renderPrintAction={(paperWidth, ready) => (
+            <PrebillPrintAction
+              key={`${preview.scope}:${paperWidth}`}
+              orderId={preview.orderId}
+              locationId={preview.locationId}
+              prebillId={documents[paperWidth]}
+              paperWidth={paperWidth}
+              ready={ready}
+              accountChanged={accountChanged}
+            />
+          )}
         />
       )}
     </>

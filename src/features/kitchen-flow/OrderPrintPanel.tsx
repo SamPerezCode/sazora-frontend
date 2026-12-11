@@ -15,6 +15,8 @@ import { Button } from "../../components/ui/Button";
 import { currentInitialPrint } from "./kitchen-print.store";
 import { KitchenPrintPreview } from "./KitchenPrintPreview";
 import { KitchenPrintPdfPreview } from "./KitchenPrintPdfPreview";
+
+import { KitchenInitialPrintStatus } from "../printing/components/KitchenInitialPrintStatus";
 import type {
   KitchenPrintStore,
   PrintEntry,
@@ -26,6 +28,16 @@ import {
   reprintInputSchema,
 } from "./kitchen-flow.schema";
 
+import {
+  KitchenAdditionPrintStatus,
+  KitchenSavedAdditionButton,
+} from "../printing/components/KitchenAdditionPrintStatus";
+
+import {
+  KitchenCancellationPrintStatus,
+  KitchenSavedCancellationButton,
+} from "../printing/components/KitchenCancellationPrintStatus";
+
 import type { KitchenPrint } from "./kitchen-flow.schema";
 
 import "./kitchen-flow.css";
@@ -33,7 +45,7 @@ import "./kitchen-flow.css";
 const statusLabels = {
   PENDING: "Pendiente de impresión",
   SENDING: "Enviando a impresión…",
-  SENT: "Enviada a impresión",
+  SENT: "Documento disponible",
   ERROR: "Error de impresión",
 };
 
@@ -42,6 +54,7 @@ interface Props {
   printing: KitchenPrintStore;
   disabled?: boolean;
   pdfEnabled?: boolean;
+  scope?: import("../sales/services/sales.service").SalesScope;
 }
 
 /*
@@ -57,6 +70,7 @@ function PrintPanelContent({
   printing,
   disabled = false,
   pdfEnabled = false,
+  scope,
 }: Props) {
   const id = useId();
 
@@ -226,6 +240,30 @@ function PrintPanelContent({
         )}
 
         <div id={`${id}-content`} hidden={!isPrintPanelOpen}>
+          {pdfEnabled && scope && (
+            <KitchenInitialPrintStatus
+              key={`${scope.businessId}:${scope.location.id}:${orderId}`}
+              orderId={orderId}
+              scope={scope}
+            />
+          )}
+
+          {pdfEnabled && scope && (
+            <KitchenAdditionPrintStatus
+              key={`additions:${scope.businessId}:${scope.location.id}:${orderId}`}
+              orderId={orderId}
+              scope={scope}
+            />
+          )}
+
+          {pdfEnabled && scope && (
+            <KitchenCancellationPrintStatus
+              key={`cancellations:${scope.businessId}:${scope.location.id}:${orderId}`}
+              orderId={orderId}
+              scope={scope}
+            />
+          )}
+
           {(failed.length >= 2 || retrying > 0) && (
             <div className="kf-print-batch">
               <Button
@@ -286,7 +324,7 @@ function PrintPanelContent({
 
                 {original && (
                   <p>
-                    Enviada a impresión ·{" "}
+                    Documento registrado ·{" "}
                     {printDate(original.createdAt)}
                     {original.printerName
                       ? ` · ${original.printerName}`
@@ -410,11 +448,40 @@ function PrintPanelContent({
                               <Eye size={16} aria-hidden="true" />
                               Vista previa
                             </Button>
+
+                            {scope &&
+                              record.printType === "MODIFICATION" &&
+                              record.ticketVersion ===
+                                entry.ticket.currentVersion &&
+                              (record.reason ?? "")
+                                .normalize("NFD")
+                                .replace(/[\u0300-\u036f]/g, "")
+                                .toLowerCase()
+                                .includes("adicion") && (
+                                <KitchenSavedAdditionButton
+                                  scope={scope}
+                                  orderId={orderId}
+                                  ticketId={record.kitchenTicketId}
+                                  printId={record.id}
+                                />
+                              )}
                           </div>
                         ))}
                     </div>
                   </details>
                 )}
+
+                {pdfEnabled &&
+                  scope &&
+                  entry.ticket.currentVersion > 1 &&
+                  !original &&
+                  entry.status === "PENDING" && (
+                    <KitchenSavedCancellationButton
+                      scope={scope}
+                      orderId={orderId}
+                      ticketId={entry.ticket.id}
+                    />
+                  )}
               </article>
             );
           })}
@@ -427,6 +494,7 @@ function PrintPanelContent({
         (pdfEnabled ? (
           <KitchenPrintPdfPreview
             key={`${preview.kitchenTicketId}:${preview.id}`}
+            locationId={scope?.location.id ?? ""}
             print={preview}
             onClose={() => setPreview(null)}
           />

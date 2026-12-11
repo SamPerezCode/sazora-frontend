@@ -19,12 +19,18 @@ import {
 } from "./sales.service";
 
 import { readPreorderPayment } from "./preorder-payments.service";
+import { confirmWithInitialKitchenPrint } from "../../printing/services/kitchen-initial-print.service";
 
 import {
   cachedPrepaidSale,
   readPrepaidSale,
   submitPrepaidCheckout,
 } from "./checkout.service";
+
+import {
+  prepareSaleAutoPrint,
+  completeSaleAutoPrint,
+} from "../../printing/services/sale-auto-print.service";
 
 export function isQuickSale(order: {
   serviceType: string;
@@ -283,12 +289,11 @@ export async function advanceQuickSale(
       console.debug("[Caja rápida] Enviando confirmación");
     }
 
-    const result = await confirmSalesOrder(
-      session.accessToken,
-      orderId,
-      scope
+    const result = await confirmWithInitialKitchenPrint(
+      session,
+      scope,
+      orderId
     );
-
     confirmed(result);
     order = result.order;
   }
@@ -342,12 +347,28 @@ export async function advanceQuickSale(
       );
     }
 
+    await prepareSaleAutoPrint(
+      session,
+      scope.location.id,
+      orderId,
+      signal
+    );
+
+    signal.throwIfAborted();
+
     try {
       sale = await submitPrepaidCheckout(
         session,
         scope.location.id,
         orderId,
         signal
+      );
+
+      void completeSaleAutoPrint(
+        session,
+        scope.location.id,
+        orderId,
+        sale
       );
     } finally {
       invalidateRelated(session.accessToken, {

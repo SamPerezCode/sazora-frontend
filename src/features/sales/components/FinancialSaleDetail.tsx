@@ -21,6 +21,7 @@ import {
 } from "../../auth/utils/permissions";
 import { useCashResource } from "../../cash/hooks/useCashResource";
 import { cashDate, cashMoney } from "../../cash/utils/cash-format";
+import { SaleAutoPrintStatus } from "../../printing/components/SaleAutoPrintStatus";
 
 import { saleLabels } from "../schemas/financial-sales.schema";
 export function FinancialSaleDetail({
@@ -147,6 +148,12 @@ export function FinancialSaleDetail({
                 )}
             </div>
           </div>
+
+          <SaleAutoPrintStatus
+            key={row.id}
+            locationId={row.locationId}
+            orderId={row.orderId}
+          />
 
           <div className="fh-columns">
             <section className="por-stack">

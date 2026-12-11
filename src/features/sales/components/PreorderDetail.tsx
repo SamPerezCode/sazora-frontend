@@ -765,6 +765,7 @@ export function PreorderDetail({
             printing={resource.printing}
             disabled={blocked}
             pdfEnabled={!!quick}
+            scope={scope}
           />
         )}
 
@@ -856,6 +857,7 @@ export function PreorderDetail({
                 className="pending-prebill"
                 accessToken={session.accessToken}
                 orderId={order.id}
+                locationId={order.locationId}
                 revision={JSON.stringify(order)}
                 disabled={
                   blocked ||

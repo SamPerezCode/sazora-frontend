@@ -12,6 +12,7 @@ import { useCheckoutMutation } from "../hooks/useCheckoutMutation";
 import { saleLabels } from "../schemas/financial-sales.schema";
 import { preciseOrderMoney } from "../schemas/sales.schema";
 import { SaleReceiptButton } from "./SaleReceiptButton";
+import { SaleAutoPrintStatus } from "../../printing/components/SaleAutoPrintStatus";
 import {
   readCheckout,
   type CheckoutData,
@@ -180,11 +181,8 @@ function CheckoutForm({
         <>
           <div className="checkout-success" role="status">
             <Check size={38} aria-hidden="true" />
-
             <h3>Venta #{sale.id}</h3>
-
             <p>Total {cashMoney(sale.total, sale.currencyCode)}</p>
-
             {sale.status !== "COMPLETED" && (
               <small>{saleLabels[sale.status]}</small>
             )}
@@ -204,16 +202,19 @@ function CheckoutForm({
                 </div>
               ))}
             </div>
-
             <p>
               Cambio entregado:{" "}
               <strong>
                 {cashMoney(sale.changeTotal, sale.currencyCode)}
               </strong>
             </p>
-
             <small>La cuenta quedó cerrada.</small>
-
+            <SaleAutoPrintStatus
+              key={sale.id}
+              locationId={sale.locationId}
+              orderId={sale.orderId}
+            />
+            s
             <Link
               to={"/historial-ventas?venta=" + sale.id}
               onClick={onClose}

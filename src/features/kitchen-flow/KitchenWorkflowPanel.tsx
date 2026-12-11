@@ -10,6 +10,8 @@ import { Button } from "../../components/ui/Button";
 import { useSalesLocations } from "../sales/hooks/useSalesLocations";
 import { useKitchenSettings } from "./useKitchenSettings";
 
+import { PrintTriggerSettingsPanel } from "../printing/components/PrintTriggerSettingsPanel";
+
 import {
   kitchenErrorMessage,
   WORKFLOW_DESCRIPTIONS,
@@ -298,6 +300,13 @@ export function KitchenWorkflowPanel() {
           </form>
         )}
       </section>
+
+      {scope && (
+        <PrintTriggerSettingsPanel
+          key={scope.location.id}
+          locationId={scope.location.id}
+        />
+      )}
 
       {nextLocation && (
         <BottomSheet

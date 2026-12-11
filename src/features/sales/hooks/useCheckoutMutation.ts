@@ -17,6 +17,11 @@ import {
   type CheckoutData,
 } from "../services/checkout.service";
 
+import {
+  prepareSaleAutoPrint,
+  completeSaleAutoPrint,
+} from "../../printing/services/sale-auto-print.service";
+
 import { calculateCheckout } from "../utils/checkout-calculation";
 
 export function useCheckoutMutation(
@@ -65,6 +70,15 @@ export function useCheckoutMutation(
       data.order.locationId,
       signal
     );
+
+    if (result.sale) {
+      void completeSaleAutoPrint(
+        session,
+        data.order.locationId,
+        data.order.id,
+        result.sale
+      );
+    }
 
     if (!signal.aborted) {
       accept(result, detail);
@@ -170,6 +184,15 @@ export function useCheckoutMutation(
         throw new Error(calculation.error);
       }
 
+      await prepareSaleAutoPrint(
+        session,
+        data.order.locationId,
+        data.order.id,
+        current.signal
+      );
+
+      current.signal.throwIfAborted();
+
       posted = true;
 
       const result = await submitCheckout(
@@ -180,6 +203,13 @@ export function useCheckoutMutation(
           payments: calculation.payments,
         },
         current.signal
+      );
+
+      void completeSaleAutoPrint(
+        session,
+        data.order.locationId,
+        data.order.id,
+        result
       );
 
       if (!current.signal.aborted) {

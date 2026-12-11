@@ -1847,6 +1847,10 @@ export function OrderWorkspace({
                     printing={resource.printing}
                     disabled={blocked}
                     pdfEnabled={tableOrder || quickSale}
+                    scope={{
+                      businessId: session.business.id,
+                      location: data.location,
+                    }}
                   />
                 )}
               </div>

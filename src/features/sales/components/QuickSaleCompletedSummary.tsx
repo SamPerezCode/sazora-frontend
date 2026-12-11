@@ -17,6 +17,7 @@ import type { SalesScope } from "../services/sales.service";
 
 import { SaleReceiptButton } from "./SaleReceiptButton";
 import { isQuickSale } from "../services/quick-sale.service";
+import { SaleAutoPrintStatus } from "../../printing/components/SaleAutoPrintStatus";
 
 export function QuickSaleCompletedSummary({
   order,
@@ -103,6 +104,14 @@ export function QuickSaleCompletedSummary({
             {" por "}
             {sale.soldBy.fullName}
           </span>
+
+          {!pickup && isQuickSale(order) && (
+            <SaleAutoPrintStatus
+              key={sale.id}
+              locationId={sale.locationId}
+              orderId={sale.orderId}
+            />
+          )}
 
           {!pickup &&
             isQuickSale(order) &&

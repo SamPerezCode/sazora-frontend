@@ -39,6 +39,8 @@ import {
 import type { OrderSummary } from "../schemas/sales.schema";
 import type { SalesScope } from "../services/sales.service";
 
+import { KitchenCancellationPrintStatus } from "../../printing/components/KitchenCancellationPrintStatus";
+
 import {
   getHistoricalOrder,
   getOrderKitchenHistory,
@@ -640,6 +642,13 @@ function HistoricalPrints({
 
   return (
     <aside className="hd-kitchen">
+      {pdfEnabled && (
+        <KitchenCancellationPrintStatus
+          key={`cancellations:${scope.businessId}:${scope.location.id}:${order.id}`}
+          orderId={order.id}
+          scope={scope}
+        />
+      )}
       <button
         type="button"
         className="hd-kitchen-toggle"
@@ -816,6 +825,7 @@ function HistoricalPrints({
         (pdfEnabled ? (
           <KitchenPrintPdfPreview
             key={`${preview.kitchenTicketId}:${preview.id}`}
+            locationId={scope.location.id}
             print={preview}
             onClose={() => setPreview(null)}
           />

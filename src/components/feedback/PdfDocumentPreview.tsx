@@ -4,6 +4,7 @@ import { Download, ExternalLink, FileText } from "lucide-react";
 import { ApiError } from "../../lib/http/client";
 import { BottomSheet } from "../layout/BottomSheet";
 import { Button } from "../ui/Button";
+import type { ReactNode } from "react";
 
 type PaperWidth = 58 | 80;
 
@@ -11,6 +12,11 @@ interface PdfDocumentPreviewProps {
   title: string;
   description: string;
   filenamePrefix: string;
+  initialPaperWidth?: PaperWidth;
+  renderPrintAction?: (
+    paperWidth: PaperWidth,
+    ready: boolean
+  ) => ReactNode;
   load: (
     paperWidth: PaperWidth,
     signal: AbortSignal
@@ -30,9 +36,12 @@ export function PdfDocumentPreview({
   filenamePrefix,
   load,
   onClose,
+  renderPrintAction,
+  initialPaperWidth = 80,
 }: PdfDocumentPreviewProps) {
   const id = useId();
-  const [paperWidth, setPaperWidth] = useState<PaperWidth>(80);
+  const [paperWidth, setPaperWidth] =
+    useState<PaperWidth>(initialPaperWidth);
   const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
 
@@ -204,6 +213,8 @@ export function PdfDocumentPreview({
               Descargar PDF
             </a>
           )}
+
+          {renderPrintAction?.(paperWidth, !loading && !!url)}
         </div>
       </div>
     </BottomSheet>

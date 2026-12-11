@@ -14,7 +14,6 @@ import {
 
 import {
   addSalesOrderItems,
-  confirmSalesOrder,
   deliverPrintOnlyOrder,
 } from "../services/sales.service";
 
@@ -40,14 +39,20 @@ import { isOperationalOrder } from "../utils/sales-board";
 import { getInventoryItems } from "../../inventory/services/inventory.service";
 import { hasQuickSaleDraftContent } from "../utils/quick-sale-draft";
 
+import { confirmWithInitialKitchenPrint } from "../../printing/services/kitchen-initial-print.service";
+import { addItemsWithKitchenPrint } from "../../printing/services/kitchen-addition-print.service";
 import {
   assertQuickSalePaymentGate,
   quickSaleHasPayableTotal,
 } from "../services/quick-sale-payment-gate";
 
 import {
-  cancelOrder as cancelOrderRequest,
-  cancelOrderItem,
+  cancelWholeOrderWithPrint,
+  cancelWholeItemWithPrint,
+  cancelQuantityWithPrint,
+} from "../../printing/services/kitchen-cancellation-print.service";
+
+import {
   createOrder,
   getOrder,
   getSales,
@@ -87,8 +92,6 @@ import type {
   QuantityCancellationResult,
   QuantityCancelledEvent,
 } from "../../../lib/orders/quantity-cancellation";
-
-import { cancelOrderItemQuantity } from "../services/sales.service";
 
 class RecoveryError extends Error {}
 
@@ -1034,7 +1037,11 @@ export function useSales(
     let result;
 
     try {
-      result = await confirmSalesOrder(token, id, scope);
+      result = await confirmWithInitialKitchenPrint(
+        session,
+        scope,
+        id
+      );
     } catch (cause) {
       reportAccessError(cause);
 
@@ -1106,11 +1113,14 @@ export function useSales(
 
     printing.remember(tickets);
 
-    // Los fallos quedan dentro del estado de impresión.
-    // No alcanzan el catch de la confirmación.
-    void printing.sendAll(tickets);
+    // Recuperar documentos para el panel no solicita trabajos.
+    void Promise.allSettled(
+      tickets.map((ticket) => printing.restore(ticket))
+    );
 
-    return "Pedido confirmado correctamente.";
+    return (
+      "Pedido confirmado correctamente. " + result.printingNotice
+    );
   }
 
   function retryConfirmation() {
@@ -1249,13 +1259,15 @@ export function useSales(
       }
 
       try {
-        const response = await cancelOrderRequest(token, id, clean);
-
+        const { value: response, printingMessage } =
+          await cancelWholeOrderWithPrint(session, scope, id, clean);
         await readOrder(response.order.id);
 
         result = { ok: true };
 
-        return "Orden cancelada correctamente.";
+        return ["Orden cancelada correctamente.", printingMessage]
+          .filter(Boolean)
+          .join(" ");
       } catch (cause) {
         if (
           cause instanceof ApiError &&
@@ -1509,16 +1521,20 @@ export function useSales(
             );
           }
 
-          const cancellation = await cancelOrderItem(
-            token,
-            id,
-            itemCancellation[2],
-            reason
-          );
-
+          const { value: cancellation, printingMessage } =
+            await cancelWholeItemWithPrint(
+              session,
+              scope,
+              id,
+              itemCancellation[2],
+              reason
+            );
           if (cancellation.orderStatus === "CANCELLED") {
             forgetOrder(id);
-            return "Orden cancelada correctamente.";
+
+            return ["Orden cancelada correctamente.", printingMessage]
+              .filter(Boolean)
+              .join(" ");
           }
 
           acceptOrder({
@@ -1536,9 +1552,14 @@ export function useSales(
             ),
           });
 
-          return cancellation.orderStatus === "DELIVERED"
-            ? ""
-            : "Producto cancelado correctamente.";
+          return [
+            cancellation.orderStatus === "DELIVERED"
+              ? ""
+              : "Producto cancelado correctamente.",
+            printingMessage,
+          ]
+            .filter(Boolean)
+            .join(" ");
         }
 
         await writeOrder(token, path, method, body);
@@ -1680,13 +1701,15 @@ export function useSales(
     const ok = await run(
       async () => {
         try {
-          const adjustment = await cancelOrderItemQuantity(
-            token,
-            id,
-            itemId,
-            quantity,
-            parsed.data.reason
-          );
+          const { value: adjustment, printingMessage } =
+            await cancelQuantityWithPrint(
+              session,
+              scope,
+              id,
+              itemId,
+              quantity,
+              parsed.data.reason
+            );
 
           if (
             adjustment.orderItemId !== itemId ||
@@ -1712,7 +1735,7 @@ export function useSales(
             );
           }
 
-          return success;
+          return [success, printingMessage].filter(Boolean).join(" ");
         } catch (cause) {
           result.message = messageOf(cause);
 
@@ -2008,19 +2031,21 @@ export function useSales(
 
         if (!order) return;
 
+        let additionPrintMessage = "";
+
         if (items.length) {
           try {
-            const added = await addSalesOrderItems(
-              token,
-              order.id,
-              items
-            );
-
             if (order.status === "CONFIRMED") {
-              void recoverPrints(
+              const result = await addItemsWithKitchenPrint(
+                session,
+                scope,
                 order.id,
-                added.map((item) => item.id)
+                items
               );
+
+              additionPrintMessage = result.printingMessage;
+            } else {
+              await addSalesOrderItems(token, order.id, items);
             }
           } catch (cause) {
             if (
@@ -2059,7 +2084,12 @@ export function useSales(
           return confirm(order.id);
         }
 
-        return "Adiciones enviadas correctamente.";
+        return [
+          "Adiciones enviadas correctamente.",
+          additionPrintMessage,
+        ]
+          .filter(Boolean)
+          .join(" ");
       },
       "Pedido enviado.",
       true

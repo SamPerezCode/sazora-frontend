@@ -180,7 +180,11 @@ export function QuickSaleActions({
 
                 resource.printing.remember(tickets);
 
-                void resource.printing.sendAll(tickets);
+                void Promise.allSettled(
+                  tickets.map((ticket) =>
+                    resource.printing.restore(ticket)
+                  )
+                );
               },
               new AbortController().signal
             );

@@ -268,6 +268,10 @@ export function OrderSummaryView({
               printing={resource.printing}
               disabled={blocked}
               pdfEnabled={order.serviceType === "TABLE"}
+              scope={{
+                businessId: session.business.id,
+                location: order.location,
+              }}
             />
           )}
         </aside>
@@ -301,6 +305,7 @@ export function OrderSummaryView({
                 ])}
                 accessToken={session.accessToken}
                 orderId={order.id}
+                locationId={order.locationId}
                 revision={JSON.stringify(order)}
                 disabled={
                   blocked ||
