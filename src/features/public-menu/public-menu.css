@@ -2344,3 +2344,12 @@ dialog#pm-checkout-dialog.pm-dialog--order-review
     font-size: 18px;
   }
 }
+
+.pm-root .pm-product-card[data-unavailable="true"] {
+  opacity: 0.55;
+}
+
+.pm-root .pm-product-card[data-unavailable="true"] .pm-add {
+  cursor: not-allowed;
+  box-shadow: none;
+}

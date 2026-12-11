@@ -7,6 +7,11 @@ import { hasEveryPermission } from "../../auth/utils/permissions";
 import { submitPrepaidCheckout } from "../services/checkout.service";
 import { getOrder, type SalesScope } from "../services/sales.service";
 import type { Order } from "../schemas/sales.schema";
+import {
+  prepareSaleAutoPrint,
+  completeSaleAutoPrint,
+} from "../../printing/services/sale-auto-print.service";
+import { supportsSaleAutoPrint } from "../../printing/services/print-order-policy";
 
 export function PickupSaleFinalizeButton({
   order,
@@ -72,6 +77,7 @@ export function PickupSaleFinalizeButton({
       const current = await readCurrent();
 
       if (current.status === "CLOSED") {
+        void completeSaleAutoPrint(session, scope.location.id, order.id);
         onFinalized();
         return;
       }
@@ -93,17 +99,24 @@ export function PickupSaleFinalizeButton({
         return;
       }
 
+      if (supportsSaleAutoPrint(current)) {
+        await prepareSaleAutoPrint(session, scope.location.id, order.id);
+      }
+
       try {
-        await submitPrepaidCheckout(
+        const sale = await submitPrepaidCheckout(
           session,
           scope.location.id,
           order.id,
           new AbortController().signal
         );
+        void completeSaleAutoPrint(session, scope.location.id, order.id, sale);
       } catch (cause) {
         const recovered = await readCurrent();
 
         if (recovered.status !== "CLOSED") throw cause;
+        // Recuperar la venta existente; nunca repetir el cobro para imprimir.
+        void completeSaleAutoPrint(session, scope.location.id, order.id);
       }
 
       onFinalized();

@@ -562,7 +562,7 @@ export function MenuContent({
                               <small>
                                 {!location
                                   ? "Selecciona un punto de venta"
-                                  : "No disponible en este punto"}
+                                  : "Agotado"}{" "}
                               </small>
                             )}
                         </div>
@@ -574,12 +574,23 @@ export function MenuContent({
                             disabled={!canOrder}
                             onClick={() => openProduct(product)}
                           >
-                            {line ? (
-                              <Pencil size={16} />
-                            ) : (
-                              <Plus size={16} />
-                            )}
-                            {line ? "Editar" : "Agregar"}
+                            {canOrder &&
+                              (line ? (
+                                <Pencil
+                                  size={16}
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Plus size={16} aria-hidden="true" />
+                              ))}
+
+                            {!location
+                              ? "Selecciona sede"
+                              : !canOrder
+                                ? "Agotado"
+                                : line
+                                  ? "Editar"
+                                  : "Agregar"}
                           </button>
                         )}
                       </div>

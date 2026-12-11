@@ -4,6 +4,7 @@ import { ApiError, request } from "../../../lib/http/client";
 import { readStoredSession } from "../../auth/services/auth-storage";
 import type { AuthSession } from "../../auth/types/auth.types";
 import { hasEveryPermission } from "../../auth/utils/permissions";
+import { supportsSaleAutoPrint } from "./print-order-policy";
 
 import {
   checkoutSale,
@@ -374,11 +375,10 @@ export async function completeSaleAutoPrint(
       order.id !== orderId ||
       order.businessId !== session.business.id ||
       order.locationId !== locationId ||
-      order.sourceChannel !== "IN_PERSON" ||
-      !["TABLE", "TAKEAWAY"].includes(order.serviceType)
+      !supportsSaleAutoPrint(order)
     ) {
       throw new Error(
-        "La orden no corresponde al flujo autorizado de mesas o caja rápida."
+        "La orden no corresponde a un flujo autorizado de impresión de comprobantes."
       );
     }
 

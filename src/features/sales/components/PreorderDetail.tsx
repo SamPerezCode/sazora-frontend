@@ -50,6 +50,7 @@ import { PreorderPaymentDialog } from "./PreorderPaymentDialog";
 import { PreorderPaymentDetailDialog } from "./PreorderPaymentDetailDialog";
 
 import { PrebillButton } from "./PrebillButton";
+import { isPublicPrintOrder } from "../../printing/services/print-order-policy";
 
 const STATES = {
   OPEN: "Abierta · sin enviar",
@@ -764,7 +765,8 @@ export function PreorderDetail({
             orderId={order.id}
             printing={resource.printing}
             disabled={blocked}
-            pdfEnabled={!!quick}
+            pdfEnabled={!!quick || isPublicPrintOrder(order)}
+            agentCopies={isPublicPrintOrder(order)}
             scope={scope}
           />
         )}

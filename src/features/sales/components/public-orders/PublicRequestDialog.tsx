@@ -566,11 +566,14 @@ export function RequestDialog({
 
               {(order.serviceType === "TAKEAWAY" ||
                 order.serviceType === "DELIVERY") &&
-                following &&
+                (following || cancelled) &&
                 resource.printing && (
                   <OrderPrintPanel
                     orderId={order.id}
                     printing={resource.printing}
+                    pdfEnabled
+                    agentCopies
+                    scope={scope ?? undefined}
                     disabled={
                       blocked ||
                       order.status !== "CONFIRMED" ||

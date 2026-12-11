@@ -16,7 +16,7 @@ import type { Order } from "../schemas/sales.schema";
 import type { SalesScope } from "../services/sales.service";
 
 import { SaleReceiptButton } from "./SaleReceiptButton";
-import { isQuickSale } from "../services/quick-sale.service";
+import { supportsSaleAutoPrint } from "../../printing/services/print-order-policy";
 import { SaleAutoPrintStatus } from "../../printing/components/SaleAutoPrintStatus";
 
 export function QuickSaleCompletedSummary({
@@ -105,7 +105,7 @@ export function QuickSaleCompletedSummary({
             {sale.soldBy.fullName}
           </span>
 
-          {!pickup && isQuickSale(order) && (
+          {supportsSaleAutoPrint(order) && (
             <SaleAutoPrintStatus
               key={sale.id}
               locationId={sale.locationId}
@@ -113,8 +113,7 @@ export function QuickSaleCompletedSummary({
             />
           )}
 
-          {!pickup &&
-            isQuickSale(order) &&
+          {supportsSaleAutoPrint(order) &&
             order.status === "CLOSED" && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <SaleReceiptButton

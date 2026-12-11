@@ -22,11 +22,11 @@ import {
 import {
   assertOrderScope,
   getOrder,
-  confirmSalesOrder,
   deliverPrintOnlyOrder,
-  cancelOrder,
   type SalesScope,
 } from "../services/sales.service";
+import { confirmPublicOrderWithPrint } from "../../printing/services/public-order-print.service";
+import { cancelWholeOrderWithPrint } from "../../printing/services/kitchen-cancellation-print.service";
 
 import {
   readPreorderPayment,
@@ -197,7 +197,7 @@ export function usePublicRequestOrder(
         order &&
         scope &&
         hasPermission(session, "orders.read") &&
-        ["CONFIRMED", "DELIVERED", "CLOSED"].includes(order.status)
+        ["CONFIRMED", "DELIVERED", "CLOSED", "CANCELLED"].includes(order.status)
           ? getOrderKitchenHistory(
               session.accessToken,
               scope,
@@ -509,6 +509,7 @@ export function usePublicRequestOrder(
             current.status
           )
         ) {
+          await confirmPublicOrderWithPrint(session, scope, current.id);
           return "El pedido ya estaba confirmado.";
         }
 
@@ -521,13 +522,9 @@ export function usePublicRequestOrder(
           );
         }
 
-        const result = await confirmSalesOrder(
-          session.accessToken,
-          order.id,
-          scope
-        );
+        const result = await confirmPublicOrderWithPrint(session, scope, order.id);
 
-        if (current.serviceType === "TAKEAWAY" && printing) {
+        if (printing && result) {
           const tickets = result.kitchenTickets.map((ticket) => ({
             id: ticket.id,
             orderId: result.order.id,
@@ -539,7 +536,7 @@ export function usePublicRequestOrder(
           printing.remember(tickets);
 
           // Un fallo de impresión no revierte la confirmación.
-          void printing.sendAll(tickets);
+          void Promise.allSettled(tickets.map((ticket) => printing.restore(ticket)));
         }
       } else {
         if (current.status === "CANCELLED") {
@@ -588,7 +585,7 @@ export function usePublicRequestOrder(
           }
         }
 
-        await cancelOrder(session.accessToken, order.id, clean);
+        await cancelWholeOrderWithPrint(session, scope, order.id, clean);
       }
 
       const updated = await getOrder(

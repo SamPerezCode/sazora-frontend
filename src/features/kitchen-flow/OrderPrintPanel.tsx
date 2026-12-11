@@ -17,6 +17,7 @@ import { KitchenPrintPreview } from "./KitchenPrintPreview";
 import { KitchenPrintPdfPreview } from "./KitchenPrintPdfPreview";
 
 import { KitchenInitialPrintStatus } from "../printing/components/KitchenInitialPrintStatus";
+import { KitchenAgentCopyButton } from "../printing/components/KitchenAgentCopyButton";
 import type {
   KitchenPrintStore,
   PrintEntry,
@@ -55,6 +56,7 @@ interface Props {
   disabled?: boolean;
   pdfEnabled?: boolean;
   scope?: import("../sales/services/sales.service").SalesScope;
+  agentCopies?: boolean;
 }
 
 /*
@@ -71,6 +73,7 @@ function PrintPanelContent({
   disabled = false,
   pdfEnabled = false,
   scope,
+  agentCopies = false,
 }: Props) {
   const id = useId();
 
@@ -364,7 +367,9 @@ function PrintPanelContent({
                     </button>
                   )}
 
-                  {original ? (
+                  {original && agentCopies && scope ? (
+                    <KitchenAgentCopyButton scope={scope} ticketId={entry.ticket.id} printId={original.id} disabled={busy || disabled} />
+                  ) : original ? (
                     <Button
                       variant="soft"
                       size="compact"

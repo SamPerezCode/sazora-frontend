@@ -29,6 +29,8 @@ import { createKitchenPrintApi } from "../../kitchen-flow/kitchen-flow.service";
 
 import { KitchenPrintPdfPreview } from "../../kitchen-flow/KitchenPrintPdfPreview";
 import { isQuickSale } from "../services/quick-sale.service";
+import { isPublicPrintOrder } from "../../printing/services/print-order-policy";
+import { KitchenAgentCopyButton } from "../../printing/components/KitchenAgentCopyButton";
 
 import {
   cents,
@@ -597,7 +599,7 @@ function HistoricalPrints({
   const id = useId();
 
   const pdfEnabled =
-    order.serviceType === "TABLE" || isQuickSale(order);
+    order.serviceType === "TABLE" || isQuickSale(order) || isPublicPrintOrder(order);
 
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<HistoricalPrint | null>(
@@ -625,7 +627,9 @@ function HistoricalPrints({
           {pdfEnabled ? "Vista previa" : "Ver"}
         </Button>
 
-        {canReprint && print.contentSnapshot && (
+        {canReprint && print.contentSnapshot && isPublicPrintOrder(order) ? (
+          <KitchenAgentCopyButton scope={scope} ticketId={ticket.id} printId={print.id} disabled={unavailable} />
+        ) : canReprint && print.contentSnapshot && (
           <Button
             variant="soft"
             size="compact"

@@ -1846,7 +1846,8 @@ export function OrderWorkspace({
                     orderId={order.id}
                     printing={resource.printing}
                     disabled={blocked}
-                    pdfEnabled={tableOrder || quickSale}
+                    pdfEnabled={tableOrder || quickSale || order.sourceChannel === "PUBLIC_MENU"}
+                    agentCopies={order.sourceChannel === "PUBLIC_MENU"}
                     scope={{
                       businessId: session.business.id,
                       location: data.location,
