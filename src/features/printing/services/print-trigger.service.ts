@@ -51,9 +51,21 @@ const receiptSource = z
   })
   .strict();
 
+export const advanceReceiptSource = z.object({
+  type: z.literal("ADVANCE_PAYMENT_RECEIPT"),
+  orderId: id,
+  paymentBatchId: id,
+  receiptId: z.uuid(),
+}).strict();
+
 export const printTriggerInputSchema = z.discriminatedUnion(
   "trigger",
   [
+    z.object({
+      trigger: z.literal("ADVANCE_PAYMENT"),
+      source: advanceReceiptSource,
+      paperWidth: width,
+    }).strict(),
     z
       .object({
         trigger: z.literal("PREBILL_PRINT"),
@@ -100,11 +112,12 @@ const issueSchema = z.object({
 });
 
 const resultBase = z.object({
-  trigger: z.enum(["PREBILL_PRINT", "KITCHEN_DOCUMENT", "PAID_SALE"]),
+  trigger: z.enum(["PREBILL_PRINT", "KITCHEN_DOCUMENT", "PAID_SALE", "ADVANCE_PAYMENT"]),
   source: z.discriminatedUnion("type", [
     prebillSource,
     kitchenSource,
     receiptSource,
+    advanceReceiptSource,
   ]),
   destination: z
     .object({

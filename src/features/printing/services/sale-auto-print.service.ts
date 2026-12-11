@@ -517,6 +517,13 @@ export async function completeSaleAutoPrint(
     intention.jobId = result.job?.jobId;
     intention.jobState = result.job?.state;
 
+    if (result.outcome === "SKIPPED" && result.issue.code === "PRINT_ADVANCE_RECEIPT_ALREADY_REQUESTED") {
+      intention.state = "SKIPPED";
+      intention.message = "El comprobante de pago anticipado ya fue solicitado. No se generó otra impresión al cerrar la venta.";
+      save(session, intention);
+      return intention.message;
+    }
+
     intention.state =
       result.outcome === "BLOCKED" || result.outcome === "SKIPPED"
         ? "REVIEW"

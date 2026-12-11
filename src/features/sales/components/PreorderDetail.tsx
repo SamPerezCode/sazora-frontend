@@ -50,6 +50,7 @@ import { PreorderPaymentDialog } from "./PreorderPaymentDialog";
 import { PreorderPaymentDetailDialog } from "./PreorderPaymentDetailDialog";
 
 import { PrebillButton } from "./PrebillButton";
+import { AdvancePaymentStatus } from "./AdvancePaymentStatus";
 import { isPublicPrintOrder } from "../../printing/services/print-order-policy";
 
 const STATES = {
@@ -438,6 +439,11 @@ export function PreorderDetail({
         )}
 
         {resource.notice && <p role="status">{resource.notice}</p>}
+        {!quick && <AdvancePaymentStatus order={order} scope={scope} onChanged={update}
+          legacyConfirm={order.status === "OPEN" && verified && canManage ? (
+            <Button disabled={blocked || pending > 0 || cancelling} loading={resource.sending}
+              onClick={() => void resource.retryConfirmation()}>Confirmar y enviar a cocina</Button>
+          ) : null} />}
 
         {resource.error && <p role="alert">{resource.error}</p>}
 
@@ -924,18 +930,6 @@ export function PreorderDetail({
               </Button>
             )}
 
-          {!quick &&
-            order.status === "OPEN" &&
-            verified &&
-            canManage && (
-              <Button
-                disabled={blocked || pending > 0 || cancelling}
-                loading={resource.sending}
-                onClick={() => void resource.retryConfirmation()}
-              >
-                Confirmar y enviar a cocina
-              </Button>
-            )}
 
           {cancellable && (
             <Button
@@ -1015,6 +1009,7 @@ export function PreorderDetail({
       {paymentMode && (
         <PreorderPaymentDialog
           key={order.id + ":" + paymentMode}
+          quickSale={!!quick}
           mode={paymentMode}
           initialCashSessionId={quick?.cashSessionId}
           order={order}

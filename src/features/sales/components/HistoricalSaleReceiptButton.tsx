@@ -11,6 +11,7 @@ import { isQuickSale } from "../services/quick-sale.service";
 
 import type { ReceiptSaleStatus } from "../services/sale-receipt.service";
 import { SaleReceiptButton } from "./SaleReceiptButton";
+import { AdvancePaymentStatus } from "./AdvancePaymentStatus";
 
 interface Props {
   saleId: string;
@@ -72,6 +73,13 @@ export function HistoricalSaleReceiptButton({
   }
 
   const order = resource.data;
+
+  if (order.status === "CLOSED" && order.serviceType !== "TABLE" && !isQuickSale(order)) {
+    return <AdvancePaymentStatus order={order}
+      scope={{ businessId: session.business.id, location: order.location }}
+      onChanged={resource.reload}
+      legacyConfirm={<SaleReceiptButton key={saleId} saleId={saleId} status={status} />} />;
+  }
 
   if (
     order.status !== "CLOSED" ||

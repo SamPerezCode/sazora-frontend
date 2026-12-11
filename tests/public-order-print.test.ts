@@ -39,6 +39,11 @@ vi.mock("../src/features/auth/utils/permissions", () => ({
 vi.mock("../src/features/auth/services/auth-storage", () => ({
   readStoredSession: mocks.storedSession,
 }));
+vi.mock("../src/features/sales/services/advance-payment.service", () => ({
+  getAdvancePayment: async () => null,
+  retryAdvancePreparation: vi.fn(),
+  advanceMessage: () => "Pago verificado",
+}));
 vi.mock("../src/lib/http/client", async (original) => ({
   ...await original<object>(),
   request: mocks.request,

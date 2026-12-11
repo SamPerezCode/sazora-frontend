@@ -13,6 +13,7 @@ import { OrderPrintPanel } from "../../../kitchen-flow/OrderPrintPanel";
 
 import { PickupSaleFinalizeButton } from "../PickupSaleFinalizeButton";
 import { QuickSaleCompletedSummary } from "../QuickSaleCompletedSummary";
+import { AdvancePaymentStatus } from "../AdvancePaymentStatus";
 
 import { DeliveryPreparationSummary } from "./DeliveryPreparationSummary";
 import { OrderDeliveryActions } from "../deliveries/OrderDeliveryActions";
@@ -279,6 +280,13 @@ export function RequestDialog({
               {resource.error}
             </p>
           )}
+          {order && scope && <AdvancePaymentStatus order={order} scope={scope}
+            onChanged={() => void resource.reload()}
+            legacyConfirm={verified && has("orders.manage") ? (
+              <Button disabled={blocked} loading={resource.busy} onClick={() => void resource.operate("confirm")}>
+                Confirmar pedido y enviar a cocina
+              </Button>
+            ) : null} />}
 
           {(order?.serviceType === "TAKEAWAY" ||
             order?.serviceType === "DELIVERY") &&
@@ -735,16 +743,6 @@ export function RequestDialog({
             </Button>
           )}
 
-          {verified && has("orders.manage") && (
-            <Button
-              disabled={blocked}
-              loading={resource.busy}
-              loadingText="Confirmando pedido…"
-              onClick={() => void resource.operate("confirm")}
-            >
-              Confirmar pedido y enviar a cocina
-            </Button>
-          )}
         </div>
       </BottomSheet>
 

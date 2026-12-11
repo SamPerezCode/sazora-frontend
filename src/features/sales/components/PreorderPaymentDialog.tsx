@@ -34,6 +34,9 @@ import {
 } from "../services/preorder-payments.service";
 
 import "../checkout.css";
+import {
+  advanceMessage, discardRejectedAdvance, readAdvanceJournal, recoverAdvancePayment, submitAdvancePayment, usesCoordinatedAdvance,
+} from "../services/advance-payment.service";
 
 export function PreorderPaymentDialog({
   mode,
@@ -42,9 +45,11 @@ export function PreorderPaymentDialog({
   resource,
   onClose: close,
   initialCashSessionId = "",
+  quickSale = false,
 }: {
   mode: "pay" | "refund";
   initialCashSessionId?: string;
+  quickSale?: boolean;
   order: Order;
   scope: SalesScope;
   resource: Pick<SalesResource, "busy" | "paymentOperation">;
@@ -52,6 +57,16 @@ export function PreorderPaymentDialog({
 }) {
   const { session } = useAppShell();
   const id = useId();
+  const coordinatedPay = mode === "pay" && usesCoordinatedAdvance(order, quickSale);
+  const advanceContext = { session, scope, orderId: order.id };
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [journalError] = useState(() => {
+    try { if (coordinatedPay) readAdvanceJournal(advanceContext); return ""; }
+    catch { return "No se pudo leer el pago guardado. Requiere revisión antes de registrar otro pago."; }
+  });
+  const [canCorrect, setCanCorrect] = useState(() => {
+    try { return coordinatedPay && !!readAdvanceJournal(advanceContext)?.rejected; } catch { return false; }
+  });
 
   const styledPay =
     mode === "pay" &&
@@ -120,7 +135,13 @@ export function PreorderPaymentDialog({
   const [intent, setIntentState] = useState<{
     body: unknown;
     total: string;
-  } | null>(null);
+  } | null>(() => {
+    if (!coordinatedPay) return null;
+    try {
+      const saved = readAdvanceJournal(advanceContext);
+      return saved?.body ? { body: saved.body, total: order.total ?? "" } : null;
+    } catch { return null; }
+  });
 
   const mounted = useRef(false);
 
@@ -179,6 +200,24 @@ export function PreorderPaymentDialog({
 
   async function check() {
     if (lock.current || resource.busy) return;
+
+    if (coordinatedPay) {
+      lock.current = true;
+      try {
+        await resource.paymentOperation(async () => {
+          try {
+            const flow = await recoverAdvancePayment(advanceContext);
+            if (!flow) { setError("El pago todavía no figura registrado. Puedes recuperar la misma solicitud, sin cambiar sus datos."); return "Resultado consultado. No se registró otro cobro."; }
+            setIntent(null); onClose();
+            return advanceMessage(flow);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "No se pudo consultar el anticipo.");
+            return "Pago pendiente de consultar. No vuelvas a cobrar.";
+          }
+        });
+      } finally { lock.current = false; }
+      return;
+    }
 
     lock.current = true;
 
@@ -243,6 +282,7 @@ export function PreorderPaymentDialog({
   }
 
   async function submit() {
+    if (journalError) { setError(journalError); return; }
     if (
       !data ||
       lock.current ||
@@ -271,12 +311,19 @@ export function PreorderPaymentDialog({
           return;
         }
 
+        if (coordinatedPay && order.serviceType === "DELIVERY" &&
+            order.sourceChannel !== "PUBLIC_MENU" && !deliveryAddress.trim()) {
+          setError("Escribe la dirección del domicilio antes de verificar el pago.");
+          return;
+        }
+
         attempt = {
           total: order.total,
           body: {
             cashSessionId,
             idempotencyKey: crypto.randomUUID(),
             payments: preview.payments,
+            ...(coordinatedPay && deliveryAddress.trim() ? { deliveryAddress: deliveryAddress.trim() } : {}),
           },
         };
       } else {
@@ -337,6 +384,30 @@ export function PreorderPaymentDialog({
     }
 
     const pending = attempt;
+
+    if (coordinatedPay) {
+      lock.current = true; setError("");
+      try {
+        await resource.paymentOperation(async () => {
+          try {
+            if (!readAdvanceJournal(advanceContext)?.body) {
+              const current = await getOrder(session.accessToken, order.id, scope);
+              if (!current.total || cashCents(current.total) !== cashCents(pending.total)) {
+                throw new Error("El total cambió. Actualiza el pedido antes de verificar el pago.");
+              }
+            }
+            const flow = await submitAdvancePayment(advanceContext, pending.body);
+            setIntent(null); onClose();
+            return advanceMessage(flow);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "No se pudo confirmar la operación.");
+            try { setCanCorrect(!!readAdvanceJournal(advanceContext)?.rejected); } catch { /* Conservar el resultado incierto. */ }
+            return "Consulta el resultado del anticipo. No registres otro pago.";
+          }
+        });
+      } finally { lock.current = false; }
+      return;
+    }
 
     lock.current = true;
     setError("");
@@ -490,10 +561,16 @@ export function PreorderPaymentDialog({
           ? "Registrar y verificar pago"
           : "Devolver pago anticipado"
       }
-      busy={frozen}
+      busy={coordinatedPay ? resource.busy : frozen}
       onClose={onClose}
     >
       <div className="pp-content">
+        {journalError && <p role="alert">{journalError}</p>}
+        {coordinatedPay && order.serviceType === "DELIVERY" && (
+          <TextField label={order.sourceChannel === "PUBLIC_MENU" ? "Dirección del domicilio (opcional si ya está en la solicitud)" : "Dirección del domicilio"}
+            value={deliveryAddress} maxLength={300} disabled={frozen}
+            onChange={(event) => setDeliveryAddress(event.target.value)} />
+        )}
         <p className="pp-subtitle">
           Orden #{order.id} ·{" "}
           {mode === "pay"
@@ -797,7 +874,7 @@ export function PreorderPaymentDialog({
         <div className="sales-form-actions">
           <Button
             variant="secondary"
-            disabled={frozen}
+            disabled={coordinatedPay ? resource.busy : frozen}
             onClick={onClose}
           >
             {mode === "pay" ? "Cancelar" : "Volver"}
@@ -812,11 +889,27 @@ export function PreorderPaymentDialog({
               Consultar resultado
             </Button>
           )}
+          {coordinatedPay && canCorrect && <Button variant="secondary" disabled={resource.busy}
+            onClick={() => {
+              if (lock.current) return;
+              lock.current = true;
+              void resource.paymentOperation(async () => {
+                try {
+                  await discardRejectedAdvance(advanceContext);
+                  setIntent(null); setCanCorrect(false); setError("");
+                  return "La solicitud fue rechazada sin registrar el pago. Puedes corregir sus datos.";
+                } catch (cause) {
+                  setError(cause instanceof Error ? cause.message : "No se pudo verificar el rechazo.");
+                  return "Consulta el estado antes de cambiar datos del pago.";
+                } finally { lock.current = false; }
+              });
+            }}>Corregir datos del pago</Button>}
 
           <Button
             variant={mode === "refund" ? "danger" : "primary"}
             loading={resource.busy}
             disabled={
+              !!journalError ||
               !data ||
               !order.total ||
               (pickupPay &&
@@ -832,7 +925,7 @@ export function PreorderPaymentDialog({
             onClick={() => void submit()}
           >
             {intent
-              ? "Reintentar el mismo pago"
+              ? coordinatedPay ? "Recuperar la misma operación" : "Reintentar el mismo pago"
               : mode === "pay"
                 ? "Confirmar pago"
                 : "Devolver pago completo"}

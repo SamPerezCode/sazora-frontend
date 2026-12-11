@@ -1,6 +1,7 @@
 import type { AuthSession } from "../../auth/types/auth.types";
 import { getOrder, type SalesScope } from "../../sales/services/sales.service";
 import { isPublicPrintOrder } from "./print-order-policy";
+import { advanceMessage, getAdvancePayment, retryAdvancePreparation } from "../../sales/services/advance-payment.service";
 import {
   confirmWithInitialKitchenPrint,
   resumeInitialKitchenPrint,
@@ -16,6 +17,13 @@ export async function confirmPublicOrderWithPrint(
   const current = await getOrder(session.accessToken, orderId, scope);
   if (!isPublicPrintOrder(current)) {
     throw new Error("El pedido no corresponde al menú público.");
+  }
+  const context = { session, scope, orderId };
+  const advance = await getAdvancePayment(context);
+  if (advance) {
+    const result = await retryAdvancePreparation(context);
+    if (result.confirmation.status === "PENDING") throw new Error(advanceMessage(result));
+    return null;
   }
   if (["CONFIRMED", "DELIVERED", "CLOSED"].includes(current.status)) {
     await resumeInitialKitchenPrint(session, scope, orderId);

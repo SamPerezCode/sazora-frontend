@@ -6,11 +6,12 @@ import { hasEveryPermission } from "../../auth/utils/permissions";
 import type { SalesScope } from "../../sales/services/sales.service";
 
 import { readKitchenCopy, requestKitchenCopy } from "../services/kitchen-copy.service";
+import type { AdvancePrintSource } from "../../sales/services/advance-payment.service";
 
 // Una copia física se solicita sobre el trabajo original. No emitir otro
 // documento REPRINT y presentarlo como si ya hubiera llegado a la impresora.
-export function KitchenAgentCopyButton({ scope, ticketId, printId, disabled = false }: {
-  scope: SalesScope; ticketId: string; printId: string; disabled?: boolean;
+export function KitchenAgentCopyButton({ scope, ticketId, printId, disabled = false, advanceSource }: {
+  scope: SalesScope; ticketId: string; printId: string; disabled?: boolean; advanceSource?: AdvancePrintSource;
 }) {
   const { session } = useAppShell();
   const [open, setOpen] = useState(false);
@@ -20,7 +21,7 @@ export function KitchenAgentCopyButton({ scope, ticketId, printId, disabled = fa
   const [notice, setNotice] = useState("");
   const [recovering, setRecovering] = useState(false);
   const lock = useRef(false);
-  const context = { session, scope, ticketId, printId };
+  const context = { session, scope, ticketId, printId, advanceSource };
   if (!hasEveryPermission(session, ["print.jobs.read", "print.jobs.reprint", "orders.read"])) return null;
 
   function start() {
@@ -55,11 +56,11 @@ export function KitchenAgentCopyButton({ scope, ticketId, printId, disabled = fa
   }
 
   return <>
-    <Button size="compact" variant="soft" disabled={disabled || busy} onClick={start}>Reimprimir comanda</Button>
+    <Button size="compact" variant="soft" disabled={disabled || busy} onClick={start}>{advanceSource ? "Reimprimir comprobante" : "Reimprimir comanda"}</Button>
     {notice && <p role="status">{notice}</p>}
     {!open && error && <p role="alert">{error}</p>}
     {open && <BottomSheet id={`kitchen-agent-copy-${ticketId}-${printId}`} open variant="modal"
-      title="Reimprimir comanda" busy={busy} onClose={() => setOpen(false)}>
+      title={advanceSource ? "Reimprimir comprobante" : "Reimprimir comanda"} busy={busy} onClose={() => setOpen(false)}>
       <div className="mp-dialog-content">
         <p>Se solicitará una copia de esta versión. No modifica el pedido.</p>
         <label className="sales-label">Motivo
