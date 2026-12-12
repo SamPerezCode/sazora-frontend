@@ -70,9 +70,18 @@ function EquipmentSession() {
         <Button disabled={!canManage || !location || !server} onClick={() => setConnecting(true)}>
           <Link2 size={17} aria-hidden="true" />Conectar un computador
         </Button>
-        {download && <a className="ui-button" data-variant="secondary" data-size="md" href={download} target="_blank" rel="noopener noreferrer">
-          <Download size={17} aria-hidden="true" />Descargar agente para Windows
-        </a>}
+        {download && (
+          <a
+            className="ui-button"
+            data-variant="secondary"
+            data-size="md"
+            href={download}
+            download
+          >
+            <Download size={17} aria-hidden="true" />
+            Descargar agente para Windows
+          </a>
+        )}
       </div>
       {!canManage && <p className="text-sm text-muted">No tienes permiso para conectar o retirar computadores. Un administrador con acceso a la gestión de equipos puede hacerlo.</p>}
       {!download && <p className="text-sm text-muted">El instalador de Windows aún no está disponible para descargar desde aquí. Solicítalo al administrador e instálalo en el computador que usarás para imprimir.</p>}

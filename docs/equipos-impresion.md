@@ -9,16 +9,62 @@ diálogos y colores de la aplicación.
 - `VITE_API_BASE_URL`: URL de la API de esta instalación. El formulario deriva
   su origen HTTPS mediante `URL.origin`, conservando el puerto cuando existe.
   Nunca usa el dominio de la página ni un dominio fijado por negocio.
-- `VITE_PRINT_AGENT_DOWNLOAD_URL`: opcional. Debe contener una URL HTTPS real
-  del instalador Windows. No hay una URL de distribución configurada en el
-  proyecto al implementar esta sección. Sin ella se muestran instrucciones,
-  sin un enlace de descarga. Las variables Vite requieren reiniciar el servidor
+- `VITE_PRINT_AGENT_DOWNLOAD_URL`: debe contener una URL HTTPS real del
+  instalador Windows. La instalación actual tiene publicada la versión 0.1.0
+  en CloudFront y su URL está configurada para desarrollo y como respaldo del
+  workflow. En otras instalaciones sin URL se muestran instrucciones sin un
+  enlace de descarga. Las variables Vite requieren reiniciar el servidor
   de desarrollo o reconstruir el frontend tras cambiarlas.
 
 Una API HTTP, una URL inválida o credenciales incrustadas no habilitan la
 generación del código: no se puede ofrecer una dirección HTTPS segura al agente.
 
-## Contratos utilizados
+## Publicar el instalador Windows
+
+El ejecutable se publica directamente en el bucket S3 del frontend y se entrega
+por su distribucion CloudFront. No se incluye el instalador en Git, `public/`
+ni en el bundle de Vite, y no es necesario cambiar el backend.
+
+Desde la raiz de `sazora-web`, con AWS CLI autenticado:
+
+```powershell
+.\scripts\publicar-instalador-agente.ps1 `
+  -InstallerPath "..\Instalador de agente de impresión\Sazora-Print-Agent-0.1.0-Setup.exe"
+```
+
+El script solo publica cuando se ejecuta explicitamente. No ejecuta el instalador.
+Utiliza el bucket y la distribucion del despliegue actual; admite `-Bucket`,
+`-DistributionId`, `-Region`, `-AwsProfile` y `-Version` para otras instalaciones.
+El nombre del instalador debe coincidir con la version indicada.
+
+Antes de subir, comprueba que no exista otro contenido en la misma version.
+Requiere permisos para consultar CloudFront, listar/leer/escribir ese prefijo
+de S3 y crear/consultar invalidaciones. No hace publico el bucket ni cambia ACL.
+Publica bajo `downloads/print-agent/<version>/`, con SHA256 en los metadatos,
+tipo `application/octet-stream` y `Content-Disposition: attachment`.
+
+Al terminar imprime la URL HTTPS real de CloudFront. Configura ese valor en:
+
+1. GitHub: Settings → Secrets and variables → Actions → Variables,
+   variable de repositorio `VITE_PRINT_AGENT_DOWNLOAD_URL`.
+2. `.env.local`, con el mismo nombre, si tambien se quiere probar localmente.
+
+El workflow `deploy-frontend.yml` pasa la variable al build. El despliegue actual
+incluye como valor de respaldo la URL real del instalador 0.1.0 ya publicado;
+una variable de repositorio definida tiene prioridad sobre ese valor.
+Reconstruye y
+despliega el frontend; para desarrollo, reinicia Vite. El boton conserva el
+diseno existente y descarga sin abrir otra pestana. La cabecera del servidor
+fuerza la descarga incluso si el archivo y la pagina tienen origenes diferentes.
+
+El despliegue actual usa `s3 sync` sin `--delete`, por lo que conserva el prefijo
+de instaladores. Si se cambia esa politica, debe protegerse `downloads/` antes
+de activar borrado de objetos ajenos a `dist/`.
+
+Para verificar, pulsa Descargar agente para Windows y comprueba nombre y tamano
+del archivo. No hace falta abrirlo, emparejar un equipo ni activar la impresion.
+
+## Contratos de conexion y equipos
 
 - `POST /api/print-agent-pairings`, cuerpo `{ locationId, name }`.
   Permiso `print.agents.manage`. El resultado contiene `pairingId`,

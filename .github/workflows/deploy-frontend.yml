@@ -21,6 +21,7 @@ jobs:
     env:
       VITE_API_BASE_URL: https://api.lemokaicoffe.com.co/api
       VITE_ORGANIZATION_SLUG: ${{ vars.VITE_ORGANIZATION_SLUG }}
+      VITE_PRINT_AGENT_DOWNLOAD_URL: ${{ vars.VITE_PRINT_AGENT_DOWNLOAD_URL || 'https://d3o1d0wvw89am9.cloudfront.net/downloads/print-agent/0.1.0/Sazora-Print-Agent-0.1.0-Setup.exe' }}
       S3_BUCKET: lemokaicoffe-frontend-prod
       DISTRIBUTION_ID: E1KCF8857GT7C3
 
