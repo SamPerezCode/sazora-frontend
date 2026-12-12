@@ -4,6 +4,7 @@ import {
   ChefHat,
   CreditCard,
   MapPin,
+  Laptop,
   Palette,
   Printer,
   Scale,
@@ -23,6 +24,7 @@ import { KitchenWorkflowPanel } from "../../kitchen-flow/KitchenWorkflowPanel";
 import { PaymentMethodsPanel } from "../../payment-methods/components/PaymentMethodsPanel";
 import { hasPermission } from "../../auth/utils/permissions";
 import { TaxClassesPanel } from "../../taxes/components/TaxClassesPanel";
+import { PrintingEquipmentPanel } from "../../printing/components/PrintingEquipmentPanel";
 
 const sections = [
   {
@@ -66,6 +68,12 @@ const sections = [
     label: "Comanda de cocina",
     group: "Operación",
     icon: Printer,
+  },
+  {
+    id: "printing-equipment",
+    label: "Equipos de impresión",
+    group: "Operación",
+    icon: Laptop,
   },
   {
     id: "menu",
@@ -181,6 +189,7 @@ export function ConfigurationPage() {
           active.id !== "areas" &&
           active.id !== "tables" &&
           active.id !== "ticket" &&
+          active.id !== "printing-equipment" &&
           active.id !== "payment-methods"
             ? "configuration-content w-full md:max-w-4xl"
             : "configuration-content"
@@ -201,6 +210,8 @@ export function ConfigurationPage() {
           <PreparationAreasPanel />
         ) : active.id === "employees" ? (
           <EmployeesPanel />
+        ) : active.id === "printing-equipment" ? (
+          <PrintingEquipmentPanel />
         ) : active.id === "ticket" ? (
           <>
             <KitchenWorkflowPanel />
