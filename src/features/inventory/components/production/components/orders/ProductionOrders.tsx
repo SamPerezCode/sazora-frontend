@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { FlaskConical, Plus, FilterX } from "lucide-react";
 
 import { useAppShell } from "../../../../../../app/layout/shell-context";
+import { hasPermission } from "../../../../../auth/utils/permissions";
 import { calendarToday } from "../../../../../../components/forms/calendar-date";
 import { Pagination } from "../../../../../../components/ui/Pagination";
 import type { AuthSession } from "../../../../../auth/types/auth.types";
@@ -15,10 +16,7 @@ import { Choice } from "../../../InventoryLocationUI";
 import { listOrders } from "../../services/production.queries";
 import { loadPeriod } from "../../services/production.reports";
 
-import {
-  productionRoles,
-  isAdmin,
-} from "../../utils/production.access";
+import { productionRoles } from "../../utils/production.access";
 
 import { cash, statusLabels } from "../../utils/production.utils";
 
@@ -189,6 +187,9 @@ export function ProductionOrders({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            disabled={
+              !hasPermission(session, "production.quick.create")
+            }
             size="compact"
             variant="secondary"
             onClick={() => {
@@ -200,7 +201,7 @@ export function ProductionOrders({
             Producción rápida
           </Button>
 
-          {isAdmin(session) && (
+          {hasPermission(session, "production.orders.manage") && (
             <Button
               size="compact"
               onClick={() => {

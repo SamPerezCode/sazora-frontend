@@ -1,9 +1,14 @@
 import { Plus, Trash2 } from "lucide-react";
+import { ProductionAdditionalCosts } from "../../../ProductionAdditionalCosts";
 
 import { Button } from "../../../InventoryButton";
 import { Choice } from "../../../InventoryLocationUI";
 
-import { fixed, quantity, unit } from "../../../../utils/inventory-value";
+import {
+  fixed,
+  quantity,
+  unit,
+} from "../../../../utils/inventory-value";
 
 import { positiveQuantity } from "../../schemas/production.schemas";
 
@@ -204,9 +209,16 @@ export function ProductionQuickLines({
                       <>
                         {" · "}Costo asignado estimado:{" "}
                         {cash(outputCosts[index].value, currency)}
-                        {" · "}Costo resultante estimado:{" "}
+                        {" · "}Costo unitario del lote (proyección):{" "}
                         {cost(
                           outputCosts[index].rate,
+                          item.baseUnit,
+                          currency
+                        )}
+                        {" · "}Nuevo promedio de inventario
+                        (proyección):{" "}
+                        {cost(
+                          outputCosts[index].average,
                           item.baseUnit,
                           currency
                         )}
@@ -231,6 +243,17 @@ export function ProductionQuickLines({
               </div>
             );
           })}
+          {group === "inputs" && (
+            <ProductionAdditionalCosts
+              value={form.additionalCosts}
+              onChange={(additionalCosts) =>
+                model.update({ additionalCosts })
+              }
+              disabled={model.busy || model.locked || model.step > 1}
+              currency={currency}
+              materialCost={model.materialCost}
+            />
+          )}
         </section>
       ))}
 

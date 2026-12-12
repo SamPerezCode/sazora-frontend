@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useAppShell } from "../../../../../../app/layout/shell-context";
+import { hasPermission } from "../../../../../auth/utils/permissions";
 import { Info, Plus } from "lucide-react";
 
 import { Pagination } from "../../../../../../components/ui/Pagination";
@@ -24,6 +26,7 @@ export function QuickProductions({
   revision: number;
   onChanged: () => void;
 }) {
+  const { session } = useAppShell();
   const model = useQuickProductions(locationId, revision);
 
   const [creating, setCreating] = useState(false);
@@ -56,6 +59,9 @@ export function QuickProductions({
         </h3>
 
         <Button
+          disabled={
+            !hasPermission(session, "production.quick.create")
+          }
           size="compact"
           onClick={() => {
             setNotice("");

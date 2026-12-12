@@ -1,3 +1,7 @@
+import { ProductionAdditionalCosts } from "../../../ProductionAdditionalCosts";
+import { recipeCostProjection } from "../../utils/recipe-costs";
+import { ProductionCostProjection } from "../shared/ProductionCostProjection";
+import type { AdditionalCost } from "../../../../schemas/production-cost.schema";
 import { useState, useCallback } from "react";
 import { DateField } from "../../../../../../components/forms/DateField";
 import type { AuthSession } from "../../../../../auth/types/auth.types";
@@ -37,6 +41,9 @@ export function EditOrderForm({
   context: FormContext;
 }) {
   const order = c.data.order;
+  const [additionalCosts, setAdditionalCosts] = useState<
+    AdditionalCost[]
+  >(order.additionalCosts ?? []);
   const [recipeId, setRecipe] = useState(order.recipe.id);
   const [locationId, setLocation] = useState(order.location.id);
   const [batch, setBatch] = useState(order.batchQuantity);
@@ -91,6 +98,7 @@ export function EditOrderForm({
   const payload = () =>
     editOrderSchema.parse({
       version: order.version,
+      additionalCosts,
       recipeId,
       locationId,
       batchQuantity: batch,
@@ -213,6 +221,29 @@ export function EditOrderForm({
           </Button>
         </Notice>
       )}
+
+      <ProductionAdditionalCosts
+        value={additionalCosts}
+        onChange={setAdditionalCosts}
+        disabled={c.busy || c.locked || step > 1}
+        currency={c.currency}
+      />
+      {recipe &&
+        batchValid &&
+        [...recipe.inputs, ...recipe.outputs].every(
+          (line) => fixed(planned(line.quantity)) > 0n
+        ) && (
+          <ProductionCostProjection
+            preview={recipeCostProjection(
+              recipe,
+              batch,
+              projection.data?.balances ?? null,
+              additionalCosts
+            )}
+            outputs={recipe.outputs}
+            currency={c.currency}
+          />
+        )}
 
       {step === 1 && (
         <div className="grid gap-4 md:grid-cols-2">

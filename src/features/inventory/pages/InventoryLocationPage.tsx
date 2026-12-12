@@ -1,17 +1,8 @@
+import { InventoryWorkspaceHeader } from "../components/InventoryWorkspaceHeader";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
-import {
-  Boxes,
-  ChartNoAxesCombined,
-  ReceiptText,
-  History,
-  Factory,
-  SlidersHorizontal,
-  ClipboardCheck,
-  PackagePlus,
-  RefreshCw,
-} from "lucide-react";
+import { PackagePlus, RefreshCw } from "lucide-react";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { useInventoryRealtime } from "../../../hooks/useInventoryRealtime";
 import { Button } from "../components/InventoryButton";
@@ -26,7 +17,7 @@ import type { ItemAction } from "../components/InventoryItemLocationDialog";
 import { InventoryLocationPurchases } from "../components/InventoryLocationPurchases";
 import { InventoryPurchaseForm } from "../components/InventoryPurchaseForm";
 import { InventoryLocalMovement } from "../components/InventoryLocalMovement";
-import { Choice, Notice } from "../components/InventoryLocationUI";
+import { Notice } from "../components/InventoryLocationUI";
 import { InventorySkeleton } from "../components/InventoryStates";
 
 import { InventoryActivity } from "../components/InventoryActivity";
@@ -197,108 +188,27 @@ export function InventoryLocationPage() {
     !locationId ||
     !!data?.locations.some((location) => location.id === locationId);
 
-  const tabs = [
-    {
-      id: "summary",
-      label: "Resumen",
-      Icon: ChartNoAxesCombined,
-    },
-    { id: "stock", label: "Existencias", Icon: Boxes },
-    { id: "purchases", label: "Compras", Icon: ReceiptText },
-    { id: "movements", label: "Movimientos", Icon: History },
-    { id: "production", label: "Producción", Icon: Factory },
-    {
-      id: "kardex",
-      label: "Kardex y costos",
-      Icon: SlidersHorizontal,
-      disabled: true,
-    },
-    {
-      id: "reconciliation",
-      label: "Auditoría de inventario",
-      Icon: ClipboardCheck,
-      disabled: true,
-    },
-  ].filter((entry) => canOpenInventoryTab(session, entry.id));
-
   const currency = data.metadata.currencyCode;
   const timezone = data.metadata.timezone;
 
   return (
     <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 text-heading">
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-muted">INVENTARIO</p>
-          <h2 className="text-[20px] leading-7 font-bold sm:text-[24px]">
-            {tabs.find((entry) => entry.id === tab)?.label}
-          </h2>
-        </div>
-
-        <div className="w-full min-w-0 sm:w-[360px]">
-          <Choice
-            label="Ubicación"
-            value={tab === "reconciliation" ? "" : locationId}
-            disabled={query.pending || tab === "reconciliation"}
-            onValueChange={(value) => {
-              if (!value && !globalAccess) return;
-
-              if (
-                value &&
-                !data.locations.some(
-                  (location) => location.id === value
-                )
-              ) {
-                return;
-              }
-
-              setParams((previous) => {
-                const result = new URLSearchParams(previous);
-
-                if (value) {
-                  result.set("locationId", value);
-                } else {
-                  result.delete("locationId");
-                }
-
-                return result;
-              });
-            }}
-            options={[
-              ...(globalAccess
-                ? [{ value: "", label: "Todas las ubicaciones" }]
-                : []),
-              ...(data?.locations ?? []).map((location) => ({
-                value: location.id,
-                label: location.name + " · " + location.code,
-              })),
-            ]}
-          />
-        </div>
-      </div>
-
-      <nav
-        aria-label="Secciones de inventario"
-        className="flex min-w-0 max-w-full gap-1 overflow-x-auto border-b border-outline pb-2"
-      >
-        {tabs.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => openTab(id)}
-            aria-current={tab === id ? "page" : undefined}
-            className={
-              "flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[12px] sm:text-[14px] " +
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-              (tab === id
-                ? "bg-accent/10 text-accent"
-                : "text-muted hover:bg-secondary")
-            }
-          >
-            <Icon size={16} aria-hidden />
-            {label}
-          </button>
-        ))}
-      </nav>
+      <InventoryWorkspaceHeader
+        session={session}
+        active={tab}
+        locationId={locationId}
+        locations={data.locations}
+        loading={query.pending}
+        onTabChange={openTab}
+        onLocationChange={(value) =>
+          setParams((previous) => {
+            const result = new URLSearchParams(previous);
+            if (value) result.set("locationId", value);
+            else result.delete("locationId");
+            return result;
+          })
+        }
+      />
 
       {notice && <Notice>{notice}</Notice>}
 

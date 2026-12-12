@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ProductionAdditionalCosts } from "./ProductionAdditionalCosts";
+import type { AdditionalCost } from "../schemas/production-cost.schema";
 import { Plus, Trash2 } from "lucide-react";
 import { useAppShell } from "../../../app/layout/shell-context";
 import type { InventoryWorkspace } from "../services/inventory-location.service";
@@ -39,6 +41,9 @@ export function InventoryProductionLocationForm({
   const { session } = useAppShell();
   const [locationId, setLocation] = useState(initialLocationId);
   const [notes, setNotes] = useState("");
+  const [additionalCosts, setAdditionalCosts] = useState<
+    AdditionalCost[]
+  >([]);
   const [inputs, setInputs] = useState(() => [fresh()]);
   const [outputs, setOutputs] = useState(() => [fresh()]);
   const [dirty, setDirty] = useState(false);
@@ -52,6 +57,7 @@ export function InventoryProductionLocationForm({
 
   function prepared() {
     const body = productionInput.parse({
+      additionalCosts,
       locationId,
       notes: notes.trim() || null,
       inputs: inputs.map((line) => ({
@@ -279,6 +285,15 @@ export function InventoryProductionLocationForm({
       />
 
       {lines(false)}
+      <ProductionAdditionalCosts
+        value={additionalCosts}
+        onChange={(value) => {
+          setAdditionalCosts(value);
+          setDirty(true);
+        }}
+        currency={currency}
+        materialCost={preview?.estimate.material ?? null}
+      />
       {lines(true)}
 
       <h3 className="font-semibold">Impacto antes de confirmar</h3>
@@ -335,8 +350,9 @@ export function InventoryProductionLocationForm({
 
           <Notice>
             Costo trasladado estimado:{" "}
-            {money(preview.estimate.total, currency)}. Impacto neto
-            estimado: {money("0", currency)}.
+            {money(preview.estimate.total, currency)}. Incluye otros
+            costos del lote:{" "}
+            {money(preview.estimate.additional, currency)}.
           </Notice>
         </>
       )}

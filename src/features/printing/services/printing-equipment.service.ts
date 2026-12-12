@@ -34,6 +34,11 @@ const configurationResponse = z.object({
 });
 export type PrintingEquipment = z.infer<typeof agentSchema>;
 export type PrintingLocation = { id: string; name: string; code: string };
+// UI identity must survive token refreshes; codes stay in memory until the
+// dialog is explicitly closed, the location changes or access is revoked.
+export function printingEquipmentScope(session: AuthSession) {
+  return JSON.stringify([session.business.id, session.membership.id]);
+}
 const generating = new Set<string>();
 const revoking = new Set<string>();
 

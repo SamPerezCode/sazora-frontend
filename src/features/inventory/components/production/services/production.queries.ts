@@ -196,11 +196,11 @@ export async function getOrderMovement(
     throw new Error("La orden todavía no tiene movimiento.");
   }
 
-  const { production } = await api(
+  const { movement: production } = await api(
     session,
     signal,
-    "/production/" + id.parse(order.inventoryMovementId),
-    z.object({ production: movementDetail })
+    "/inventory-movements/" + id.parse(order.inventoryMovementId),
+    z.object({ movement: movementDetail })
   );
 
   if (

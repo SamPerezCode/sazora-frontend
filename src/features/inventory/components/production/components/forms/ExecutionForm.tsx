@@ -1,3 +1,10 @@
+import { ProductionAdditionalCosts } from "../../../ProductionAdditionalCosts";
+import { ProductionCostProjection } from "../shared/ProductionCostProjection";
+import {
+  additionalCostTotal,
+  additionalCostsSchema,
+  type AdditionalCost,
+} from "../../../../schemas/production-cost.schema";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useAppShell } from "../../../../../../app/layout/shell-context";
@@ -25,7 +32,10 @@ import {
   cost,
 } from "../../utils/production.utils";
 import { Frame, Warning, Metrics } from "../shared/ProductionUI";
-import type { FormContext, Mutation } from "../../types/production.types";
+import type {
+  FormContext,
+  Mutation,
+} from "../../types/production.types";
 
 export function ExecutionForm({
   context: c,
@@ -38,6 +48,9 @@ export function ExecutionForm({
   const order = c.data.order;
   const lines = [...order.inputs, ...order.outputs];
 
+  const [additionalCosts, setAdditionalCosts] = useState<
+    AdditionalCost[]
+  >(order.additionalCosts ?? []);
   const [actual, setActual] = useState<Record<string, string>>(
     Object.fromEntries(
       lines.map((line) => [
@@ -66,7 +79,12 @@ export function ExecutionForm({
   );
   const preview =
     !isWaste && validAmounts
-      ? estimate(order, c.data.balances, actual)
+      ? estimate(
+          order,
+          c.data.balances,
+          actual,
+          additionalCostTotal(additionalCosts)
+        )
       : null;
 
   const wasteCosts = waste.map((line) => {
@@ -105,9 +123,15 @@ export function ExecutionForm({
       };
     }
 
+    additionalCostsSchema.parse(additionalCosts);
+    if (!preview || preview.total === null)
+      throw new Error(
+        "Hay insumos sin valoración. Registra sus costos antes de completar la producción."
+      );
     return {
       action: "complete",
       payload: completeOrderSchema.parse({
+        additionalCosts,
         version: order.version,
         inputs: order.inputs.map((line) => ({
           inventoryItemId: line.inventoryItemId,
@@ -179,6 +203,26 @@ export function ExecutionForm({
       }
       footer={
         <>
+          {!isWaste && (
+            <ProductionAdditionalCosts
+              value={additionalCosts}
+              onChange={(value) => {
+                setAdditionalCosts(value);
+                setConfirmed(false);
+              }}
+              disabled={c.busy || c.locked || step === 2}
+              currency={c.currency}
+              materialCost={preview?.material ?? null}
+            />
+          )}
+          {!isWaste && preview && (
+            <ProductionCostProjection
+              preview={preview}
+              outputs={order.outputs}
+              currency={c.currency}
+            />
+          )}
+
           {step === 2 && (
             <Button
               variant="ghost"
@@ -527,7 +571,10 @@ export function ExecutionForm({
                 : [
                     {
                       label: "Costo estimado de insumos",
-                      value: cash(preview?.total ?? null, c.currency),
+                      value: cash(
+                        preview?.material ?? null,
+                        c.currency
+                      ),
                     },
                     {
                       label: "Costo esperado al promedio actual",

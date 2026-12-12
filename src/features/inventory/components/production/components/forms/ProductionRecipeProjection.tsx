@@ -1,4 +1,6 @@
 import { InventoryResponsiveRecords as Records } from "../../../InventoryResponsiveRecords";
+import { recipeCostProjection } from "../../utils/recipe-costs";
+import { ProductionCostProjection } from "../shared/ProductionCostProjection";
 
 import { formatQuantity } from "../../../../utils/inventory-format";
 
@@ -35,6 +37,20 @@ export function ProductionRecipeProjection({
 
   return (
     <>
+      {[...recipe.inputs, ...recipe.outputs].every(
+        (line) => fixed(planned(line.quantity)) > 0n
+      ) && (
+        <ProductionCostProjection
+          preview={recipeCostProjection(
+            recipe,
+            form.batch,
+            balances.data ?? null,
+            form.additionalCosts
+          )}
+          outputs={recipe.outputs}
+          currency={model.currency}
+        />
+      )}
       <div className="border-b border-outline pb-3">
         <h3 className="font-semibold">
           {recipe.code} · {recipe.name}

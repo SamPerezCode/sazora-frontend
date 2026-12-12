@@ -12,7 +12,8 @@ export function useInventoryQuery<T>(
   key: string,
   load: (session: AuthSession, signal: AbortSignal) => Promise<T>,
   revision = 0,
-  allowedRoles?: readonly RoleCode[]
+  allowedRoles?: readonly RoleCode[],
+  permission?: string
 ) {
   const { session } = useAppShell();
 
@@ -46,11 +47,13 @@ export function useInventoryQuery<T>(
 
   const requestKey = JSON.stringify([scope, revision, attempt]);
 
-  const allowed = allowedRoles
-    ? allowedRoles.some((role) =>
-        session.authorization.roles.includes(role)
-      )
-    : hasPermission(session, "inventory.items.read");
+  const allowed = permission
+    ? hasPermission(session, permission)
+    : allowedRoles
+      ? allowedRoles.some((role) =>
+          session.authorization.roles.includes(role)
+        )
+      : hasPermission(session, "inventory.items.read");
 
   useEffect(() => {
     if (!allowed) return;

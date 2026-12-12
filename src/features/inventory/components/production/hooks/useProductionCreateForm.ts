@@ -6,6 +6,7 @@ import {
   useCallback,
 } from "react";
 import { useAppShell } from "../../../../../app/layout/shell-context";
+import { hasPermission } from "../../../../auth/utils/permissions";
 import { calendarToday } from "../../../../../components/forms/calendar-date";
 import { ApiError } from "../../../../../lib/http/client";
 import type { AuthSession } from "../../../../auth/types/auth.types";
@@ -50,10 +51,17 @@ import type {
   ProductionCreateProps,
 } from "../types/production.types";
 
+import {
+  additionalCostTotal,
+  additionalCostsSchema,
+  type AdditionalCost,
+} from "../../../schemas/production-cost.schema";
+
 export function useProductionCreateForm({
   kind,
   initialLocationId,
   zone,
+  currency,
   onClose,
   onOrderSaved,
   onQuickSaved,
@@ -67,6 +75,7 @@ export function useProductionCreateForm({
     locationId: isAdmin(session)
       ? initialLocationId
       : (assignedPlant(session)?.id ?? ""),
+    additionalCosts: [] as AdditionalCost[],
     recipeId: "",
     batch: "1",
     day: calendarToday(zone),
@@ -173,16 +182,29 @@ export function useProductionCreateForm({
       positiveQuantity.safeParse(line.quantity).success &&
       balance?.valuationStatus === "VALUED" &&
       balance.averageUnitCost !== null
-      ? multiply(line.quantity, balance.averageUnitCost)
+      ? fixed(line.quantity) === fixed(balance.currentStock) &&
+        balance.inventoryValue !== null
+        ? balance.inventoryValue
+        : multiply(line.quantity, balance.averageUnitCost)
       : null;
   });
 
-  const totalCost = lineCosts.every((value) => value !== null)
+  const materialCost = lineCosts.every((value) => value !== null)
     ? lineCosts.reduce<string>((sum, value) => add(sum, value!), "0")
     : null;
 
+  const additionalTotal = additionalCostTotal(form.additionalCosts);
+  const totalCost =
+    materialCost === null || additionalTotal === null
+      ? null
+      : add(materialCost, additionalTotal);
+
   const outputCosts = form.outputs.reduce<
-    { value: string | null; rate: string | null }[]
+    {
+      value: string | null;
+      rate: string | null;
+      average: string | null;
+    }[]
   >((costs, line, index) => {
     const value =
       totalCost !== null &&
@@ -206,6 +228,25 @@ export function useProductionCreateForm({
       ...costs,
       {
         value,
+        average:
+          value !== null &&
+          positiveQuantity.safeParse(line.quantity).success
+            ? (() => {
+                const balance = balanceFor(line.inventoryItemId);
+                if (!balance || fixed(balance.currentStock) === 0n)
+                  return divide(value, line.quantity);
+                if (
+                  balance.inventoryValue === null ||
+                  balance.valuationStatus !== "VALUED" ||
+                  fixed(balance.currentStock) < 0n
+                )
+                  return null;
+                return divide(
+                  add(balance.inventoryValue, value),
+                  add(balance.currentStock, line.quantity)
+                );
+              })()
+            : null,
         rate:
           value !== null &&
           positiveQuantity.safeParse(line.quantity).success
@@ -292,9 +333,16 @@ export function useProductionCreateForm({
       throw new Error("Selecciona una planta habilitada.");
     }
 
+    additionalCostsSchema.parse(form.additionalCosts);
+    if (quick && materialCost === null)
+      throw new Error(
+        "Hay insumos sin valoración. Registra su costo antes de confirmar la producción."
+      );
+
     if (quick) {
       const body = quickCreateSchema.parse({
         locationId: form.locationId,
+        additionalCosts: form.additionalCosts,
         notes: form.notes.trim() || null,
         inputs: form.inputs.map((line) => ({
           inventoryItemId: line.inventoryItemId,
@@ -345,6 +393,7 @@ export function useProductionCreateForm({
     }
 
     const body = createOrderSchema.parse({
+      additionalCosts: form.additionalCosts,
       recipeId: form.recipeId,
       locationId: form.locationId,
       batchQuantity: form.batch,
@@ -352,8 +401,10 @@ export function useProductionCreateForm({
       notes: form.notes.trim() || null,
     });
 
-    if (!isAdmin(session)) {
-      throw new Error("Solo ADMIN puede crear órdenes.");
+    if (!hasPermission(session, "production.orders.manage")) {
+      throw new Error(
+        "No tienes permiso para crear órdenes de producción."
+      );
     }
 
     if (
@@ -500,6 +551,7 @@ export function useProductionCreateForm({
 
   return {
     session,
+    currency,
     dialogId,
     quick,
     form,
@@ -524,6 +576,8 @@ export function useProductionCreateForm({
     lineCosts,
     outputCosts,
     totalCost,
+    materialCost,
+    additionalTotal,
     planned,
     update,
     updateLine,

@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  additionalCostsSchema,
+  productionCostSummarySchema,
+} from "../../../schemas/production-cost.schema";
 
 import {
   movementSummary,
@@ -13,6 +17,8 @@ export const productionMovementSummary = movementSummary.extend({
 });
 
 export const quickProductionSchema = movementDetail.extend({
+  additionalCosts: additionalCostsSchema.optional(),
+  costSummary: productionCostSummarySchema.nullable().optional(),
   movementType: z.literal("PRODUCTION"),
   sourceType: z.literal("PRODUCTION_BATCH").nullable(),
   sourceId: z.string().nullable(),

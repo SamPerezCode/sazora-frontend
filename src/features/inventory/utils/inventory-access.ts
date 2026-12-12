@@ -37,6 +37,9 @@ export function canOpenInventoryTab(
   tab: string
 ): boolean {
   switch (tab) {
+    case "assets":
+      return hasPermission(session, "inventory.assets.read");
+
     case "stock":
       return hasEveryPermission(session, [
         "inventory.items.read",

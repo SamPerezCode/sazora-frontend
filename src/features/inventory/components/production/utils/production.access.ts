@@ -3,6 +3,10 @@ import type {
   AuthSession,
 } from "../../../../auth/types/auth.types";
 import type { BusinessLocation } from "../../../../business/schemas/organization.schema";
+import {
+  hasPermission,
+  canAccessLocation,
+} from "../../../../auth/utils/permissions";
 import { ApiError } from "../../../../../lib/http/client";
 import type { OrderSummary, Action } from "../types/production.types";
 
@@ -84,38 +88,50 @@ export function allowedActions(
     "status" | "location" | "inventoryMovementId"
   >
 ): Action[] {
-  if (
-    !productionRoles.some((role) =>
-      session.authorization.roles.includes(role)
-    )
-  ) {
+  if (!canAccessLocation(session, order.location.id)) {
     return [];
   }
 
-  const admin = isAdmin(session);
-
-  if (!admin && assignedPlant(session)?.id !== order.location.id) {
-    return [];
-  }
-
+  if (!hasPermission(session, "production.orders.read")) return [];
   const actions: Action[] = ["detail"];
 
-  if (order.status === "DRAFT" && admin) {
+  if (
+    order.status === "DRAFT" &&
+    hasPermission(session, "production.orders.manage")
+  ) {
     actions.push("edit", "plan", "cancel");
   }
 
   if (order.status === "PLANNED") {
-    actions.push("start");
-    if (admin) actions.push("cancel");
+    if (hasPermission(session, "production.orders.execute"))
+      actions.push("start");
+    if (hasPermission(session, "production.orders.manage"))
+      actions.push("cancel");
   }
 
-  if (order.status === "IN_PROGRESS") {
-    actions.push("waste", "complete", "performance");
+  if (
+    order.status === "IN_PROGRESS" &&
+    hasPermission(session, "production.orders.execute")
+  ) {
+    actions.push("complete");
   }
+  if (
+    order.status === "IN_PROGRESS" &&
+    hasPermission(session, "production.waste.create")
+  )
+    actions.push("waste");
+  if (
+    ["IN_PROGRESS", "COMPLETED"].includes(order.status) &&
+    hasPermission(session, "production.reports.read")
+  )
+    actions.push("performance");
 
   if (order.status === "COMPLETED") {
-    actions.push("performance");
-    if (order.inventoryMovementId) actions.push("movement");
+    if (
+      order.inventoryMovementId &&
+      hasPermission(session, "inventory.movements.read")
+    )
+      actions.push("movement");
   }
 
   return actions;

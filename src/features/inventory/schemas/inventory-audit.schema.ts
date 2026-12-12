@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { additionalCostsSchema } from "./production-cost.schema";
 import { baseUnitSchema } from "./inventory.schema";
 import {
   id,
@@ -130,6 +131,7 @@ const productionLine = z.object({
 
 export const productionInput = z
   .object({
+    additionalCosts: additionalCostsSchema.optional(),
     locationId: id,
     notes: z.string().trim().max(500).nullable(),
     inputs: z.array(productionLine).min(1).max(100),

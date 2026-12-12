@@ -1,3 +1,5 @@
+import { InventoryAssetsPage } from "./InventoryAssetsPage";
+import { hasPermission } from "../../auth/utils/permissions";
 import { Navigate, useSearchParams } from "react-router";
 
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -27,6 +29,12 @@ export function InventoryPage() {
     session.accessToken,
     session.authorization,
   ]);
+
+  if (
+    hasPermission(session, "inventory.assets.read") &&
+    (params.get("tab") === "assets" || (!inventory && !production))
+  )
+    return <InventoryAssetsPage key={key} />;
 
   if (!inventory && !production) {
     return <Notice>No tienes acceso a este módulo.</Notice>;

@@ -18,6 +18,7 @@ import { fixed, money, unvalued } from "../utils/inventory-value";
 import { dayKey } from "../utils/inventory-format";
 import { movementLabels } from "../utils/inventory-audit";
 import { Notice } from "./InventoryLocationUI";
+import { InventoryInvestment } from "./InventoryInvestment";
 import { InventoryMovementDetail } from "./InventoryMovementDetail";
 
 type Review = "unvalued" | "negative" | "attention";
@@ -229,8 +230,16 @@ export function InventorySummary({
 
   const metrics = [
     {
-      label: "Valor total del inventario",
-      value: report ? cash(report.summary.totalInventoryValue) : "—",
+      label:
+        report?.investment.stockValue === null
+          ? "Valor conocido de existencias"
+          : "Valor de existencias",
+      value: report
+        ? cash(
+            report.investment.stockValue ??
+              report.investment.knownStockValue
+          )
+        : "—",
       color: "text-heading",
     },
     {
@@ -286,61 +295,6 @@ export function InventorySummary({
     },
   ];
 
-  const locations = new Map(
-    data.locations.map((location) => [
-      location.id,
-      {
-        id: location.id,
-        name: location.name,
-        code: location.code,
-      },
-    ])
-  );
-
-  for (const row of data.balances) {
-    locations.set(row.location.id, row.location);
-  }
-
-  for (const row of report?.byLocation ?? []) {
-    locations.set(row.location.id, row.location);
-  }
-
-  const locationRows: TableRow[] = [...locations.values()]
-    .sort((a, b) => a.name.localeCompare(b.name, "es"))
-    .map((location) => {
-      const local = data.balances.filter(
-        (row) => row.location.id === location.id
-      );
-
-      const totals = report?.byLocation.find(
-        (row) => row.location.id === location.id
-      );
-
-      return {
-        id: location.id,
-        cells: [
-          location.name + " · " + location.code,
-
-          countItems(local.filter((row) => row.isItemActive)),
-
-          totals
-            ? cash(totals.totalInventoryValue)
-            : local.length
-              ? "—"
-              : cash("0"),
-
-          countItems(
-            local.filter(
-              (row) =>
-                row.isItemActive && row.stockStatus !== "AVAILABLE"
-            )
-          ),
-
-          countItems(local.filter(unvalued)),
-        ],
-      };
-    });
-
   const dateFormat = new Intl.DateTimeFormat("es-CO", {
     timeZone: timezone,
     day: "numeric",
@@ -395,6 +349,12 @@ export function InventorySummary({
 
   return (
     <div className="grid min-w-0 gap-6">
+      {report && (
+        <InventoryInvestment
+          investment={report.investment}
+          currency={currency}
+        />
+      )}
       <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((metric) => (
           <div
@@ -539,44 +499,6 @@ export function InventorySummary({
           El valor total no está disponible mientras existan saldos
           sin valorar.
         </Notice>
-      )}
-
-      {!locationId && (
-        <section
-          className="grid min-w-0 gap-3"
-          aria-label="Comparación por ubicación"
-        >
-          <h3 className="text-[16px] leading-6 font-bold">
-            Comparación por ubicación
-          </h3>
-
-          {ready ? (
-            <ResponsiveTable
-              firstColumnClass="w-[34%]"
-              headers={[
-                "Ubicación",
-                "Artículos",
-                "Valor total",
-                "Artículos críticos",
-                "Sin valorar",
-              ]}
-              rows={locationRows}
-              empty="No hay ubicaciones de inventario disponibles."
-            />
-          ) : (
-            <p className="text-[13px] text-muted">
-              Comparación pendiente de actualización.
-            </p>
-          )}
-
-          {ready && !balances.length && data.locations.length > 0 && (
-            <p className="text-[12px] leading-5 text-muted">
-              Todavía no hay saldos registrados por ubicación. Los
-              artículos del catálogo aparecerán aquí cuando tengan un
-              saldo local.
-            </p>
-          )}
-        </section>
       )}
 
       <section

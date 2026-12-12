@@ -106,7 +106,10 @@ const modules: readonly ModuleDefinition[] = [
 function authorizedModules(session: CurrentSession) {
   return modules.filter(
     (module) =>
-      module.available && hasPermission(session, module.permission)
+      module.available &&
+      (hasPermission(session, module.permission) ||
+        (module.id === "inventory" &&
+          hasPermission(session, "inventory.assets.read")))
   );
 }
 

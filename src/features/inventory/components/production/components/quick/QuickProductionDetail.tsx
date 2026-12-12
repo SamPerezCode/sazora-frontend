@@ -1,3 +1,4 @@
+﻿import { ProductionCostBreakdown } from "../../../ProductionAdditionalCosts";
 import { useCallback, useId } from "react";
 
 import { BottomSheet } from "../../../../../../components/layout/BottomSheet";
@@ -22,11 +23,27 @@ import type { QuickProductionLine } from "../../schemas/quick-production.schemas
 function Lines({
   title,
   lines,
+  currency: currencyForLines,
 }: {
   title: string;
   lines: QuickProductionLine[];
+  currency: string;
 }) {
   const fields = (line: QuickProductionLine) => [
+    {
+      label: "Costo unitario del lote",
+      value:
+        line.direction === "IN"
+          ? cash(line.unitCost, currencyForLines)
+          : "—",
+    },
+    {
+      label: "Nuevo costo promedio de inventario",
+      value:
+        line.direction === "IN"
+          ? cash(line.averageUnitCostAfter, currencyForLines)
+          : "—",
+    },
     {
       label: "Cantidad",
       value: quantity(line.quantity, line.baseUnit),
@@ -88,6 +105,8 @@ function Lines({
             <tr>
               {[
                 "Artículo",
+                "Costo unitario del lote",
+                "Nuevo promedio",
                 "Cantidad",
                 "Notas",
                 "Saldo anterior",
@@ -187,6 +206,12 @@ export function QuickProductionDetail({
 
         {row && !query.error && (
           <>
+            <ProductionCostBreakdown
+              summary={row.costSummary}
+              costs={row.additionalCosts ?? []}
+              currency={currency}
+              completed
+            />
             <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2">
               {[
                 {
@@ -219,6 +244,7 @@ export function QuickProductionDetail({
             </dl>
 
             <Lines
+              currency={currency}
               title="Insumos consumidos"
               lines={row.lines.filter(
                 (line) => line.direction === "OUT"
@@ -226,6 +252,7 @@ export function QuickProductionDetail({
             />
 
             <Lines
+              currency={currency}
               title="Productos obtenidos"
               lines={row.lines.filter(
                 (line) => line.direction === "IN"
@@ -233,7 +260,9 @@ export function QuickProductionDetail({
             />
 
             <dl className="rounded-xl border border-outline p-4">
-              <dt className="text-xs text-muted">Costo trasladado</dt>
+              <dt className="text-xs text-muted">
+                Costo total registrado
+              </dt>
 
               <dd className="m-0 mt-2 text-xl font-semibold">
                 {cash(quickCost(row), currency)}

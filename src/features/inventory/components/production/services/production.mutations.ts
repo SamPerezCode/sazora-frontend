@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { hasPermission } from "../../../../auth/utils/permissions";
+import { invalidateInventory } from "../../../../../lib/inventory-invalidation";
+import { quickProductionSchema } from "../schemas/quick-production.schemas";
 import type { AuthSession } from "../../../../auth/types/auth.types";
 import { ApiError } from "../../../../../lib/http/client";
 import { id } from "../../../schemas/inventory-location.schema";
-import { movementDetail } from "../../../schemas/inventory-audit.schema";
 import {
   allowedActions,
-  isAdmin,
   plantScope,
 } from "../utils/production.access";
 import { api, checkOrder } from "./production.api";
@@ -86,7 +87,9 @@ export async function saveOrder(
         path + "/start",
         response,
         "POST",
-        { version: order.version }
+        {
+          version: order.version,
+        }
       );
       break;
 
@@ -149,7 +152,13 @@ export async function saveOrder(
     }
   }
 
-  return checkOrder(session, result.productionOrder, order.id);
+  const updated = checkOrder(
+    session,
+    result.productionOrder,
+    order.id
+  );
+  invalidateInventory(session.business.id);
+  return updated;
 }
 
 export async function createDraftOrder(
@@ -157,11 +166,11 @@ export async function createDraftOrder(
   signal: AbortSignal,
   raw: unknown
 ) {
-  if (!isAdmin(session)) {
+  if (!hasPermission(session, "production.orders.manage")) {
     throw new ApiError(
       403,
       "FORBIDDEN",
-      "Solo ADMIN puede crear órdenes."
+      "No tienes permiso para crear órdenes de producción."
     );
   }
 
@@ -185,6 +194,7 @@ export async function createDraftOrder(
     );
   }
 
+  invalidateInventory(session.business.id);
   return order;
 }
 
@@ -193,6 +203,12 @@ export async function registerQuickProduction(
   signal: AbortSignal,
   raw: unknown
 ) {
+  if (!hasPermission(session, "production.quick.create"))
+    throw new ApiError(
+      403,
+      "FORBIDDEN",
+      "No tienes permiso para registrar producción rápida."
+    );
   const body = quickCreateSchema.parse(raw);
   plantScope(session, body.locationId);
 
@@ -200,7 +216,7 @@ export async function registerQuickProduction(
     session,
     signal,
     "/production",
-    z.object({ production: movementDetail }),
+    z.object({ production: quickProductionSchema }),
     "POST",
     body
   );
@@ -217,5 +233,6 @@ export async function registerQuickProduction(
     );
   }
 
+  invalidateInventory(session.business.id);
   return production;
 }

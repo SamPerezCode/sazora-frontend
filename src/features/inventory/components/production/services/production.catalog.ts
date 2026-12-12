@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasPermission } from "../../../../auth/utils/permissions";
 import type { AuthSession } from "../../../../auth/types/auth.types";
 import { getLocations } from "../../../../business/services/organization.service";
 import { ApiError } from "../../../../../lib/http/client";
@@ -117,11 +118,14 @@ export async function loadCreationCatalog(
   signal: AbortSignal,
   kind: CreationKind
 ) {
-  if (kind === "order" && !isAdmin(session)) {
+  if (
+    kind === "order" &&
+    !hasPermission(session, "production.orders.manage")
+  ) {
     throw new ApiError(
       403,
       "FORBIDDEN",
-      "Solo ADMIN puede crear órdenes."
+      "No tienes permiso para crear órdenes de producción."
     );
   }
 

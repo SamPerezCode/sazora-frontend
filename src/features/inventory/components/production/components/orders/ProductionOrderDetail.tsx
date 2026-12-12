@@ -1,3 +1,5 @@
+import { hasPermission } from "../../../../../auth/utils/permissions";
+import { ProductionCostBreakdown } from "../../../ProductionAdditionalCosts";
 import { useCallback } from "react";
 import type { AuthSession } from "../../../../../auth/types/auth.types";
 import { useInventoryQuery } from "../../../../hooks/useInventoryQuery";
@@ -31,7 +33,10 @@ export function ProductionOrderDetail({
 
   const loader = useCallback(
     async (session: AuthSession, signal: AbortSignal) =>
-      movement ? getOrderMovement(session, signal, order) : null,
+      (movement || order.status === "COMPLETED") &&
+      hasPermission(session, "inventory.movements.read")
+        ? getOrderMovement(session, signal, order)
+        : null,
     [movement, order]
   );
 
@@ -108,6 +113,41 @@ export function ProductionOrderDetail({
 
   return (
     <div className="grid min-w-0 gap-5">
+      <ProductionCostBreakdown
+        summary={order.costSummary}
+        costs={order.additionalCosts ?? []}
+        currency={currency}
+        completed={order.status === "COMPLETED"}
+      />
+      {order.status === "COMPLETED" && ledger.data && (
+        <Records
+          label="Costo del lote y promedio de inventario"
+          rows={ledger.data.lines
+            .filter((line) => line.direction === "IN")
+            .map((line) => ({
+              id: line.id,
+              fields: [
+                { label: "Producto", value: line.inventoryItemName },
+                {
+                  label: "Costo asignado",
+                  value: cash(line.totalCost, currency),
+                },
+                {
+                  label: "Costo unitario del lote",
+                  value: cost(line.unitCost, line.baseUnit, currency),
+                },
+                {
+                  label: "Nuevo costo promedio de inventario",
+                  value: cost(
+                    line.averageUnitCostAfter,
+                    line.baseUnit,
+                    currency
+                  ),
+                },
+              ],
+            }))}
+        />
+      )}
       <p className="text-sm text-muted">
         {order.recipe.code} · {order.recipe.name} · Versión{" "}
         {order.version}

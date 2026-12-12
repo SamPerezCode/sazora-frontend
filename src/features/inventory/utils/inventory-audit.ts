@@ -84,7 +84,12 @@ export function estimateProduction(
     };
   });
 
-  const total = add(...inputs.map((line) => line.value));
+  const material = add(...inputs.map((line) => line.value));
+  const additional = add(
+    "0",
+    ...(input.additionalCosts ?? []).map((line) => line.amount)
+  );
+  const total = add(material, additional);
   let assigned = "0";
 
   const outputs = input.outputs.map((line, index) => {
@@ -117,5 +122,5 @@ export function estimateProduction(
     };
   });
 
-  return { inputs, outputs, total };
+  return { inputs, outputs, total, material, additional };
 }

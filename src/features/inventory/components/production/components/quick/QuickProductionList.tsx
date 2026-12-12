@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 
 import type {
   QuickProduction,
@@ -97,7 +97,7 @@ export function QuickProductionList({
         ),
       },
       {
-        label: "Costo trasladado",
+        label: "Costo total registrado",
         value: detail ? cash(quickCost(detail), currency) : fallback,
       },
       {
@@ -188,7 +188,7 @@ export function QuickProductionList({
                 "Planta",
                 "Insumos",
                 "Resultados",
-                "Costo trasladado",
+                "Costo total registrado",
                 "Movimiento",
                 "Responsable",
                 "Acciones",

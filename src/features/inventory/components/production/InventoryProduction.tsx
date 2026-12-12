@@ -2,12 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import {
   ChartNoAxesCombined,
-  Boxes,
-  ReceiptText,
-  History,
-  Factory,
-  SlidersHorizontal,
-  ClipboardCheck,
   ClipboardList,
   FlaskConical,
   BookOpen,
@@ -16,6 +10,7 @@ import {
 import { useAppShell } from "../../../../app/layout/shell-context";
 import { useInventoryRealtime } from "../../../../hooks/useInventoryRealtime";
 import { useInventoryQuery } from "../../hooks/useInventoryQuery";
+import { InventoryWorkspaceNavigation } from "../InventoryWorkspaceHeader";
 import { Choice, Notice } from "../InventoryLocationUI";
 
 import { loadContext } from "./services/production.queries";
@@ -30,44 +25,6 @@ import { QuickProductions } from "./components/quick/QuickProductions";
 import { ProductionRecipes } from "./components/recipes/ProductionRecipes";
 import { ProductionReports } from "./components/reports/ProductionReports";
 import { ProductionListState } from "./components/shared/ProductionListState";
-
-const inventoryTabs = [
-  {
-    id: "summary",
-    label: "Resumen",
-    Icon: ChartNoAxesCombined,
-  },
-  {
-    id: "stock",
-    label: "Existencias",
-    Icon: Boxes,
-  },
-  {
-    id: "purchases",
-    label: "Compras",
-    Icon: ReceiptText,
-  },
-  {
-    id: "movements",
-    label: "Movimientos",
-    Icon: History,
-  },
-  {
-    id: "production",
-    label: "Producción",
-    Icon: Factory,
-  },
-  {
-    id: "kardex",
-    label: "Kardex y costos",
-    Icon: SlidersHorizontal,
-  },
-  {
-    id: "reconciliation",
-    label: "Auditoría de inventario",
-    Icon: ClipboardCheck,
-  },
-];
 
 const productionTabs = [
   {
@@ -98,10 +55,6 @@ const productionTabs = [
 
 const navClass =
   "flex min-w-0 max-w-full gap-1 overflow-x-auto border-b border-outline pb-2";
-
-const inventoryTabClass =
-  "flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[12px] sm:text-[14px] " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ";
 
 const productionTabClass =
   "flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-xs " +
@@ -243,37 +196,17 @@ export function InventoryProduction() {
         </div>
       </header>
 
-      <nav aria-label="Secciones de inventario" className={navClass}>
-        {inventoryTabs
-          .filter(
-            (tab) =>
-              admin || tab.id === "stock" || tab.id === "production"
-          )
-          .map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={id === "production" ? "page" : undefined}
-              className={
-                inventoryTabClass +
-                (id === "production"
-                  ? "bg-accent/10 text-accent"
-                  : "text-muted hover:bg-secondary")
-              }
-              onClick={() =>
-                setParams((previous) => {
-                  const next = new URLSearchParams(previous);
-
-                  next.set("tab", id);
-                  return next;
-                })
-              }
-            >
-              <Icon size={16} aria-hidden />
-              {label}
-            </button>
-          ))}
-      </nav>
+      <InventoryWorkspaceNavigation
+        session={session}
+        active="production"
+        onSelect={(tab) =>
+          setParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set("tab", tab);
+            return next;
+          })
+        }
+      />
 
       <p className="text-sm leading-5 text-muted">
         Órdenes y producción rápida, recetas estándar y seguimiento de

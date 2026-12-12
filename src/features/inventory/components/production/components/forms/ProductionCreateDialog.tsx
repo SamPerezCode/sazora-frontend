@@ -1,3 +1,4 @@
+import { ProductionAdditionalCosts } from "../../../ProductionAdditionalCosts";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { BottomSheet } from "../../../../../../components/layout/BottomSheet";
@@ -179,6 +180,17 @@ export function ProductionCreateDialog(props: ProductionCreateProps) {
                         )}
                       />
 
+                      {!quick && (
+                        <ProductionAdditionalCosts
+                          value={form.additionalCosts}
+                          onChange={(additionalCosts) =>
+                            update({ additionalCosts })
+                          }
+                          disabled={busy || locked || step > 1}
+                          currency={props.currency}
+                        />
+                      )}
+
                       <label className="grid gap-2">
                         Cantidad de lotes
                         <input
@@ -243,11 +255,14 @@ export function ProductionCreateDialog(props: ProductionCreateProps) {
                     rows={[
                       {
                         label: "Costo estimado de insumos",
-                        value: cash(totalCost, props.currency),
+                        value: cash(
+                          model.materialCost,
+                          props.currency
+                        ),
                       },
                       {
                         label:
-                          "Valor estimado que ingresa a inventario",
+                          "Costo total de producción (proyección)",
                         value: cash(totalCost, props.currency),
                       },
                     ]}
@@ -333,6 +348,7 @@ export function ProductionCreateDialog(props: ProductionCreateProps) {
           disabled={
             discard ||
             locked ||
+            (quick && model.materialCost === null) ||
             pending ||
             !!readError ||
             (quick && last && !confirmed)

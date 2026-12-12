@@ -126,8 +126,9 @@ export function ConfigurationPage() {
     session.business.id +
     ":" +
     session.membership.id +
-    ":" +
-    session.accessToken;
+    (active.id === "printing-equipment"
+      ? ""
+      : ":" + session.accessToken);
 
   function select(value: string) {
     if (

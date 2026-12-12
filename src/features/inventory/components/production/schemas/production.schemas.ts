@@ -1,5 +1,9 @@
 import { z } from "zod";
 import {
+  additionalCostsSchema,
+  productionCostSummarySchema,
+} from "../../../schemas/production-cost.schema";
+import {
   id,
   numeric,
 } from "../../../schemas/inventory-location.schema";
@@ -36,6 +40,8 @@ export const orderLineSchema = z.object({
 });
 
 export const orderSchema = z.object({
+  additionalCosts: additionalCostsSchema.optional(),
+  costSummary: productionCostSummarySchema.nullable().optional(),
   id,
   businessId: id,
   recipe: named,
@@ -253,6 +259,7 @@ export const quantityLineSchema = z
 export const editOrderSchema = z
   .object({
     version: versionSchema,
+    additionalCosts: additionalCostsSchema.optional(),
     recipeId: id,
     locationId: id,
     batchQuantity: positiveQuantity,
@@ -263,6 +270,7 @@ export const editOrderSchema = z
 
 export const completeOrderSchema = z
   .object({
+    additionalCosts: additionalCostsSchema.optional(),
     version: versionSchema,
     inputs: z.array(quantityLineSchema).min(1).max(100),
     outputs: z.array(quantityLineSchema).min(1).max(100),
@@ -341,6 +349,7 @@ export const quickLineSchema = quantityLineSchema.extend({
 
 export const quickCreateSchema = z
   .object({
+    additionalCosts: additionalCostsSchema.optional(),
     locationId: id,
     notes: z.string().trim().max(500).nullable(),
     inputs: z.array(quickLineSchema).min(1).max(100),

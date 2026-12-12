@@ -1,4 +1,4 @@
-import { add, quantity } from "../../../utils/inventory-value";
+import { quantity } from "../../../utils/inventory-value";
 
 import type {
   QuickProduction,
@@ -26,19 +26,5 @@ export function quickLineText(line: QuickProductionLine) {
 export function quickCost(
   production: QuickProduction
 ): string | null {
-  const inputs = production.lines.filter(
-    (line) => line.direction === "OUT"
-  );
-
-  if (
-    !inputs.length ||
-    inputs.some(
-      (line) =>
-        line.costStatus !== "VALUED" || line.totalCost === null
-    )
-  ) {
-    return null;
-  }
-
-  return add(...inputs.map((line) => line.totalCost!));
+  return production.costSummary?.totalCost ?? null;
 }

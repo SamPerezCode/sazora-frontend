@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check, Copy, Download, Laptop, Link2, RefreshCw, ShieldOff } from "lucide-react";
 import { API_BASE_URL, PRINT_AGENT_DOWNLOAD_URL } from "../../../config/env";
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -9,7 +9,7 @@ import { Checkbox } from "../../../components/forms/Checkbox";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
-import { hasPermission } from "../../auth/utils/permissions";
+import { canAccessLocation, hasPermission } from "../../auth/utils/permissions";
 import type { AuthSession } from "../../auth/types/auth.types";
 import { cashDate } from "../../cash/utils/cash-format";
 import { useCashResource } from "../../cash/hooks/useCashResource";
@@ -17,6 +17,7 @@ import {
   agentDownloadUrl, copyAgentField, createAgentPairing, getPrintingEquipment, getPrintingEquipmentLocations,
   isPairingUncertain, pairingErrorMessage, pairingInputSchema, pairingSecondsLeft,
   pairingTimeLabel, printingLocations, printingServerOrigin, revokePrintingEquipment,
+  printingEquipmentScope,
   type AgentPairing, type PrintingEquipment, type PrintingLocation,
 } from "../services/printing-equipment.service";
 
@@ -24,17 +25,19 @@ type Location = PrintingLocation;
 
 export function PrintingEquipmentPanel() {
   const { session } = useAppShell();
-  return <EquipmentSession key={JSON.stringify([
-    session.business.id, session.membership.id, session.accessToken,
-    session.authorization.permissions, session.authorization.locationAccess,
-  ])} />;
+  return <EquipmentSession key={printingEquipmentScope(session)} />;
 }
 
 function EquipmentSession() {
   const { session, settings } = useAppShell();
   const loadLocations = useCallback((signal: AbortSignal) => getPrintingEquipmentLocations(session, signal), [session]);
-  const locationResource = useCashResource(loadLocations);
-  const locations = locationResource.data ?? [];
+  // Revalidating the session must not temporarily remove the selected sede
+  // and unmount the dialog containing its still-valid temporary code.
+  const locationResource = useCashResource(loadLocations, {
+    keepPreviousData: true,
+    scopeKey: printingEquipmentScope(session),
+  });
+  const locations = (locationResource.data ?? []).filter((value) => canAccessLocation(session, value.id));
   const [locationId, setLocationId] = useState(() => {
     const preferred = session.authorization.locationAccess.defaultLocationId;
     return printingLocations(session).find((location) => location.id === preferred)?.id ?? "";
@@ -48,13 +51,13 @@ function EquipmentSession() {
   const download = agentDownloadUrl(PRINT_AGENT_DOWNLOAD_URL);
   const zone = settings.data?.timezone ?? "America/Bogota";
 
-  return <div className="space-y-5">
-    <Card className="space-y-5">
+  return <section className="space-y-5" aria-label="Equipos de impresión">
+    <Card key="equipment-settings" className="space-y-5">
       <header className="space-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-heading"><Laptop size={20} className="text-accent" aria-hidden="true" />Equipos de impresión</h2>
         <p className="text-sm text-muted">Conecta el computador que enviará las comandas y comprobantes a las impresoras de esta sede.</p>
       </header>
-      {locationResource.loading ? <p role="status">Cargando sedes autorizadas…</p>
+      {locationResource.loading && !locationResource.data ? <p role="status">Cargando sedes autorizadas…</p>
         : locationResource.error ? <Alert><p>{locationResource.error}</p><Button variant="secondary" className="mt-3" onClick={locationResource.reload}>Reintentar consulta de sedes</Button></Alert>
         : locations.length ? <SelectField label="Sede" value={location?.id ?? ""}
         options={locations.map((value) => ({ value: value.id, label: `${value.name} · ${value.code}` }))}
@@ -95,13 +98,17 @@ function EquipmentSession() {
       </details>
     </Card>
 
-    {location && (canRead ? <EquipmentList key={location.id} session={session} location={location} zone={zone} />
-      : <Card className="space-y-2"><h3 className="font-semibold text-heading">Equipos registrados</h3>
-        <p className="text-sm text-muted">No tienes permiso para consultar la configuración de impresión. Este permiso es independiente del permiso para generar códigos de conexión.</p></Card>)}
+    <div key="registered-equipment" data-print-equipment-list>
+      {location && (canRead ? <EquipmentList key={location.id} session={session} location={location} zone={zone} />
+        : <Card className="space-y-2"><h3 className="font-semibold text-heading">Equipos registrados</h3>
+          <p className="text-sm text-muted">No tienes permiso para consultar la configuración de impresión. Este permiso es independiente del permiso para generar códigos de conexión.</p></Card>)}
+    </div>
 
-    {connecting && location && server && canManage && <PairingForm key={location.id}
-      session={session} location={location} server={server} zone={zone} onClose={() => setConnecting(false)} />}
-  </div>;
+    <Fragment key="connection-dialog">
+      {connecting && location && server && canManage && <PairingForm key={location.id}
+        session={session} location={location} server={server} zone={zone} onClose={() => setConnecting(false)} />}
+    </Fragment>
+  </section>;
 }
 
 function PairingForm({ session, location, server, zone, onClose }: {
@@ -235,7 +242,10 @@ export function PairingGuide({ pairing, name, locationName, server, zone, busy, 
 function EquipmentList({ session, location, zone }: { session: AuthSession; location: Location; zone: string }) {
   const dialogId = useId();
   const load = useCallback((signal: AbortSignal) => getPrintingEquipment(session, location.id, signal), [session, location.id]);
-  const resource = useCashResource(load);
+  const resource = useCashResource(load, {
+    keepPreviousData: true,
+    scopeKey: printingEquipmentScope(session) + ":" + location.id,
+  });
   const [target, setTarget] = useState<PrintingEquipment | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ApiError } from "../../../../../lib/http/client";
 import {
   money,
+  fixed,
   cost as formatCost,
   unit,
   multiply,
@@ -181,9 +182,10 @@ export function plannedISO(
 }
 
 export function estimate(
-  order: Order,
+  order: Pick<Order, "inputs" | "outputs">,
   balances: OrderResources["balances"],
-  actual: Record<string, string>
+  actual: Record<string, string>,
+  additionalCost: string | null = "0"
 ) {
   const inputs = order.inputs.map((line) => {
     const balance = balances?.find(
@@ -201,7 +203,12 @@ export function estimate(
       actual:
         rate == null
           ? null
-          : multiply(actual[line.inventoryItemId], rate),
+          : balance?.inventoryValue !== null &&
+              balance?.inventoryValue !== undefined &&
+              fixed(actual[line.inventoryItemId]) ===
+                fixed(balance.currentStock)
+            ? balance.inventoryValue
+            : multiply(actual[line.inventoryItemId], rate),
     };
   });
 
@@ -214,7 +221,11 @@ export function estimate(
         );
 
   const expected = sum(inputs.map((line) => line.expected));
-  const total = sum(inputs.map((line) => line.actual));
+  const material = sum(inputs.map((line) => line.actual));
+  const total =
+    material === null || additionalCost === null
+      ? null
+      : add(material, additionalCost);
   let allocated = "0";
 
   const outputs = order.outputs.map((line, index) => {
@@ -233,6 +244,29 @@ export function estimate(
     return {
       id: line.inventoryItemId,
       value,
+      average:
+        value === null
+          ? null
+          : (() => {
+              const balance = balances?.find(
+                (row) => row.inventoryItemId === line.inventoryItemId
+              );
+              if (!balance || fixed(balance.currentStock) === 0n)
+                return divide(value, actual[line.inventoryItemId]);
+              if (
+                balance.valuationStatus !== "VALUED" ||
+                balance.inventoryValue === null ||
+                fixed(balance.currentStock) < 0n
+              )
+                return null;
+              return divide(
+                add(balance.inventoryValue, value),
+                add(
+                  balance.currentStock,
+                  actual[line.inventoryItemId]
+                )
+              );
+            })(),
       unitCost:
         value === null
           ? null
@@ -244,11 +278,12 @@ export function estimate(
     inputs,
     outputs,
     expected,
+    material,
     total,
     difference:
-      total === null || expected === null
+      material === null || expected === null
         ? null
-        : subtract(total, expected),
+        : subtract(material, expected),
   };
 }
 

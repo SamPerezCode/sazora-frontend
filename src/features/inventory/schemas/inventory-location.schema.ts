@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { investmentSchema } from "./investment.schema";
 import {
   baseUnitSchema,
   itemTypeSchema,
@@ -91,6 +92,7 @@ export const presentationSchema = z.object({
 export type Presentation = z.infer<typeof presentationSchema>;
 
 export const summarySchema = z.object({
+  investment: investmentSchema,
   generatedAt: z.string(),
   scope: scopeSchema,
   summary: z.object({
