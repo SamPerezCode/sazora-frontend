@@ -2980,7 +2980,8 @@ dialog.table-sale-dialog .sales-product .sales-add {
 }
 
 dialog.table-sale-dialog .sales-product[data-unavailable="true"],
-.sales-order-body[data-prepaid-catalog="true"] .sales-product[data-unavailable="true"] {
+.sales-order-body[data-prepaid-catalog="true"]
+  .sales-product[data-unavailable="true"] {
   opacity: 0.5;
 }
 
@@ -2989,7 +2990,8 @@ dialog.table-sale-dialog .sales-product .sales-add:disabled,
   cursor: not-allowed;
 }
 
-.sales-order-body[data-prepaid-catalog="true"] .table-product-availability {
+.sales-order-body[data-prepaid-catalog="true"]
+  .table-product-availability {
   display: block;
   margin-top: 4px;
   color: var(--sazora-muted);
@@ -3786,4 +3788,10 @@ dialog.table-sale-dialog.mp-workspace-summary
     flex: 1 1 160px;
     justify-content: center;
   }
+}
+
+dialog.table-sale-dialog.mp-workspace-summary
+  .mp-summary-totals
+  .preorder-totals {
+  border: 0;
 }
