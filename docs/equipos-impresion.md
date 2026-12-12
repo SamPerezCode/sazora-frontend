@@ -10,8 +10,8 @@ diálogos y colores de la aplicación.
   su origen HTTPS mediante `URL.origin`, conservando el puerto cuando existe.
   Nunca usa el dominio de la página ni un dominio fijado por negocio.
 - `VITE_PRINT_AGENT_DOWNLOAD_URL`: debe contener una URL HTTPS real del
-  instalador Windows. La instalación actual tiene publicada la versión 0.1.0
-  en CloudFront y su URL está configurada para desarrollo y como respaldo del
+  instalador Windows. La instalación actual tiene publicada la versión 0.1.1
+  en CloudFront y su URL está configurada para desarrollo y en el
   workflow. En otras instalaciones sin URL se muestran instrucciones sin un
   enlace de descarga. Las variables Vite requieren reiniciar el servidor
   de desarrollo o reconstruir el frontend tras cambiarlas.
@@ -29,7 +29,7 @@ Desde la raiz de `sazora-web`, con AWS CLI autenticado:
 
 ```powershell
 .\scripts\publicar-instalador-agente.ps1 `
-  -InstallerPath "..\Instalador de agente de impresión\Sazora-Print-Agent-0.1.0-Setup.exe"
+  -InstallerPath "..\Instalador de agente de impresión\Sazora-Print-Agent-0.1.1-Setup.exe"
 ```
 
 El script solo publica cuando se ejecuta explicitamente. No ejecuta el instalador.
@@ -45,13 +45,12 @@ tipo `application/octet-stream` y `Content-Disposition: attachment`.
 
 Al terminar imprime la URL HTTPS real de CloudFront. Configura ese valor en:
 
-1. GitHub: Settings → Secrets and variables → Actions → Variables,
-   variable de repositorio `VITE_PRINT_AGENT_DOWNLOAD_URL`.
+1. `.github/workflows/deploy-frontend.yml`, en `VITE_PRINT_AGENT_DOWNLOAD_URL`.
 2. `.env.local`, con el mismo nombre, si tambien se quiere probar localmente.
 
 El workflow `deploy-frontend.yml` pasa la variable al build. El despliegue actual
-incluye como valor de respaldo la URL real del instalador 0.1.0 ya publicado;
-una variable de repositorio definida tiene prioridad sobre ese valor.
+fija la URL real del instalador 0.1.1 publicado para que una variable antigua
+del repositorio no mantenga una descarga obsoleta.
 Reconstruye y
 despliega el frontend; para desarrollo, reinicia Vite. El boton conserva el
 diseno existente y descarga sin abrir otra pestana. La cabecera del servidor
