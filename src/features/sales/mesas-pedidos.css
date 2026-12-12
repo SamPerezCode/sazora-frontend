@@ -2979,12 +2979,22 @@ dialog.table-sale-dialog .sales-product .sales-add {
   border-radius: 11px;
 }
 
-dialog.table-sale-dialog .sales-product[data-unavailable="true"] {
+dialog.table-sale-dialog .sales-product[data-unavailable="true"],
+.sales-order-body[data-prepaid-catalog="true"] .sales-product[data-unavailable="true"] {
   opacity: 0.5;
 }
 
-dialog.table-sale-dialog .sales-product .sales-add:disabled {
+dialog.table-sale-dialog .sales-product .sales-add:disabled,
+.sales-order-body[data-prepaid-catalog="true"] .sales-add:disabled {
   cursor: not-allowed;
+}
+
+.sales-order-body[data-prepaid-catalog="true"] .table-product-availability {
+  display: block;
+  margin-top: 4px;
+  color: var(--sazora-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 /* Conservar legibilidad cuando el catálogo tiene dos columnas. */

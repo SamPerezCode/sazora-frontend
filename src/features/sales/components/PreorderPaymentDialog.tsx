@@ -59,7 +59,10 @@ export function PreorderPaymentDialog({
   const id = useId();
   const coordinatedPay = mode === "pay" && usesCoordinatedAdvance(order, quickSale);
   const advanceContext = { session, scope, orderId: order.id };
-  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [savedAdvance] = useState(() => {
+    try { return coordinatedPay ? readAdvanceJournal(advanceContext) : null; } catch { return null; }
+  });
+  const [deliveryAddress, setDeliveryAddress] = useState(savedAdvance?.body?.deliveryAddress ?? "");
   const [journalError] = useState(() => {
     try { if (coordinatedPay) readAdvanceJournal(advanceContext); return ""; }
     catch { return "No se pudo leer el pago guardado. Requiere revisión antes de registrar otro pago."; }
@@ -107,14 +110,21 @@ export function PreorderPaymentDialog({
       mode,
     ]),
   });
-  const [payments, setPayments] = useState(() => [
+  const [payments, setPayments] = useState(() => savedAdvance?.body?.payments.map((payment) => ({
+    ...newPayment(),
+    paymentMethodId: payment.paymentMethodId,
+    amount: payment.amount,
+    tenderedAmount: payment.tenderedAmount ?? "",
+    reference: payment.reference ?? "",
+    notes: payment.notes ?? "",
+  })) ?? [
     {
       ...newPayment(),
       amount: order.total ?? "",
     },
   ]);
 
-  const [observations, setObservations] = useState("");
+  const [observations, setObservations] = useState(savedAdvance?.body?.payments[0]?.notes ?? "");
 
   const [refundNotes, setRefundNotes] = useState<
     Record<string, string>
@@ -123,7 +133,7 @@ export function PreorderPaymentDialog({
   const [confirmedRefund, setConfirmedRefund] = useState(false);
 
   const [selectedCashSessionId, setCashSessionId] = useState(
-    mode === "pay" ? initialCashSessionId : ""
+    mode === "pay" ? savedAdvance?.body?.cashSessionId ?? initialCashSessionId : ""
   );
   const [reason, setReason] = useState("");
 
@@ -139,7 +149,8 @@ export function PreorderPaymentDialog({
     if (!coordinatedPay) return null;
     try {
       const saved = readAdvanceJournal(advanceContext);
-      return saved?.body ? { body: saved.body, total: order.total ?? "" } : null;
+      return saved?.body && saved.paymentSubmitted !== false
+        ? { body: saved.body, total: order.total ?? "" } : null;
     } catch { return null; }
   });
 
@@ -401,8 +412,15 @@ export function PreorderPaymentDialog({
             return advanceMessage(flow);
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : "No se pudo confirmar la operación.");
-            try { setCanCorrect(!!readAdvanceJournal(advanceContext)?.rejected); } catch { /* Conservar el resultado incierto. */ }
-            return "Consulta el resultado del anticipo. No registres otro pago.";
+            try {
+              const saved = readAdvanceJournal(advanceContext);
+              setCanCorrect(!!saved?.rejected);
+              if (saved?.paymentSubmitted === false) {
+                setIntent(null);
+                return "El pago no se envió. La API de anticipos debe estar disponible para continuar.";
+              }
+            } catch { /* Conservar el resultado incierto. */ }
+            return "Consulta el resultado del anticipo antes de continuar.";
           }
         });
       } finally { lock.current = false; }
@@ -833,8 +851,9 @@ export function PreorderPaymentDialog({
 
         {intent && !resource.busy && (
           <p role="status">
-            Hay una operación por verificar. Conservamos sus datos
-            para evitar duplicados.
+            {coordinatedPay
+              ? "No pudimos verificar el resultado del intento anterior. Consulta el pago; si reintentas, conservaremos la misma solicitud para evitar duplicados."
+              : "Hay una operación por verificar. Conservamos sus datos para evitar duplicados."}
           </p>
         )}
       </div>
@@ -925,7 +944,7 @@ export function PreorderPaymentDialog({
             onClick={() => void submit()}
           >
             {intent
-              ? coordinatedPay ? "Recuperar la misma operación" : "Reintentar el mismo pago"
+              ? coordinatedPay ? "Reintentar solicitud" : "Reintentar el mismo pago"
               : mode === "pay"
                 ? "Confirmar pago"
                 : "Devolver pago completo"}

@@ -26,6 +26,7 @@ const journalSchema = z.object({
   flow: advanceFlowSchema.nullable(),
   tasks: z.array(taskSchema),
   rejected: z.boolean().optional(),
+  paymentSubmitted: z.boolean().optional(),
 });
 type Journal = z.infer<typeof journalSchema>;
 const event = "sazora:advance-payment-changed";
@@ -92,6 +93,11 @@ export async function getAdvancePayment(context: AdvanceContext, signal?: AbortS
     return validateFlow(context, response.data);
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 404 && cause.code === "ADVANCE_RECEIPT_NOT_FOUND") return null;
+    if (cause instanceof ApiError && cause.status === 404 &&
+        ["HTTP_ERROR", "NOT_FOUND", "ROUTE_NOT_FOUND"].includes(cause.code)) {
+      throw new ApiError(404, "ADVANCE_API_UNAVAILABLE",
+        "La API no tiene disponible la consulta de pagos anticipados. Debe verificarse el despliegue de esta actualización. No se enviará otra solicitud de pago.");
+    }
     throw cause;
   }
 }
@@ -100,6 +106,7 @@ function merge(context: AdvanceContext, flow: AdvanceFlow) {
   if (journal.flow && journal.flow.receipt.id !== flow.receipt.id) throw new Error("Cambió la identidad del comprobante. Requiere revisión.");
   journal.flow = flow;
   journal.rejected = false;
+  journal.paymentSubmitted = true;
   // Guardar el disparador exacto recibido. Un cambio posterior de configuración
   // no sustituye la identidad/ancho de una solicitud ya iniciada.
   for (const body of flow.printTriggers) {
@@ -149,8 +156,14 @@ export async function submitAdvancePayment(context: AdvanceContext, input: unkno
     requireManage(context);
     let journal = readAdvanceJournal(context);
     if (!journal?.body) {
-      journal = { body: advancePaymentInput.parse(input), flow: null, tasks: [] };
+      journal = { body: advancePaymentInput.parse(input), flow: null, tasks: [], paymentSubmitted: false };
       // Antes del primer POST: conservar cuerpo y clave incluso al cerrar el modal.
+      save(context, journal);
+    } else if (journal.paymentSubmitted === false) {
+      // Todavía no hubo POST: se pueden corregir los datos, conservando la clave.
+      // Los diarios anteriores sin esta marca se consideran inciertos.
+      const draft = advancePaymentInput.parse(input);
+      journal.body = { ...draft, idempotencyKey: journal.body.idempotencyKey };
       save(context, journal);
     }
     // Comprobar que la versión desplegada admite el flujo y recuperar un pago
@@ -159,6 +172,8 @@ export async function submitAdvancePayment(context: AdvanceContext, input: unkno
     let flow = existing;
     if (!flow) {
       try {
+        journal.paymentSubmitted = true;
+        save(context, journal);
         flow = validateFlow(context, (await request(
           `/orders/${context.orderId}/payments/verify-and-confirm`, advanceFlowResponse,
           { ...options(context), method: "POST", body: journal.body },

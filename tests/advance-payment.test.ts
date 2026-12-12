@@ -260,4 +260,23 @@ describe("anticipo coordinado", () => {
     await expect(submitAdvancePayment(context, input)).rejects.toThrow("permisos");
     expect(calls("/orders/50/payments/verify-and-confirm")).toHaveLength(0);
   });
+  it("un 404 de ruta no se presenta como si el pago se hubiera enviado", async () => {
+    mocks.request.mockRejectedValue(new ApiError(404, "HTTP_ERROR", "No fue posible completar la solicitud."));
+    await expect(submitAdvancePayment(context, input)).rejects.toMatchObject({ code: "ADVANCE_API_UNAVAILABLE" });
+    expect(readAdvanceJournal(context)?.paymentSubmitted).toBe(false);
+    expect(calls("/orders/50/payments/verify-and-confirm")).toHaveLength(0);
+  });
+  it("permite corregir una solicitud todavía no enviada manteniendo su clave", async () => {
+    mocks.request.mockRejectedValueOnce(new ApiError(404, "HTTP_ERROR", "Ruta no encontrada"));
+    await expect(submitAdvancePayment(context, input)).rejects.toThrow();
+    const changed = { ...input, idempotencyKey: crypto.randomUUID(), payments: [{ ...input.payments[0], reference: "Referencia corregida" }] };
+    await submitAdvancePayment(context, changed);
+    expect(calls("/orders/50/payments/verify-and-confirm")[0][2].body).toEqual({ ...changed, idempotencyKey: input.idempotencyKey });
+  });
+  it("conserva la identidad y datos de diarios anteriores cuyo envío es incierto", async () => {
+    const storageKey = "sazora.advance-payment.v1:" + JSON.stringify(["1", "1", "2", "3", "50"]);
+    localStorage.setItem(storageKey, JSON.stringify({ body: input, flow: null, tasks: [] }));
+    await submitAdvancePayment(context, { ...input, cashSessionId: "99", idempotencyKey: crypto.randomUUID() });
+    expect(calls("/orders/50/payments/verify-and-confirm")[0][2].body).toEqual(input);
+  });
 });

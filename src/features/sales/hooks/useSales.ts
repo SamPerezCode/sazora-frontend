@@ -38,6 +38,8 @@ import { ApiError } from "../../../lib/http/client";
 import { isOperationalOrder } from "../utils/sales-board";
 import { getInventoryItems } from "../../inventory/services/inventory.service";
 import { hasQuickSaleDraftContent } from "../utils/quick-sale-draft";
+import { readQuickSaleAvailability } from "../services/quick-sale-catalog.service";
+import { preorderStockIssue } from "../utils/preorder-stock";
 
 import { confirmWithInitialKitchenPrint } from "../../printing/services/kitchen-initial-print.service";
 import { addItemsWithKitchenPrint } from "../../printing/services/kitchen-addition-print.service";
@@ -1894,6 +1896,24 @@ export function useSales(
 
     return run(
       async () => {
+        if (!quick && target?.serviceType !== "TABLE" && items.length > 0) {
+          const quantities = new Map<string, number>();
+          for (const row of order?.items ?? []) {
+            if (row.status === "ACTIVE") quantities.set(row.productId,
+              (quantities.get(row.productId) ?? 0) + row.quantity);
+          }
+          for (const row of items) quantities.set(row.productId,
+            (quantities.get(row.productId) ?? 0) + row.quantity);
+          let stock;
+          try {
+            stock = await readQuickSaleAvailability(token, scope.location.id, new AbortController().signal);
+          } catch (cause) {
+            reportAccessError(cause);
+            throw new RecoveryError("No se pudo comprobar la disponibilidad. No se creó ni modificó el pedido. " + messageOf(cause));
+          }
+          const issue = preorderStockIssue(stock, quantities);
+          if (issue) throw new RecoveryError(issue + " No se creó ni modificó el pedido.");
+        }
         if (quick) {
           try {
             await assertQuickSalePaymentGate(

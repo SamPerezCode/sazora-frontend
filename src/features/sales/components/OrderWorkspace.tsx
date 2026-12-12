@@ -181,7 +181,7 @@ export function OrderWorkspace({
     editable ||
     (!prepaid && canManage && order.status === "CONFIRMED");
   const availability = useQuickSaleCatalog(
-    (quickSale && canAdd) || tableOrder,
+    canAdd || tableOrder,
     data.location.id,
     blocked,
     tableOrder
@@ -399,14 +399,17 @@ export function OrderWorkspace({
   }
 
   function canIncrease(productId: string) {
-    if (tableOrder) {
+    if (!quickSale) {
       const stock = tableStock(productId);
-      const nextQuantity = (draft[productId]?.quantity ?? 0) + 1;
+      const savedQuantity = prepaid
+        ? items.filter((item) => item.productId === productId)
+            .reduce((sum, item) => sum + item.quantity, 0)
+        : 0;
+      const nextQuantity = savedQuantity + (draft[productId]?.quantity ?? 0) + 1;
 
       return stock.available && nextQuantity <= stock.maximum;
     }
 
-    if (!quickSale) return true;
 
     if (!draft[productId] && draftEntries.length >= 50) {
       return false;
@@ -453,9 +456,15 @@ export function OrderWorkspace({
         quickDraftIssues.length > 0 ||
         Object.keys(quickCustomerErrors).length > 0 ||
         quickNotesInvalid)
-    : draftEntries.some(
-        ([id]) => !data.products.some((product) => product.id === id)
-      );
+    : draftEntries.some(([id, item]) => {
+        if (!data.products.some((product) => product.id === id)) return true;
+        if (!prepaid) return false;
+        const stock = tableStock(id);
+        const savedQuantity = items.filter((row) => row.productId === id)
+          .reduce((sum, row) => sum + row.quantity, 0);
+        return availability.loading || !!availability.error || !stock.available ||
+          savedQuantity + item.quantity > stock.maximum;
+      });
 
   const ticketItems = new Map(
     data.tickets
@@ -492,11 +501,7 @@ export function OrderWorkspace({
 
   function changeQuantity(productId: string, delta: number) {
     if (blocked || !canAdd) return;
-    if (
-      (quickSale || tableOrder) &&
-      delta > 0 &&
-      !canIncrease(productId)
-    ) {
+    if (delta > 0 && !canIncrease(productId)) {
       return;
     }
     const next = { ...draft };
@@ -611,8 +616,8 @@ export function OrderWorkspace({
 
       {invalidDraft && !quickSale && (
         <p role="alert">
-          Un producto del borrador ya no está disponible. Retíralo
-          antes de enviar.
+          Revisa la disponibilidad y las cantidades del borrador.
+          Puedes actualizar el catálogo, reducir o retirar productos antes de guardar.
         </p>
       )}
 
@@ -703,8 +708,7 @@ export function OrderWorkspace({
               }
               onClick={async () => {
                 if (
-                  quickSale &&
-                  (blocked || invalidDraft || !quickPayment?.ready)
+                  blocked || invalidDraft || (quickSale && !quickPayment?.ready)
                 ) {
                   return;
                 }
@@ -777,7 +781,7 @@ export function OrderWorkspace({
   ) : null;
 
   return (
-    <div className="sales-order-body">
+    <div className="sales-order-body" data-prepaid-catalog={prepaid && !quickSale}>
       {confirmDelivery && directDelivery && (
         <BottomSheet
           id={accountId + "-deliver"}
@@ -1194,7 +1198,7 @@ export function OrderWorkspace({
                 ))}
               </div>
             </div>
-            {quickSale && canAdd && (
+            {canAdd && (quickSale || prepaid) && (
               <div className="quick-catalog-status px-3 pb-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <p role="status">
@@ -1263,7 +1267,7 @@ export function OrderWorkspace({
                   className="sales-product"
                   data-selected={!!draft[product.id]}
                   data-unavailable={
-                    tableOrder
+                    !quickSale
                       ? !tableStock(product.id).available
                       : !product.isAvailable ||
                         (quickSale &&
@@ -1299,7 +1303,7 @@ export function OrderWorkspace({
                       <strong>
                         {money(cents(product.currentPrice))}
 
-                        {tableOrder && (
+                        {!quickSale && (
                           <small className="table-product-availability">
                             {tableStock(product.id).label}
                           </small>
@@ -1333,9 +1337,7 @@ export function OrderWorkspace({
                             className="sales-icon sales-add"
                             disabled={
                               blocked ||
-                              (tableOrder
-                                ? !tableStock(product.id).available
-                                : !product.isAvailable) ||
+                              !product.isAvailable ||
                               !canIncrease(product.id)
                             }
                             aria-label={`Agregar ${product.name}`}
