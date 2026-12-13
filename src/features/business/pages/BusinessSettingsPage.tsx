@@ -223,7 +223,7 @@ function BusinessSettingsEditor({
   const publicMenuUrl = settings.slug
     ? new URL(
         `/menu/${encodeURIComponent(settings.slug)}`,
-        window.location.origin
+        "https://lemokaicoffe.com.co"
       ).href
     : "";
 

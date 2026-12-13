@@ -14,7 +14,8 @@ El alias `/le-mokai` consulta el slug ya utilizado por el catálogo real:
 son `/negocios/:businessSlug` y `/negocios/:businessSlug/menu`.
 Los enlaces existentes de pedidos y seguimiento permanecen disponibles.
 Configuración → Menú público incluye acceso a ambas páginas nuevas. El enlace
-para compartir usa el dominio donde se abrió la aplicación.
+para compartir usa el dominio público `https://lemokaicoffe.com.co`, incluso
+cuando se abre Configuración desde localhost.
 
 ## Datos y presentación
 
