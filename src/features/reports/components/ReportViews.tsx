@@ -246,31 +246,32 @@ export function SalesView({
   const money = (value: string) =>
     amount(value, d.business.currencyCode);
 
+  const isSales = d.financialSource === "SALES";
+
   return (
     <>
-      {d.financialSource === "CLOSED_ORDERS" && (
-        <Notice>
-          Indicadores de órdenes cerradas: importes y cantidades según
-          la fecha de cierre de la orden.
-        </Notice>
-      )}
+      <Notice>
+        {isSales
+          ? "Periodo según fecha de venta. Solo se incluyen los productos filtrados."
+          : "Indicadores de órdenes cerradas: importes y cantidades según la fecha de cierre de la orden."}
+      </Notice>
 
       <Metrics
         items={[
           {
-            label: "Importe de órdenes cerradas",
+            label: isSales ? "Importe vendido" : "Importe de órdenes cerradas",
             value: money(d.summary.salesTotal),
           },
           {
-            label: "Órdenes cerradas",
+            label: isSales ? "Ventas" : "Órdenes cerradas",
             value: number(d.summary.orderCount),
           },
           {
-            label: "Unidades de órdenes cerradas",
+            label: isSales ? "Unidades vendidas" : "Unidades de órdenes cerradas",
             value: number(d.summary.unitsSold),
           },
           {
-            label: "Ticket promedio de órdenes cerradas",
+            label: isSales ? "Promedio por venta" : "Ticket promedio de órdenes cerradas",
             value: money(d.summary.averageTicket),
           },
         ]}
@@ -289,7 +290,7 @@ export function SalesView({
               label: serviceLabels[item.serviceType],
               value: Number(item.salesTotal),
               display: money(item.salesTotal),
-              help: `${number(item.orderCount)} órdenes · ${number(
+              help: `${number(item.orderCount)} ${isSales ? "ventas" : "órdenes"} · ${number(
                 item.unitsSold
               )} unidades`,
             }))}
@@ -315,7 +316,7 @@ export function SalesView({
             headers={[
               "Ubicación",
               "Ventas",
-              "Órdenes",
+              isSales ? "Ventas" : "Órdenes",
               "Unidades",
               "Clientes",
               "Ticket promedio",
@@ -339,7 +340,7 @@ export function SalesView({
         </Panel>
       )}
 
-      <Panel title="Historial de órdenes cerradas">
+      <Panel title={isSales ? "Historial de ventas" : "Historial de órdenes cerradas"}>
         {d.history.sales.length ? (
           <DataTable
             paginate={false}
@@ -360,7 +361,7 @@ export function SalesView({
               <tr key={order.orderId}>
                 <td>#{order.orderId}</td>
                 <td>
-                  {dateTime(order.closedAt, d.business.timezone)}
+                  {dateTime(isSales ? order.soldAt! : order.closedAt, d.business.timezone)}
                 </td>
                 <td>{order.locationName}</td>
                 <td>{serviceLabels[order.serviceType]}</td>
@@ -387,14 +388,14 @@ export function SalesView({
           </DataTable>
         ) : (
           <Empty>
-            No hay ventas cerradas para los filtros seleccionados.
+            {isSales ? "No hay ventas para los filtros seleccionados." : "No hay ventas cerradas para los filtros seleccionados."}
           </Empty>
         )}
         <Pager
           pagination={d.history.pagination}
           onPage={onPage}
           onPageSizeChange={onPageSizeChange}
-          itemLabel="órdenes"
+          itemLabel={isSales ? "ventas" : "órdenes"}
         />
       </Panel>
     </>

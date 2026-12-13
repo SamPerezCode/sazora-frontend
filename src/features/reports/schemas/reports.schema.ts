@@ -134,6 +134,9 @@ export const salesReportSchema = z.object({
     sales: z.array(
       z.object({
         orderId: id,
+        saleId: id.optional(),
+        soldAt: timestamp.optional(),
+        effectiveTotal: decimal.optional(),
         ...locationFields,
         ...tableFields,
 
@@ -155,7 +158,16 @@ export const salesReportSchema = z.object({
     pagination: paginationSchema,
   }),
 
-  financialSource: z.literal("CLOSED_ORDERS"),
+  financialSource: z.enum(["CLOSED_ORDERS", "SALES"]),
+}).superRefine((report, context) => {
+  if (report.financialSource !== "SALES") return;
+  report.history.sales.forEach((sale, index) => {
+    if (!sale.soldAt) context.addIssue({
+      code: "custom",
+      path: ["history", "sales", index, "soldAt"],
+      message: "Una venta debe incluir su fecha de venta",
+    });
+  });
 });
 
 export const eventTypeSchema = z.enum([
