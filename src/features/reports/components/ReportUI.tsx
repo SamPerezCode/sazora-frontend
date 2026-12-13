@@ -1,11 +1,9 @@
-import type { ReactNode } from "react";
+import { Children, useId, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 
-import { Button } from "../../../components/ui/Button";
+import { Pagination } from "../../../components/ui/Pagination";
 
-import type { Pagination } from "../schemas/reports.schema";
-
-import { number } from "../utils/reports.format";
+import type { Pagination as ReportPagination } from "../schemas/reports.schema";
 
 export function Panel({
   title,
@@ -75,7 +73,7 @@ export function Ranking({
   const maximum = Math.max(1, ...items.map((item) => item.value));
 
   return items.length ? (
-    <ul className="rp-ranking">
+    <ReportList className="rp-ranking">
       {items.map((item) => (
         <li key={item.id}>
           <div>
@@ -97,7 +95,7 @@ export function Ranking({
           <small>{item.help}</small>
         </li>
       ))}
-    </ul>
+    </ReportList>
   ) : (
     <Empty>Sin registros para este período.</Empty>
   );
@@ -106,77 +104,128 @@ export function Ranking({
 export function DataTable({
   headers,
   children,
+  paginate = true,
 }: {
   headers: string[];
   children: ReactNode;
+  paginate?: boolean;
 }) {
   return (
-    <div
-      className="rp-table-scroll"
-      tabIndex={0}
-      role="region"
-      aria-label="Tabla del informe"
-    >
-      <table className="rp-table">
-        <thead>
-          <tr>
-            {headers.map((header) => (
-              <th key={header} scope="col">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
+    <ReportCollection
+      paginate={paginate}
+      render={(rows, id) => (
+        <div
+          id={id}
+          className="rp-table-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla del informe"
+        >
+          <table className="rp-table">
+            <thead>
+              <tr>
+                {headers.map((header) => (
+                  <th key={header} scope="col">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
 
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+            <tbody>{rows}</tbody>
+          </table>
+        </div>
+      )}
+    >
+      {children}
+    </ReportCollection>
+  );
+}
+
+function ReportCollection({
+  children,
+  render,
+  paginate = true,
+}: {
+  children: ReactNode;
+  render: (rows: ReactNode, id: string) => ReactNode;
+  paginate?: boolean;
+}) {
+  const id = useId();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const rows = Children.toArray(children);
+  const current = Math.min(
+    page,
+    Math.max(1, Math.ceil(rows.length / pageSize))
+  );
+  return (
+    <>
+      {render(
+        paginate
+          ? rows.slice((current - 1) * pageSize, current * pageSize)
+          : rows,
+        id
+      )}
+      {paginate && (
+        <Pagination
+          page={current}
+          pageSize={pageSize}
+          totalItems={rows.length}
+          itemLabel="registros"
+          controlsId={id}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function ReportList({
+  children,
+  className = "rp-list",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <ReportCollection
+      render={(rows, id) => (
+        <ul id={id} className={className}>
+          {rows}
+        </ul>
+      )}
+    >
+      {children}
+    </ReportCollection>
   );
 }
 
 export function Pager({
   pagination: p,
   onPage,
+  onPageSizeChange,
+  itemLabel = "registros",
 }: {
-  pagination: Pagination;
+  pagination: ReportPagination;
   onPage: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  itemLabel?: string;
 }) {
   return (
-    <div className="rp-pager">
-      <span>
-        {p.total === 0
-          ? "Sin registros"
-          : `Mostrando ${number(
-              (p.page - 1) * p.pageSize + 1
-            )}–${number(
-              Math.min(p.page * p.pageSize, p.total)
-            )} de ${number(p.total)}`}
-      </span>
-
-      <div>
-        <Button
-          variant="soft"
-          size="sm"
-          disabled={p.page <= 1}
-          onClick={() => onPage(p.page - 1)}
-        >
-          Anterior
-        </Button>
-
-        <span>
-          {p.page} / {Math.max(1, p.totalPages)}
-        </span>
-
-        <Button
-          variant="soft"
-          size="sm"
-          disabled={p.page >= p.totalPages}
-          onClick={() => onPage(p.page + 1)}
-        >
-          Siguiente
-        </Button>
-      </div>
-    </div>
+    <Pagination
+      page={p.page}
+      pageSize={p.pageSize}
+      totalItems={p.total}
+      itemLabel={itemLabel}
+      pageSizeOptions={onPageSizeChange ? undefined : [p.pageSize]}
+      onPageChange={onPage}
+      onPageSizeChange={onPageSizeChange ?? (() => {})}
+    />
   );
 }
 

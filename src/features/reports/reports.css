@@ -303,20 +303,16 @@
   border-bottom: 0;
 }
 
-.rp-pager,
-.rp-pager > div,
+.rp-card .pagination {
+  margin-top: 1rem;
+}
+
 .rp-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
-}
-
-.rp-pager {
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  color: var(--sazora-muted);
 }
 
 .rp-footer {

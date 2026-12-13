@@ -76,6 +76,7 @@ interface FilterState {
   draft: Filters;
   applied: Filters;
   page: number;
+  pageSize: number;
   errors: Record<string, string>;
 }
 
@@ -86,6 +87,7 @@ function newState(timezone: string): FilterState {
     draft: filters,
     applied: filters,
     page: 1,
+    pageSize: 20,
     errors: {},
   };
 }
@@ -358,7 +360,8 @@ function ReportsContent({
               locationId,
               active.applied,
               active.page,
-              signal
+              signal,
+              active.pageSize
             ),
           } as const;
 
@@ -370,7 +373,8 @@ function ReportsContent({
               locationId,
               active.applied,
               active.page,
-              signal
+              signal,
+              active.pageSize
             ),
           } as const;
 
@@ -386,7 +390,14 @@ function ReportsContent({
           } as const;
       }
     },
-    [tab, session, locationId, active.applied, active.page]
+    [
+      tab,
+      session,
+      locationId,
+      active.applied,
+      active.page,
+      active.pageSize,
+    ]
   );
 
   const key = JSON.stringify([
@@ -396,6 +407,7 @@ function ReportsContent({
     locationId || "all",
     active.applied,
     active.page,
+    active.pageSize,
   ]);
 
   const report = useReportQuery(key, load, true, handleError);
@@ -699,6 +711,9 @@ function ReportsContent({
           data={report.data.data}
           onOrder={setOrder}
           onPage={(page) => update({ page })}
+          onPageSizeChange={(pageSize) =>
+            update({ page: 1, pageSize })
+          }
         />
       )}
       {report.data?.tab === "cancellations" && (
@@ -706,6 +721,9 @@ function ReportsContent({
           data={report.data.data}
           onOrder={setOrder}
           onPage={(page) => update({ page })}
+          onPageSizeChange={(pageSize) =>
+            update({ page: 1, pageSize })
+          }
         />
       )}
       {report.data?.tab === "kitchen" && (

@@ -10,6 +10,7 @@ import {
   Notice,
   DataTable,
   Pager,
+  ReportList,
 } from "./ReportUI";
 
 import {
@@ -175,7 +176,7 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
 
         <Panel title="Órdenes en curso">
           {d.ordersInProgress.length ? (
-            <ul className="rp-list">
+            <ReportList>
               {d.ordersInProgress.map((order) => (
                 <li key={order.id}>
                   <div>
@@ -194,7 +195,7 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
                   <span>{money(order.subtotal)}</span>
                 </li>
               ))}
-            </ul>
+            </ReportList>
           ) : (
             <Empty>No hay órdenes en curso.</Empty>
           )}
@@ -210,7 +211,7 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
           )}
 
           {d.criticalInventory.length ? (
-            <ul className="rp-list">
+            <ReportList>
               {d.criticalInventory.map((item) => (
                 <li key={item.inventoryItemId}>
                   <span>{item.name}</span>
@@ -221,7 +222,7 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
                   </small>
                 </li>
               ))}
-            </ul>
+            </ReportList>
           ) : (
             <Empty>No hay inventario crítico.</Empty>
           )}
@@ -234,10 +235,12 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
 export function SalesView({
   data: d,
   onPage,
+  onPageSizeChange,
   onOrder,
 }: {
   data: SalesReportResponse;
   onPage: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onOrder: (row: OrderSelection) => void;
 }) {
   const money = (value: string) =>
@@ -339,6 +342,7 @@ export function SalesView({
       <Panel title="Historial de órdenes cerradas">
         {d.history.sales.length ? (
           <DataTable
+            paginate={false}
             headers={[
               "Orden",
               "Fecha",
@@ -386,7 +390,12 @@ export function SalesView({
             No hay ventas cerradas para los filtros seleccionados.
           </Empty>
         )}
-        <Pager pagination={d.history.pagination} onPage={onPage} />
+        <Pager
+          pagination={d.history.pagination}
+          onPage={onPage}
+          onPageSizeChange={onPageSizeChange}
+          itemLabel="órdenes"
+        />
       </Panel>
     </>
   );
@@ -395,10 +404,12 @@ export function SalesView({
 export function CancellationsView({
   data: d,
   onPage,
+  onPageSizeChange,
   onOrder,
 }: {
   data: CancellationReportResponse;
   onPage: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   onOrder: (row: OrderSelection) => void;
 }) {
   const s = d.summary;
@@ -479,6 +490,7 @@ export function CancellationsView({
       <Panel title="Auditoría de cancelaciones">
         {d.history.cancellations.length ? (
           <DataTable
+            paginate={false}
             headers={[
               "Fecha de cierre",
               "Orden",
@@ -539,7 +551,12 @@ export function CancellationsView({
           </Empty>
         )}
 
-        <Pager pagination={d.history.pagination} onPage={onPage} />
+        <Pager
+          pagination={d.history.pagination}
+          onPage={onPage}
+          onPageSizeChange={onPageSizeChange}
+          itemLabel="cancelaciones"
+        />
       </Panel>
     </>
   );

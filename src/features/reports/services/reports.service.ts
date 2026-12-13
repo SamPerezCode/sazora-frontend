@@ -112,7 +112,8 @@ export const getSalesReport = (
   locationId: string,
   filters: SalesFilters,
   page: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  pageSize = 20
 ) =>
   read(
     "/sales-reports/history",
@@ -122,7 +123,7 @@ export const getSalesReport = (
     {
       ...salesReportParams(filters),
       page,
-      pageSize: 20,
+      pageSize,
       topLimit: 5,
     },
     signal,
@@ -134,7 +135,8 @@ export const getCancellationReport = (
   locationId: string,
   filters: CancellationFilters,
   page: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  pageSize = 20
 ) =>
   read(
     "/sales-reports/cancellations",
@@ -148,7 +150,7 @@ export const getCancellationReport = (
       cancelledByMembershipId: filters.cancelledByMembershipId,
       eventType: filters.eventType,
       page,
-      pageSize: 20,
+      pageSize,
     },
     signal
   );
