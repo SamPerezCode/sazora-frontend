@@ -1,0 +1,336 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, Route, Routes } from "react-router";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import type { PublicMenu } from "../src/features/public-menu/schemas/public-menu.schema";
+import { PublicSiteContent } from "../src/features/public-menu/components/PublicSiteContent";
+import { MenuContent } from "../src/features/public-menu/components/MenuContent";
+import { PublicSitePage } from "../src/features/public-menu/pages/PublicSitePage";
+import {
+  publicContact,
+  publicPagePaths,
+  LE_MOKAI_SLUG,
+} from "../src/features/public-menu/utils/public-site";
+
+const mocks = vi.hoisted(() => ({ get: vi.fn(), send: vi.fn() }));
+vi.mock(
+  "../src/features/public-menu/services/public-menu.service",
+  () => ({ getPublicMenu: mocks.get, sendPublicOrder: mocks.send })
+);
+const sample: PublicMenu = {
+  business: {
+    name: "Le Mokai Pan y Cafe",
+    slug: LE_MOKAI_SLUG,
+    timezone: "America/Bogota",
+    currencyCode: "COP",
+    tagline: "Nuestro café y pan",
+    phone: "3006018709",
+    address: "Dirección del negocio",
+    openingHoursText: "7:00 a. m. - 10:00 p. m.",
+    instagram: "@lemokai",
+    logoUrl: null,
+    primaryColor: "#2e473b",
+    accentColor: "#c79d77",
+    publicMenuDescription: null,
+    publicOrderingEnabled: true,
+  },
+  locations: [
+    {
+      id: "1",
+      code: "POS-CENTRO",
+      name: "Le Mokai La Castellana",
+      address: "Dirección de la sede",
+      phone: "3001234567",
+    },
+  ],
+  categories: [
+    {
+      id: "1",
+      name: "Bebidas",
+      description: "Café de origen",
+      imageUrl: null,
+      displayOrder: 1,
+      products: [
+        {
+          id: "1",
+          name: "Café de origen",
+          description: "Notas de panela",
+          imageUrl: "https://images.example/cafe.jpg",
+          currentPrice: "9000",
+          isOrderable: true,
+          availableLocationIds: ["1"],
+        },
+        {
+          id: "2",
+          name: "Agua",
+          description: null,
+          imageUrl: "https://images.example/agua.jpg",
+          currentPrice: "2160",
+          isOrderable: false,
+          availableLocationIds: [],
+        },
+      ],
+    },
+    {
+      id: "2",
+      name: "Panadería",
+      description: null,
+      imageUrl: null,
+      displayOrder: 2,
+      products: [
+        {
+          id: "3",
+          name: "Pan",
+          description: null,
+          imageUrl: null,
+          currentPrice: "4500",
+          isOrderable: true,
+          availableLocationIds: ["1"],
+        },
+      ],
+    },
+  ],
+};
+let container: HTMLDivElement;
+let root: Root;
+let menu: PublicMenu;
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  menu = structuredClone(sample);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  mocks.get.mockReset().mockResolvedValue(menu);
+  mocks.send.mockReset();
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+async function render(view: "landing" | "catalog") {
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <PublicSiteContent
+          menu={menu}
+          view={view}
+          refreshing={false}
+          loadError=""
+          onRefresh={() => {}}
+        />
+      </MemoryRouter>
+    )
+  );
+}
+describe("Páginas públicas", () => {
+  it("pasa automáticamente por todas las fotos, excluye productos sin imagen y permite pausar", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    menu.categories[0].products = [
+      ...Array.from({ length: 9 }, (_, index) => ({
+        ...sample.categories[0].products[0],
+        id: String(index + 10),
+        name: "Foto " + (index + 1),
+        imageUrl: `https://images.example/${index}.jpg`,
+      })),
+      {
+        ...sample.categories[0].products[0],
+        id: "90",
+        name: "Sin foto",
+        imageUrl: "   ",
+      },
+      {
+        ...sample.categories[0].products[0],
+        id: "91",
+        name: "Foto inválida",
+        imageUrl: "javascript:alert(1)",
+      },
+    ];
+    await render("landing");
+    expect(
+      container.querySelector(".ps-slider-controls")?.textContent
+    ).toContain("1 / 9");
+    await act(async () => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(
+      container.querySelector(".ps-hero-caption h2")?.textContent
+    ).toBe("Foto 2");
+    await act(async () => {
+      (
+        container.querySelector(
+          '[aria-label="Pausar presentación"]'
+        ) as HTMLButtonElement
+      ).click();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(12000);
+    });
+    expect(
+      container.querySelector(".ps-hero-caption h2")?.textContent
+    ).toBe("Foto 2");
+    await act(async () => {
+      container
+        .querySelector(".ps-hero-image img")!
+        .dispatchEvent(new Event("error"));
+    });
+    expect(
+      container.querySelector(".ps-slider-controls")?.textContent
+    ).toContain("/ 8");
+    expect(
+      container.querySelector(".ps-hero-caption h2")?.textContent
+    ).not.toBe("Foto 2");
+  });
+  it("oculta el carrusel cuando no hay productos con imagen", async () => {
+    menu.categories.forEach((category) =>
+      category.products.forEach((product) => {
+        product.imageUrl = null;
+      })
+    );
+    await render("catalog");
+    expect(container.querySelector(".ps-highlights")).toBeNull();
+    expect(
+      container.querySelectorAll(".ps-reading-product")
+    ).toHaveLength(3);
+  });
+  it("el menú de pedidos no muestra Volver a la carta", async () => {
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <MenuContent
+            menu={menu}
+            refreshing={false}
+            loadError=""
+            onRefresh={() => {}}
+          />
+        </MemoryRouter>
+      )
+    );
+    expect(container.textContent).not.toContain("Volver a la carta");
+    expect(container.textContent).toContain("Mi pedido");
+  });
+  it("mantiene los enlaces de pedidos existentes y genera rutas para otros negocios", () => {
+    expect(publicPagePaths(LE_MOKAI_SLUG)).toEqual({
+      home: "/le-mokai",
+      catalog: "/le-mokai/menu",
+      order: "/menu/mokai-panaderia-cafe",
+    });
+    expect(publicPagePaths("otro-cafe").catalog).toBe(
+      "/negocios/otro-cafe/menu"
+    );
+  });
+  it("reutiliza el mapa existente y el WhatsApp del negocio usado por pedidos", () => {
+    const contact = publicContact(menu.business, menu.locations[0]);
+    expect(contact.mapUrl).toContain(
+      "maps.app.goo.gl/f1d2S3F93GJuaLqNA"
+    );
+    expect(contact.whatsappUrl).toContain("wa.me/573006018709?");
+    expect(contact.phone).toBe("3001234567");
+  });
+  it("presenta la bienvenida, carta, pedido y contactos reales con un solo footer", async () => {
+    await render("landing");
+    expect(
+      container.querySelector('a[href="/le-mokai/menu"]')?.textContent
+    ).toContain("Ver el menú");
+    expect(
+      container.querySelector('a[href="/menu/mokai-panaderia-cafe"]')
+        ?.textContent
+    ).toContain("Hacer pedido");
+    expect(
+      container.querySelector(
+        'nav a[href^="https://wa.me/573006018709"]'
+      )
+    ).not.toBeNull();
+    expect(container.querySelectorAll("footer")).toHaveLength(1);
+    expect(container.textContent).toContain("Dirección de la sede");
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it("permite recorrer las fotos sin navegar ni enviar pedidos", async () => {
+    await render("landing");
+    const title = () =>
+      container.querySelector(".ps-hero-caption h2")?.textContent;
+    expect(title()).toBe("Café de origen");
+    await act(async () => {
+      (
+        container.querySelector(
+          '[aria-label="Producto siguiente"]'
+        ) as HTMLButtonElement
+      ).click();
+    });
+    expect(title()).toBe("Agua");
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it("la carta es solo de consulta y busca sin importar tildes", async () => {
+    await render("catalog");
+    expect(
+      container.querySelectorAll(".ps-reading-product")
+    ).toHaveLength(3);
+    expect(
+      container.querySelector('[aria-label="Categorías de la carta"]')
+    ).not.toBeNull();
+    expect(container.textContent).not.toContain("Agregar");
+    const input = container.querySelector(
+      'input[type="search"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value"
+      )!.set!.call(input, "cafe panela");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(
+      container.querySelectorAll(".ps-reading-product")
+    ).toHaveLength(1);
+    expect(
+      container.querySelector(".ps-reading-product")?.textContent
+    ).toContain("Café de origen");
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it("no ofrece pedidos deshabilitados ni inventa enlaces sin contacto", async () => {
+    menu.business.publicOrderingEnabled = false;
+    menu.business.phone = null;
+    menu.business.instagram = null;
+    menu.business.address = null;
+    menu.locations = [];
+    await render("landing");
+    expect(container.querySelector(".ps-order-link")).toBeNull();
+    expect(
+      container.querySelectorAll(".ps-contact-links a")
+    ).toHaveLength(0);
+    expect(container.textContent).not.toContain("undefined");
+  });
+  it("carga los datos reales para la ruta de bienvenida sin depender de una sesión", async () => {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/le-mokai"]}>
+          <Routes>
+            <Route
+              path="/le-mokai"
+              element={
+                <PublicSitePage view="landing" slug={LE_MOKAI_SLUG} />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      )
+    );
+    expect(mocks.get).toHaveBeenCalledWith(
+      LE_MOKAI_SLUG,
+      expect.any(AbortSignal)
+    );
+    expect(container.querySelector(".ps-main")).not.toBeNull();
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+});

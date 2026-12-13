@@ -16,6 +16,8 @@ import { CheckoutDialog } from "./CheckoutDialog";
 import { MenuImage } from "./MenuImage";
 import { ProductDialog } from "./ProductDialog";
 import { LocationDialog } from "./LocationDialog";
+import { PublicFooter } from "./PublicFooter";
+import { publicContact } from "../utils/public-site";
 import { Check } from "lucide-react";
 import { Clock } from "lucide-react";
 import { MapPin } from "lucide-react";
@@ -182,21 +184,8 @@ export function MenuContent({
     }))
     .filter((category) => category.products.length > 0);
 
-  const contactAddress = location?.address?.trim() || null;
-
-  const useCastellanaMap =
-    normalize(business.name).replace(/[^a-z0-9]/g, "") ===
-      "lemokaipanycafe" &&
-    normalize(location?.name ?? "").replace(/[^a-z0-9]/g, "") ===
-      "lemokailacastellana";
-
-  const locationMapUrl = useCastellanaMap
-    ? "https://maps.app.goo.gl/f1d2S3F93GJuaLqNA?g_st=aw"
-    : contactAddress
-      ? "https://www.google.com/maps/search/?api=1&query=" +
-        encodeURIComponent(contactAddress)
-      : null;
-  const contactPhone = location ? location.phone : business.phone;
+  const { address: contactAddress, mapUrl: locationMapUrl } =
+    publicContact(business, location);
 
   function openProduct(product: PublicProduct) {
     setToast("");
@@ -603,62 +592,7 @@ export function MenuContent({
         ))}
       </main>
 
-      <footer className="pm-footer">
-        <div className="pm-wide">
-          <div className="pm-footer-grid">
-            <div>
-              <div className="pm-brand pm-brand--small">
-                <MenuImage
-                  src={business.logoUrl}
-                  alt=""
-                  className="pm-logo"
-                />
-                <strong>{business.name}</strong>
-              </div>
-              {business.tagline && <p>{business.tagline}</p>}
-            </div>
-
-            <div className="pm-stack">
-              <h2>Contacto</h2>
-              {location && <strong>{location.name}</strong>}
-              {contactAddress && <p>{contactAddress}</p>}
-              {contactPhone && (
-                <a
-                  href={"tel:" + contactPhone.replace(/[^\d+]/g, "")}
-                >
-                  {contactPhone}
-                </a>
-              )}
-              {business.openingHoursText && (
-                <p>{business.openingHoursText}</p>
-              )}
-              {business.instagram && <p>{business.instagram}</p>}
-            </div>
-
-            <div className="pm-stack">
-              <h2>Puntos de venta</h2>
-              {menu.locations.map((item) => (
-                <div key={item.id}>
-                  <strong>{item.name}</strong>
-                  {item.address && <p>{item.address}</p>}
-                  {item.phone && <p>{item.phone}</p>}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pm-footer-bottom">
-            <p>
-              © {new Date().getFullYear()} {business.name}.
-            </p>
-            <p>
-              Precios en {business.currencyCode}.
-              {business.publicOrderingEnabled &&
-                " Las solicitudes están sujetas a confirmación del negocio."}
-            </p>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter menu={menu} location={location} />
 
       {count > 0 && business.publicOrderingEnabled && (
         <div className="pm-mobile-order">

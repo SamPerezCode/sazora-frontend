@@ -2,10 +2,17 @@ import type { PublicMenu } from "../schemas/public-menu.schema";
 import { getPublicMenu } from "../services/public-menu.service";
 import { themeFor } from "../utils/public-menu-theme";
 import { MenuContent } from "./MenuContent";
+import { PublicSiteContent } from "./PublicSiteContent";
 import { useEffect } from "react";
 import { useState } from "react";
 
-export function MenuLoader({ slug }: { slug: string }) {
+export function MenuLoader({
+  slug,
+  view = "order",
+}: {
+  slug: string;
+  view?: "order" | "landing" | "catalog";
+}) {
   const [attempt, setAttempt] = useState(0);
   const [snapshot, setSnapshot] = useState<{
     attempt: number;
@@ -57,6 +64,17 @@ export function MenuLoader({ slug }: { slug: string }) {
       </main>
     );
   }
+
+  if (view !== "order")
+    return (
+      <PublicSiteContent
+        menu={snapshot.data}
+        view={view}
+        refreshing={pending}
+        loadError={snapshot.error}
+        onRefresh={refresh}
+      />
+    );
 
   return (
     <MenuContent

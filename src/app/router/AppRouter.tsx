@@ -8,6 +8,8 @@ import { InventoryPage } from "../../features/inventory/pages/InventoryPage";
 import { KitchenPage } from "../../features/kitchen/pages/KitchenPage";
 import { ProductsPage } from "../../features/products/pages/ProductsPage";
 import { PublicMenuPage } from "../../features/public-menu/pages/PublicMenuPage";
+import { PublicSitePage } from "../../features/public-menu/pages/PublicSitePage";
+import { LE_MOKAI_SLUG } from "../../features/public-menu/utils/public-site";
 import { PublicOrderTrackingPage } from "../../features/public-menu/pages/PublicOrderTrackingPage";
 import { ReportsPage } from "../../features/reports/pages/ReportsPage";
 import { DeliveriesPage } from "../../features/sales/pages/DeliveriesPage";
@@ -29,6 +31,26 @@ import { Routes } from "react-router";
 export function AppRouter() {
   return (
     <Routes>
+      <Route
+        path="/le-mokai"
+        element={
+          <PublicSitePage view="landing" slug={LE_MOKAI_SLUG} />
+        }
+      />
+      <Route
+        path="/le-mokai/menu"
+        element={
+          <PublicSitePage view="catalog" slug={LE_MOKAI_SLUG} />
+        }
+      />
+      <Route
+        path="/negocios/:businessSlug"
+        element={<PublicSitePage view="landing" />}
+      />
+      <Route
+        path="/negocios/:businessSlug/menu"
+        element={<PublicSitePage view="catalog" />}
+      />
       <Route
         path="/menu/:businessSlug"
         element={<PublicMenuPage />}

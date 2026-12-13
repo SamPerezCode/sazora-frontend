@@ -6,10 +6,12 @@ export function MenuImage({
   src,
   alt,
   className = "",
+  onError,
 }: {
   src: string | null;
   alt: string;
   className?: string;
+  onError?: () => void;
 }) {
   const url = resolveFileUrl(src);
   const [failed, setFailed] = useState<string | null>(null);
@@ -21,7 +23,10 @@ export function MenuImage({
           src={url}
           alt={alt}
           loading="lazy"
-          onError={() => setFailed(url)}
+          onError={() => {
+            setFailed(url);
+            onError?.();
+          }}
         />
       ) : (
         <ImageIcon size={28} aria-label="Sin imagen" />

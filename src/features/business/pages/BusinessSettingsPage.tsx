@@ -27,6 +27,7 @@ import { PreparationAreasPanel } from "../../preparation-areas/components/Prepar
 import { RestaurantTablesPanel } from "../../restaurant-tables/components/RestaurantTablesPanel";
 import { EmployeesPanel } from "../../employees/components/EmployeesPanel";
 import { useTimedMessage } from "../../../hooks/useTimedMessage";
+import { publicPagePaths } from "../../public-menu/utils/public-site";
 import {
   DiscardChangesDialog,
   UnsavedChangesGuard,
@@ -222,7 +223,7 @@ function BusinessSettingsEditor({
   const publicMenuUrl = settings.slug
     ? new URL(
         `/menu/${encodeURIComponent(settings.slug)}`,
-        "http://localhost:5173"
+        window.location.origin
       ).href
     : "";
 
@@ -744,6 +745,34 @@ function BusinessSettingsEditor({
                                 Abrir menú
                               </Button>
                             </div>
+
+                            {settings.slug &&
+                              settings.publicMenuEnabled && (
+                                <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                                  <a
+                                    className="text-accent underline underline-offset-4"
+                                    href={
+                                      publicPagePaths(settings.slug)
+                                        .home
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Página de bienvenida
+                                  </a>
+                                  <a
+                                    className="text-accent underline underline-offset-4"
+                                    href={
+                                      publicPagePaths(settings.slug)
+                                        .catalog
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Carta de consulta
+                                  </a>
+                                </div>
+                              )}
 
                             <p
                               role="status"

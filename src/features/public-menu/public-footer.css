@@ -1,0 +1,105 @@
+.pm-root .pf-footer {
+  background: var(--pm-brand, #20392f);
+  color: #f5f0e8;
+  padding: 2.5rem 0 1.6rem;
+}
+.pm-root .pf-inner {
+  width: min(64rem, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+.pm-root .pf-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 2rem;
+}
+.pm-root .pf-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.8rem;
+}
+.pm-root .pf-brand strong {
+  font-size: 0.95rem;
+}
+.pm-root .pf-logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #f5f0e8;
+  flex: 0 0 auto;
+}
+.pm-root .pf-logo img {
+  object-fit: contain;
+}
+.pm-root .pf-column,
+.pm-root .pf-location {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.pm-root .pf-location + .pf-location {
+  margin-top: 0.7rem;
+}
+.pm-root .pf-footer h2 {
+  color: #dec2a1;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 0.65rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.pm-root .pf-footer :is(p, a) {
+  color: #d0d7d0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.pm-root .pf-footer a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pm-root .pf-column strong {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.pm-root .pf-hours {
+  white-space: pre-line;
+}
+.pm-root .pf-bottom {
+  margin-top: 1.75rem;
+  border-top: 1px solid #ffffff30;
+  padding-top: 1rem;
+  color: #c4cec5;
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+.pm-root .pf-footer--compact {
+  border-radius: 1.5rem;
+  padding: 1.5rem;
+}
+.pm-root .pf-footer--compact .pf-inner {
+  width: 100%;
+}
+.pm-root .pf-footer--compact .pf-grid {
+  gap: 1.5rem;
+}
+@media (max-width: 600px) {
+  .pm-root .pf-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem 1rem;
+  }
+  .pm-root .pf-brand-column {
+    grid-column: 1 / -1;
+  }
+  .pm-root .pf-footer--compact {
+    padding: 1.4rem;
+  }
+}
+@media (max-width: 350px) {
+  .pm-root .pf-grid {
+    grid-template-columns: 1fr;
+  }
+}
