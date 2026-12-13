@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   provider: null as unknown as Context<AppShellContext>,
   locations: vi.fn(),
   equipment: vi.fn(),
+  destinations: vi.fn(),
   pair: vi.fn(),
   copy: vi.fn(),
 }));
@@ -33,6 +34,13 @@ vi.mock(
     getPrintingEquipment: mocks.equipment,
     createAgentPairing: mocks.pair,
     copyAgentField: mocks.copy,
+  })
+);
+vi.mock(
+  "../src/features/printing/services/printing-destination-bindings.service",
+  async (original) => ({
+    ...(await original<object>()),
+    getPrintingDestinations: mocks.destinations,
   })
 );
 import { ConfigurationPage } from "../src/features/business/pages/ConfigurationPage";
@@ -138,6 +146,14 @@ beforeEach(() => {
   mocks.context = context;
   mocks.locations.mockResolvedValue([location]);
   mocks.equipment.mockResolvedValue([]);
+  mocks.destinations.mockResolvedValue({
+    businessId: "1",
+    locationId: "2",
+    agents: [],
+    printers: [],
+    bindings: [],
+    destinations: [],
+  });
   mocks.copy.mockResolvedValue(undefined);
   mocks.pair.mockResolvedValue({
     pairingId: "00000000-0000-4000-8000-000000000003",

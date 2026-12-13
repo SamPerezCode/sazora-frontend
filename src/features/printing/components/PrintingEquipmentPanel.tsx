@@ -9,6 +9,7 @@ import { Checkbox } from "../../../components/forms/Checkbox";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { PrintingDestinationBindingsPanel } from "./PrintingDestinationBindingsPanel";
 import { canAccessLocation, hasPermission } from "../../auth/utils/permissions";
 import type { AuthSession } from "../../auth/types/auth.types";
 import { cashDate } from "../../cash/utils/cash-format";
@@ -43,6 +44,8 @@ function EquipmentSession() {
     return printingLocations(session).find((location) => location.id === preferred)?.id ?? "";
   });
   const [connecting, setConnecting] = useState(false);
+  const [configurationRevision, setConfigurationRevision] = useState(0);
+  const refreshConfiguration = useCallback(() => setConfigurationRevision(value => value + 1), []);
   const location = locations.find((value) => value.id === locationId) ??
     locations.find((value) => value.id === session.authorization.locationAccess.defaultLocationId) ?? locations[0];
   const canManage = hasPermission(session, "print.agents.manage");
@@ -66,7 +69,7 @@ function EquipmentSession() {
           setConnecting(false); setLocationId(value);
         }} /> : <Alert>No hay sedes de venta disponibles en tu sesión. Actualiza tu sesión o solicita acceso a una sede habilitada.</Alert>}
       <p className="rounded-xl border border-outline bg-background p-4 text-sm text-muted">
-        Las impresoras se instalan en Windows. Sus destinos, como cocina y comprobantes, se configuran desde Sazora Print Agent.
+        Instala y registra las impresoras desde Sazora Print Agent. Aquí puedes revisar y cambiar los destinos de impresión de tu sede.
       </p>
       {!server && <Alert>No se puede determinar una dirección HTTPS válida para el agente. Solicita al administrador revisar la configuración de la API antes de generar un código.</Alert>}
       <div className="flex flex-wrap gap-3">
@@ -99,9 +102,13 @@ function EquipmentSession() {
     </Card>
 
     <div key="registered-equipment" data-print-equipment-list>
-      {location && (canRead ? <EquipmentList key={location.id} session={session} location={location} zone={zone} />
+      {location && (canRead ? <EquipmentList key={location.id} session={session} location={location} zone={zone} revision={configurationRevision} onChanged={refreshConfiguration} />
         : <Card className="space-y-2"><h3 className="font-semibold text-heading">Equipos registrados</h3>
           <p className="text-sm text-muted">No tienes permiso para consultar la configuración de impresión. Este permiso es independiente del permiso para generar códigos de conexión.</p></Card>)}
+    </div>
+
+    <div key="destination-bindings" data-print-destination-bindings>
+      {location && canRead && <PrintingDestinationBindingsPanel key={location.id} session={session} location={location} zone={zone} revision={configurationRevision} onChanged={refreshConfiguration} />}
     </div>
 
     <Fragment key="connection-dialog">
@@ -239,13 +246,16 @@ export function PairingGuide({ pairing, name, locationName, server, zone, busy, 
   </div>;
 }
 
-function EquipmentList({ session, location, zone }: { session: AuthSession; location: Location; zone: string }) {
+function EquipmentList({ session, location, zone, revision, onChanged }: { session: AuthSession; location: Location; zone: string; revision: number; onChanged: () => void }) {
   const dialogId = useId();
   const load = useCallback((signal: AbortSignal) => getPrintingEquipment(session, location.id, signal), [session, location.id]);
   const resource = useCashResource(load, {
     keepPreviousData: true,
     scopeKey: printingEquipmentScope(session) + ":" + location.id,
   });
+  const lastRevision = useRef(revision);
+  const reload = resource.reload;
+  useEffect(() => { if (lastRevision.current !== revision) { lastRevision.current = revision; reload(); } }, [revision, reload]);
   const [target, setTarget] = useState<PrintingEquipment | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -259,7 +269,7 @@ function EquipmentList({ session, location, zone }: { session: AuthSession; loca
     lock.current = true; setBusy(true); setError("");
     try {
       await revokePrintingEquipment(session, location.id, target.id);
-      if (mounted.current) { setTarget(null); setNotice(`Se retiró el acceso de ${target.name}.`); resource.reload(); }
+      if (mounted.current) { setTarget(null); setNotice(`Se retiró el acceso de ${target.name}.`); onChanged(); }
     } catch {
       if (mounted.current) setError("No pudimos confirmar la retirada de acceso. Cierra esta ventana y actualiza el listado antes de volver a intentarlo.");
     } finally { lock.current = false; if (mounted.current) setBusy(false); }

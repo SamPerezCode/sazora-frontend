@@ -29,6 +29,16 @@ export function useCashResource<T>(
     setRevision((value) => value + 1);
   }, []);
 
+  // Accept an authoritative response after a mutation. An older read must not
+  // overwrite the configuration that was just verified with the backend.
+  const replaceData = useCallback(
+    (data: T) => {
+      controller.current?.abort();
+      setSnapshot({ loader, revision, scopeKey, data });
+    },
+    [loader, revision, scopeKey]
+  );
+
   useEffect(() => {
     const current = new AbortController();
     controller.current = current;
@@ -80,5 +90,6 @@ export function useCashResource<T>(
     error: current ? snapshot.error : undefined,
     loading: !current,
     reload,
+    replaceData,
   };
 }

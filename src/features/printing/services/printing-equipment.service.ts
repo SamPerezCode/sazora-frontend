@@ -21,7 +21,7 @@ const pairingResponse = z.object({
   }),
 });
 export type AgentPairing = z.infer<typeof pairingResponse>["data"];
-const agentSchema = z.object({
+export const printingAgentSchema = z.object({
   id: z.uuid(), businessId: id, locationId: id,
   installationId: z.uuid(), name: z.string(),
   revokedAt: z.iso.datetime({ offset: true }).nullable(),
@@ -30,9 +30,9 @@ const agentSchema = z.object({
 });
 const configurationResponse = z.object({
   status: z.literal("success"),
-  data: z.object({ businessId: id, locationId: id, agents: z.array(agentSchema) }),
+  data: z.object({ businessId: id, locationId: id, agents: z.array(printingAgentSchema) }),
 });
-export type PrintingEquipment = z.infer<typeof agentSchema>;
+export type PrintingEquipment = z.infer<typeof printingAgentSchema>;
 export type PrintingLocation = { id: string; name: string; code: string };
 // UI identity must survive token refreshes; codes stay in memory until the
 // dialog is explicitly closed, the location changes or access is revoked.
@@ -67,6 +67,9 @@ function assertAccess(session: AuthSession, locationId: string, permission: stri
   if (readStoredSession()?.accessToken !== session.accessToken) {
     throw new ApiError(401, "SESSION_CHANGED", "La sesión cambió. Vuelve a abrir Configuración.");
   }
+}
+export function assertPrintSettingsAccess(session: AuthSession, locationId: string) {
+  assertAccess(session, locationId, "print.settings.manage");
 }
 
 // No persistir ni cachear el resultado; el código solo vive en el formulario.
