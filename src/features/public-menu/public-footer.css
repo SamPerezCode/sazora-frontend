@@ -1,7 +1,7 @@
 .pm-root .pf-footer {
   background: var(--pm-brand, #20392f);
   color: #f5f0e8;
-  padding: 2.5rem 0 1.6rem;
+  padding: 2rem 0 1.25rem;
 }
 .pm-root .pf-inner {
   width: min(64rem, calc(100% - 2.5rem));
@@ -9,7 +9,7 @@
 }
 .pm-root .pf-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
+  grid-template-columns: 1fr 1.5fr;
   gap: 2rem;
 }
 .pm-root .pf-brand {
@@ -32,14 +32,22 @@
   object-fit: contain;
 }
 .pm-root .pf-column,
-.pm-root .pf-location {
+.pm-root .pf-contact-address,
+.pm-root .pf-contact-channels {
   display: grid;
   align-content: start;
   gap: 0.5rem;
   min-width: 0;
 }
-.pm-root .pf-location + .pf-location {
-  margin-top: 0.7rem;
+.pm-root .pf-contact-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+.pm-root .pf-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
 }
 .pm-root .pf-footer h2 {
   color: #dec2a1;
@@ -69,16 +77,16 @@
   white-space: pre-line;
 }
 .pm-root .pf-bottom {
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
   border-top: 1px solid #ffffff30;
-  padding-top: 1rem;
+  padding-top: 0.8rem;
   color: #c4cec5;
   font-size: 0.7rem;
   line-height: 1.6;
 }
 .pm-root .pf-footer--compact {
   border-radius: 1.5rem;
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
 .pm-root .pf-footer--compact .pf-inner {
   width: 100%;
@@ -88,18 +96,15 @@
 }
 @media (max-width: 600px) {
   .pm-root .pf-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 1.75rem 1rem;
-  }
-  .pm-root .pf-brand-column {
-    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
   }
   .pm-root .pf-footer--compact {
-    padding: 1.4rem;
+    padding: 1.25rem;
   }
 }
 @media (max-width: 350px) {
-  .pm-root .pf-grid {
+  .pm-root .pf-contact-details {
     grid-template-columns: 1fr;
   }
 }

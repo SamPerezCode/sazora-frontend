@@ -32,8 +32,9 @@ No se copiaron los productos de demostración del PDF.
 
 Se reutiliza el enlace de Maps existente para La Castellana. WhatsApp utiliza
 `business.phone`, igual que el flujo de seguimiento de pedidos. Los contactos
-ausentes no generan botones vacíos. El footer adapta sus tres columnas a dos
-columnas en móvil, con la marca ocupando la fila superior.
+ausentes no generan botones vacíos. El footer muestra marca y contacto, sin
+el listado de puntos de venta. Los datos de contacto se distribuyen en dos
+grupos y la marca ocupa la fila superior en móvil.
 
 Las páginas usan el acceso público actual; el backend continúa determinando
 si el menú está publicado y si acepta pedidos. No se añadieron endpoints,

@@ -39,84 +39,59 @@ export function PublicFooter({
           </div>
           <div className="pf-column">
             <h2>Contacto</h2>
-            {location && <strong>{location.name}</strong>}
-            {contact.address &&
-              (contact.mapUrl ? (
-                <a
-                  href={contact.mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {contact.address}
-                </a>
-              ) : (
-                <p>{contact.address}</p>
-              ))}
-            {contact.phone && (
-              <a href={"tel:" + contact.phone.replace(/[^\d+]/g, "")}>
-                {contact.phone}
-              </a>
-            )}
-            {business.openingHoursText && (
-              <p className="pf-hours">{business.openingHoursText}</p>
-            )}
-            {contact.whatsappUrl && (
-              <a
-                href={contact.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp
-              </a>
-            )}
-            {contact.instagramUrl && (
-              <a
-                href={contact.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                @{contact.instagram}
-              </a>
-            )}
-          </div>
-          <div className="pf-column">
-            <h2>Puntos de venta</h2>
-            {menu.locations.length ? (
-              menu.locations.map((item) => {
-                const info = publicContact(business, item);
-                return (
-                  <div key={item.id} className="pf-location">
-                    <strong>{item.name}</strong>
-                    {item.address &&
-                      (info.mapUrl ? (
-                        <a
-                          href={info.mapUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {item.address}
-                        </a>
-                      ) : (
-                        <p>{item.address}</p>
-                      ))}
-                    {item.phone && (
-                      <a
-                        href={
-                          "tel:" + item.phone.replace(/[^\d+]/g, "")
-                        }
-                      >
-                        {item.phone}
-                      </a>
-                    )}
-                  </div>
-                );
-              })
-            ) : (
-              <p>
-                Consulta nuestras ubicaciones por los canales de
-                contacto.
-              </p>
-            )}
+            <div className="pf-contact-details">
+              <div className="pf-contact-address">
+                {location && <strong>{location.name}</strong>}
+                {contact.address &&
+                  (contact.mapUrl ? (
+                    <a
+                      href={contact.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {contact.address}
+                    </a>
+                  ) : (
+                    <p>{contact.address}</p>
+                  ))}
+                {contact.phone && (
+                  <a
+                    href={
+                      "tel:" + contact.phone.replace(/[^\d+]/g, "")
+                    }
+                  >
+                    {contact.phone}
+                  </a>
+                )}
+              </div>
+              <div className="pf-contact-channels">
+                {business.openingHoursText && (
+                  <p className="pf-hours">
+                    {business.openingHoursText}
+                  </p>
+                )}
+                <div className="pf-social-links">
+                  {contact.whatsappUrl && (
+                    <a
+                      href={contact.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp
+                    </a>
+                  )}
+                  {contact.instagramUrl && (
+                    <a
+                      href={contact.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      @{contact.instagram}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div className="pf-bottom">
