@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowRight, Printer, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronDown, Printer, RefreshCw } from "lucide-react";
 import { Alert } from "../../../components/feedback/Alert";
 import { SelectField } from "../../../components/forms/SelectField";
 import { BottomSheet } from "../../../components/layout/BottomSheet";
@@ -49,6 +49,8 @@ export function PrintingDestinationBindingsPanel({
   revision,
   onChanged,
 }: Props) {
+  const [expanded, setExpanded] = useState(true);
+  const contentId = useId();
   const loader = useCallback(
     (signal: AbortSignal) =>
       getPrintingDestinations(session, location.id, signal),
@@ -95,6 +97,17 @@ export function PrintingDestinationBindingsPanel({
             Puedes trasladar un destino cuando cambies de computador.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <ChevronDown size={16} aria-hidden className={expanded ? "rotate-180" : ""} />
+          {expanded ? "Ocultar destinos" : "Mostrar destinos"}
+        </Button>
         <Button
           variant="secondary"
           size="sm"
@@ -104,7 +117,9 @@ export function PrintingDestinationBindingsPanel({
           <RefreshCw size={16} aria-hidden />
           Actualizar destinos
         </Button>
+        </div>
       </header>
+      <div id={contentId} hidden={!expanded} className="space-y-4">
       {resource.loading && (
         <p role="status" className="text-sm text-muted">
           Consultando asignaciones…
@@ -150,6 +165,7 @@ export function PrintingDestinationBindingsPanel({
         una asignación no imprime ni recupera automáticamente esos
         documentos.
       </p>
+      </div>
     </Card>
   );
 }
@@ -205,6 +221,14 @@ function DestinationRow({
     | "CONFIRMED"
   >("SELECT");
   const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (phase !== "CONFIRMED") return;
+    const timer = window.setTimeout(() => {
+      setMessage("");
+      setPhase("SELECT");
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [phase, message]);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const mounted = useRef(false);

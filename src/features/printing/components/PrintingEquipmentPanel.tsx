@@ -260,6 +260,12 @@ function EquipmentList({ session, location, zone, revision, onChanged }: { sessi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  const registeredAgents = resource.data?.filter((agent) => !agent.revokedAt);
   const lock = useRef(false);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -285,8 +291,8 @@ function EquipmentList({ session, location, zone, revision, onChanged }: { sessi
     {notice && <Alert variant="success">{notice}</Alert>}
     {resource.loading && <p role="status" className="text-sm text-muted">Consultando equipos…</p>}
     {resource.error && <Alert>{resource.error}</Alert>}
-    {!resource.loading && !resource.error && resource.data?.length === 0 && <p className="rounded-xl border border-outline bg-background p-4 text-sm text-muted">Todavía no hay equipos registrados en esta sede. Usa «Conectar un computador» para comenzar.</p>}
-    {resource.data && <EquipmentRows agents={resource.data} locationName={location.name} zone={zone}
+    {!resource.loading && !resource.error && registeredAgents?.length === 0 && <p className="rounded-xl border border-outline bg-background p-4 text-sm text-muted">No hay equipos con acceso vigente en esta sede. Usa «Conectar un computador» para comenzar.</p>}
+    {registeredAgents && <EquipmentRows agents={registeredAgents} locationName={location.name} zone={zone}
       canManage={canManage} disabled={busy || resource.loading || !!resource.error}
       onRevoke={(agent) => { setError(""); setNotice(""); setTarget(agent); }} />}
     {target && <BottomSheet id={dialogId} open variant="modal" title="Retirar acceso del computador" busy={busy} onClose={() => setTarget(null)}>
