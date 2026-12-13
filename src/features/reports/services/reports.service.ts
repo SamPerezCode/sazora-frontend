@@ -25,9 +25,45 @@ import type {
   SalesFilters,
   CancellationFilters,
   KitchenFilters,
+  SalesReportPages,
 } from "../schemas/reports.schema";
 
 type Params = Record<string, string | number | undefined>;
+
+export function salesReportLocation(
+  session: AuthSession,
+  requested: string
+): string {
+  const access = session.authorization.locationAccess;
+  if (access.hasGlobalAccess) return requested;
+  const assigned = access.locations.filter(
+    (location) =>
+      location.isActive !== false &&
+      location.locationType === "POINT_OF_SALE"
+  );
+  if (
+    requested &&
+    !assigned.some((location) => location.id === requested)
+  )
+    throw new ApiError(
+      403,
+      "LOCATION_ACCESS_DENIED",
+      "No tienes acceso al informe de esta sede."
+    );
+  const id =
+    requested ||
+    assigned.find(
+      (location) => location.id === access.defaultLocationId
+    )?.id ||
+    assigned[0]?.id;
+  if (!id)
+    throw new ApiError(
+      403,
+      "LOCATION_ACCESS_DENIED",
+      "No tienes una sede habilitada para consultar el informe."
+    );
+  return id;
+}
 
 export function reportQuery(params: Params): string {
   const query = new URLSearchParams();
@@ -113,22 +149,66 @@ export const getSalesReport = (
   filters: SalesFilters,
   page: number,
   signal: AbortSignal,
-  pageSize = 20
-) =>
-  read(
+  pageSize = 20,
+  pages: SalesReportPages = {}
+) => {
+  const params = salesReportParams(filters);
+  const authorizedLocation = salesReportLocation(session, locationId);
+  return read(
     "/sales-reports/history",
     salesReportSchema,
     session,
-    locationId,
+    authorizedLocation,
     {
-      ...salesReportParams(filters),
+      ...params,
       page,
       pageSize,
-      topLimit: 5,
+      productPage: pages.productPage ?? 1,
+      productPageSize: pages.productPageSize ?? 20,
+      detailPage: pages.detailPage ?? 1,
+      detailPageSize: pages.detailPageSize ?? 20,
+      topLimit: pages.topLimit ?? 10,
     },
     signal,
     "sales.reports.read"
+  ).then((data) => {
+    if (
+      data.period.from !== params.from ||
+      data.period.to !== params.to ||
+      data.analysis.filters.categoryId !==
+        (params.categoryId || null) ||
+      data.analysis.filters.productId !==
+        (params.productId || null) ||
+      data.analysis.filters.productSort !== params.productSort
+    ) {
+      throw new ApiError(
+        502,
+        "SCOPE_MISMATCH",
+        "El informe no corresponde a los filtros aplicados."
+      );
+    }
+    return data;
+  });
+};
+
+export async function getSalesReportFilterOptions(
+  session: AuthSession,
+  locationId: string,
+  filters: SalesFilters,
+  signal: AbortSignal
+) {
+  // Solo metadatos históricos del periodo/alcance. No consulta el catálogo actual.
+  const report = await getSalesReport(
+    session,
+    locationId,
+    { ...filters, categoryId: "", productId: "" },
+    1,
+    signal,
+    1,
+    { productPageSize: 1, detailPageSize: 1, topLimit: 1 }
   );
+  return report.analysis.filterOptions;
+}
 
 export const getCancellationReport = (
   session: AuthSession,
@@ -279,6 +359,9 @@ function salesReportParams(filters: SalesFilters) {
     serviceType: valid.serviceType,
     sourceChannel: valid.sourceChannel,
     openedByMembershipId: valid.openedByMembershipId,
+    categoryId: valid.categoryId,
+    productId: valid.productId,
+    productSort: valid.productSort,
   };
 }
 
@@ -297,12 +380,13 @@ export async function downloadSalesReport(
   }
 
   const params = salesReportParams(filters);
+  const authorizedLocation = salesReportLocation(session, locationId);
 
   const file = await requestBlob(
     "/sales-reports/history/export" +
       reportQuery({
         ...params,
-        locationId,
+        locationId: authorizedLocation,
       }),
     {
       accessToken: session.accessToken,
@@ -317,6 +401,22 @@ export async function downloadSalesReport(
       502,
       "INVALID_RESPONSE",
       "El servidor devolvió un archivo vacío."
+    );
+  }
+
+  const signature = new Uint8Array(
+    await file.blob.slice(0, 4).arrayBuffer()
+  );
+  if (
+    signature[0] !== 0x50 ||
+    signature[1] !== 0x4b ||
+    signature[2] !== 0x03 ||
+    signature[3] !== 0x04
+  ) {
+    throw new ApiError(
+      502,
+      "INVALID_RESPONSE",
+      "El servidor no devolvió un archivo Excel válido. Intenta nuevamente."
     );
   }
 

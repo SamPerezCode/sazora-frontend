@@ -71,7 +71,7 @@ export function SalesExportButton({
       setError(
         cause instanceof ApiError
           ? cause.code === "SALES_EXPORT_LIMIT_EXCEEDED"
-            ? "El informe supera el límite de exportación. Reduce el período o aplica más filtros."
+            ? "El informe contiene demasiados resultados. Reduce el periodo o aplica más filtros."
             : cause.message
           : "No pudimos descargar el Excel. Intenta nuevamente."
       );
@@ -97,7 +97,7 @@ export function SalesExportButton({
         type="button"
         variant="soft"
         loading={busy}
-        loadingText="Descargando…"
+        loadingText="Preparando Excel…"
         disabled={disabled}
         onClick={() => void download()}
       >

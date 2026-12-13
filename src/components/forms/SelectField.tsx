@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { SearchableSelectField } from "./SearchableSelectField";
 
 interface SelectOption {
   value: string;
@@ -10,7 +11,7 @@ interface SelectOption {
   group?: string;
 }
 
-interface SelectFieldProps {
+export interface SelectFieldProps {
   id?: string;
   label: string;
   value: string;
@@ -26,9 +27,19 @@ interface SelectFieldProps {
   className?: string;
   contentClassName?: string;
   contentStyle?: CSSProperties;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
-export function SelectField({
+export function SelectField(props: SelectFieldProps) {
+  return props.searchable ? (
+    <SearchableSelectField {...props} />
+  ) : (
+    <StandardSelectField {...props} />
+  );
+}
+
+function StandardSelectField({
   id,
   label,
   value,

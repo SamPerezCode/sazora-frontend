@@ -97,10 +97,73 @@ export const salesProfitabilitySchema = z.object({
   unknownCostLineCount: count,
 });
 
+export const productSortSchema = z.enum(["QUANTITY", "AMOUNT"]);
+export const productSalesTotalsSchema = z.object({
+  quantitySold: count,
+  quantityRefunded: count,
+  netQuantity: z.number().int(),
+  orderCount: count,
+  averageTicket: decimal,
+  salesTotal: decimal,
+  discountTotal: decimal,
+  taxTotal: decimal,
+  netSalesBeforeRefunds: decimal,
+  refundedNetAmount: decimal,
+  refundedTotal: decimal,
+  effectiveNetSales: decimal,
+  effectiveTotal: decimal,
+  costOfGoodsSold: decimal.nullable(),
+  grossProfit: decimal.nullable(),
+  grossMarginPercentage: decimal.nullable(),
+  unknownCostLineCount: count,
+});
+export const productSalesRowSchema = productSalesTotalsSchema.extend({
+  productId: id,
+  productName: z.string(),
+  categoryId: id.nullable(),
+  categoryName: z.string().nullable(),
+});
+export const productSalesDetailSchema = productSalesRowSchema.extend({
+  saleId: id,
+  saleItemId: id,
+  orderId: id,
+  soldAt: timestamp,
+  locationId: id,
+  locationName: z.string(),
+  serviceType: serviceTypeSchema,
+  sourceChannel: sourceChannelSchema,
+});
+export const salesAnalysisSchema = z.object({
+  dateBasis: z.literal("SOLD_AT"),
+  categoryBasis: z.literal("SALE_SNAPSHOT"),
+  refundBasis: z.literal("ALL_RECORDED_REFUNDS_OF_SELECTED_SALES"),
+  filters: z.object({
+    categoryId: id.nullable(),
+    productId: id.nullable(),
+    productSort: productSortSchema,
+  }),
+  summary: productSalesTotalsSchema,
+  products: z.object({
+    rows: z.array(productSalesRowSchema),
+    pagination: paginationSchema,
+  }),
+  detail: z.object({
+    rows: z.array(productSalesDetailSchema),
+    pagination: paginationSchema,
+  }),
+  filterOptions: z.object({
+    categories: z.array(z.object({ id, name: z.string() })),
+    products: z.array(
+      z.object({ id, name: z.string(), categoryId: id.nullable() })
+    ),
+  }),
+});
+
 export const salesReportSchema = z.object({
   ...base,
   period,
   profitability: salesProfitabilitySchema,
+  analysis: salesAnalysisSchema,
 
   summary: z.object({
     ...salesMetrics,
@@ -112,6 +175,9 @@ export const salesReportSchema = z.object({
       serviceType: serviceTypeSchema,
       ...salesMetrics,
     })
+  ),
+  bySourceChannel: z.array(
+    z.object({ sourceChannel: sourceChannelSchema, ...salesMetrics })
   ),
 
   byLocation: z.array(
@@ -134,9 +200,9 @@ export const salesReportSchema = z.object({
     sales: z.array(
       z.object({
         orderId: id,
-        saleId: id.optional(),
-        soldAt: timestamp.optional(),
-        effectiveTotal: decimal.optional(),
+        saleId: id,
+        soldAt: timestamp,
+        effectiveTotal: decimal,
         ...locationFields,
         ...tableFields,
 
@@ -151,23 +217,14 @@ export const salesReportSchema = z.object({
         createdAt: timestamp,
         confirmedAt: timestamp.nullable(),
         deliveredAt: timestamp.nullable(),
-        closedAt: timestamp,
+        closedAt: timestamp.nullable(),
       })
     ),
 
     pagination: paginationSchema,
   }),
 
-  financialSource: z.enum(["CLOSED_ORDERS", "SALES"]),
-}).superRefine((report, context) => {
-  if (report.financialSource !== "SALES") return;
-  report.history.sales.forEach((sale, index) => {
-    if (!sale.soldAt) context.addIssue({
-      code: "custom",
-      path: ["history", "sales", index, "soldAt"],
-      message: "Una venta debe incluir su fecha de venta",
-    });
-  });
+  financialSource: z.literal("SALES"),
 });
 
 export const eventTypeSchema = z.enum([
@@ -321,6 +378,9 @@ export const filterSchema = range
       .union([sourceChannelSchema, z.literal("")])
       .default(""),
     openedByMembershipId: z.union([id, z.literal("")]),
+    categoryId: z.union([id, z.literal("")]).default(""),
+    productId: z.union([id, z.literal("")]).default(""),
+    productSort: productSortSchema.default("QUANTITY"),
     cancelledByMembershipId: z.union([id, z.literal("")]),
     eventType: z.union([eventTypeSchema, z.literal("")]),
     preparationAreaId: z.union([id, z.literal("")]),
@@ -334,7 +394,7 @@ export const filterSchema = range
         message: "Hasta debe ser igual o posterior a Desde.",
       });
     } else if (
-      (Date.parse(value.to) - Date.parse(value.from)) / 86400000 + 1 >
+      (Date.parse(value.to) - Date.parse(value.from)) / 86400000 >
       366
     ) {
       context.addIssue({
@@ -370,7 +430,25 @@ export type SalesFilters = Pick<
   | "serviceType"
   | "sourceChannel"
   | "openedByMembershipId"
+  | "categoryId"
+  | "productId"
+  | "productSort"
 >;
+
+export type ProductSalesRow = z.infer<typeof productSalesRowSchema>;
+export type ProductSalesDetailRow = z.infer<
+  typeof productSalesDetailSchema
+>;
+export type SalesReportOptions = z.infer<
+  typeof salesAnalysisSchema
+>["filterOptions"];
+export type SalesReportPages = {
+  productPage?: number;
+  productPageSize?: number;
+  detailPage?: number;
+  detailPageSize?: number;
+  topLimit?: number;
+};
 
 export type CancellationFilters = Pick<
   ReportFilters,
@@ -387,11 +465,7 @@ export type KitchenFilters = Pick<
 >;
 
 export type ReportTab =
-  | "summary"
-  | "sales"
-  | "cancellations"
-  | "kitchen"
-  | "conversion";
+  "summary" | "sales" | "cancellations" | "kitchen" | "conversion";
 
 const rate = z
   .string()

@@ -39,6 +39,12 @@ import type {
 } from "../schemas/reports.schema";
 
 import { SalesProfitability } from "./SalesProfitability";
+import { SalesProducts } from "./SalesProducts";
+import { salesAmount } from "../utils/product-sales";
+import type { AuthSession } from "../../auth/types/auth.types";
+import { hasPermission } from "../../auth/utils/permissions";
+import type { SalesFilters } from "../schemas/reports.schema";
+import { CHANNELS } from "../../sales/utils/preorders";
 
 export type OrderSelection = {
   orderId: string;
@@ -234,53 +240,140 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
 
 export function SalesView({
   data: d,
+  session,
+  filters,
+  employeeLabel,
   onPage,
   onPageSizeChange,
+  onProductPage,
+  onProductPageSize,
+  onProductSort,
   onOrder,
 }: {
   data: SalesReportResponse;
+  session: AuthSession;
+  filters: SalesFilters;
+  employeeLabel?: string;
   onPage: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  onProductPage: (page: number) => void;
+  onProductPageSize: (size: number) => void;
+  onProductSort: (sort: SalesFilters["productSort"]) => void;
   onOrder: (row: OrderSelection) => void;
 }) {
   const money = (value: string) =>
-    amount(value, d.business.currencyCode);
-
-  const isSales = d.financialSource === "SALES";
+    salesAmount(value, d.business.currencyCode);
+  const summary = d.analysis.summary;
+  const canReadOrders = hasPermission(session, "orders.read");
+  const categoryLabel =
+    d.analysis.filterOptions.categories.find(
+      (category) => category.id === filters.categoryId
+    )?.name ?? "Categoría #" + filters.categoryId;
+  const productLabel =
+    d.analysis.filterOptions.products.find(
+      (product) => product.id === filters.productId
+    )?.name ?? "Producto #" + filters.productId;
 
   return (
     <>
+      <div
+        className="rp-applied-filters"
+        aria-label="Filtros aplicados"
+      >
+        <span>
+          {filters.from} → {filters.to}
+        </span>
+        <span>
+          {d.scope.type === "LOCATION"
+            ? d.scope.location.name
+            : "Todas las ubicaciones"}
+        </span>
+        <span>
+          {CHANNELS[filters.sourceChannel as keyof typeof CHANNELS] ??
+            "Todos los canales"}
+        </span>
+        <span>
+          {filters.openedByMembershipId
+            ? (employeeLabel ??
+              "Empleado #" + filters.openedByMembershipId)
+            : "Todos los empleados"}
+        </span>
+        <span>
+          {serviceLabels[
+            filters.serviceType as keyof typeof serviceLabels
+          ] ?? "Todas las modalidades"}
+        </span>
+        <span>
+          {filters.categoryId
+            ? categoryLabel
+            : "Todas las categorías"}
+        </span>
+        <span>
+          {filters.productId ? productLabel : "Todos los productos"}
+        </span>
+      </div>
       <Notice>
-        {isSales
-          ? "Periodo según fecha de venta. Solo se incluyen los productos filtrados."
-          : "Indicadores de órdenes cerradas: importes y cantidades según la fecha de cierre de la orden."}
+        Periodo según fecha de venta. Solo se incluyen los productos
+        filtrados. Se excluyen ventas anuladas.
       </Notice>
 
       <Metrics
         items={[
           {
-            label: isSales ? "Importe vendido" : "Importe de órdenes cerradas",
+            label: "Importe vendido",
             value: money(d.summary.salesTotal),
+            help: "Antes de devoluciones",
           },
           {
-            label: isSales ? "Ventas" : "Órdenes cerradas",
+            label: "Ventas",
             value: number(d.summary.orderCount),
           },
           {
-            label: isSales ? "Unidades vendidas" : "Unidades de órdenes cerradas",
+            label: "Unidades vendidas",
             value: number(d.summary.unitsSold),
           },
           {
-            label: isSales ? "Promedio por venta" : "Ticket promedio de órdenes cerradas",
+            label: "Promedio por venta",
             value: money(d.summary.averageTicket),
+            help: "Importe filtrado / ventas que contienen esos productos; puede diferir del total de las cuentas.",
           },
         ]}
       />
+
+      <Panel title="Devoluciones y venta efectiva">
+        <dl className="rp-inline-metrics">
+          <div>
+            <dt>Unidades devueltas</dt>
+            <dd>{number(summary.quantityRefunded)}</dd>
+          </div>
+          <div>
+            <dt>Unidades netas</dt>
+            <dd>{number(summary.netQuantity)}</dd>
+          </div>
+          <div>
+            <dt>Importe devuelto</dt>
+            <dd>{money(summary.refundedTotal)}</dd>
+          </div>
+          <div>
+            <dt>Venta efectiva</dt>
+            <dd>{money(summary.effectiveTotal)}</dd>
+          </div>
+        </dl>
+      </Panel>
 
       <SalesProfitability
         data={d.profitability}
         currency={d.business.currencyCode}
       />
+      <Notice>
+        Las devoluciones incluyen todas las registradas de las ventas
+        del período, incluso las posteriores. Los importes de
+        productos no incluyen propinas.
+      </Notice>
+
+      {!d.summary.orderCount && (
+        <Empty>No hay ventas para los filtros aplicados.</Empty>
+      )}
 
       <div className="rp-grid">
         <Panel title="Por modalidad">
@@ -290,7 +383,7 @@ export function SalesView({
               label: serviceLabels[item.serviceType],
               value: Number(item.salesTotal),
               display: money(item.salesTotal),
-              help: `${number(item.orderCount)} ${isSales ? "ventas" : "órdenes"} · ${number(
+              help: `${number(item.orderCount)} ventas · ${number(
                 item.unitsSold
               )} unidades`,
             }))}
@@ -298,13 +391,27 @@ export function SalesView({
         </Panel>
 
         <Panel title="Productos más vendidos">
+          <p className="rp-muted">
+            {filters.productSort === "AMOUNT"
+              ? "Por mayor importe vendido"
+              : "Por más unidades vendidas"}
+          </p>
           <Ranking
             items={d.topProducts.map((product) => ({
               id: product.productId,
               label: product.productName,
-              value: product.quantitySold,
-              display: `${number(product.quantitySold)} u.`,
-              help: money(product.salesTotal),
+              value:
+                filters.productSort === "AMOUNT"
+                  ? Number(product.salesTotal)
+                  : product.quantitySold,
+              display:
+                filters.productSort === "AMOUNT"
+                  ? money(product.salesTotal)
+                  : `${number(product.quantitySold)} u.`,
+              help:
+                filters.productSort === "AMOUNT"
+                  ? `${number(product.quantitySold)} u.`
+                  : money(product.salesTotal),
             }))}
           />
         </Panel>
@@ -315,8 +422,8 @@ export function SalesView({
           <DataTable
             headers={[
               "Ubicación",
+              "Importe vendido",
               "Ventas",
-              isSales ? "Ventas" : "Órdenes",
               "Unidades",
               "Clientes",
               "Ticket promedio",
@@ -340,13 +447,23 @@ export function SalesView({
         </Panel>
       )}
 
-      <Panel title={isSales ? "Historial de ventas" : "Historial de órdenes cerradas"}>
+      <SalesProducts
+        data={d}
+        session={session}
+        filters={filters}
+        onPage={onProductPage}
+        onPageSize={onProductPageSize}
+        onSort={onProductSort}
+        onOrder={onOrder}
+      />
+
+      <Panel title="Historial de ventas">
         {d.history.sales.length ? (
           <DataTable
             paginate={false}
             headers={[
               "Orden",
-              "Fecha",
+              "Fecha de venta",
               "Ubicación",
               "Modalidad",
               "Mesa / entrega",
@@ -358,11 +475,9 @@ export function SalesView({
             ]}
           >
             {d.history.sales.map((order) => (
-              <tr key={order.orderId}>
+              <tr key={order.saleId}>
                 <td>#{order.orderId}</td>
-                <td>
-                  {dateTime(isSales ? order.soldAt! : order.closedAt, d.business.timezone)}
-                </td>
+                <td>{dateTime(order.soldAt, d.business.timezone)}</td>
                 <td>{order.locationName}</td>
                 <td>{serviceLabels[order.serviceType]}</td>
                 <td>
@@ -377,6 +492,7 @@ export function SalesView({
                   <Button
                     variant="soft"
                     size="sm"
+                    disabled={!canReadOrders}
                     onClick={() => onOrder(order)}
                   >
                     <Eye size={16} aria-hidden="true" />
@@ -387,15 +503,13 @@ export function SalesView({
             ))}
           </DataTable>
         ) : (
-          <Empty>
-            {isSales ? "No hay ventas para los filtros seleccionados." : "No hay ventas cerradas para los filtros seleccionados."}
-          </Empty>
+          <Empty>No hay ventas para los filtros seleccionados.</Empty>
         )}
         <Pager
           pagination={d.history.pagination}
           onPage={onPage}
           onPageSizeChange={onPageSizeChange}
-          itemLabel={isSales ? "ventas" : "órdenes"}
+          itemLabel="ventas"
         />
       </Panel>
     </>

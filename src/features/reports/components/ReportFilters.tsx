@@ -31,6 +31,9 @@ interface Props {
 
   employees: FilterOption[];
   areas: FilterOption[];
+  categories?: FilterOption[];
+  products?: FilterOption[];
+  productsLoading?: boolean;
 
   employeesLoading: boolean;
   areasLoading: boolean;
@@ -50,6 +53,9 @@ export function ReportFilters({
   errors,
   employees,
   areas,
+  categories = [],
+  products = [],
+  productsLoading = false,
   employeesLoading,
   areasLoading,
   onChange,
@@ -61,7 +67,8 @@ export function ReportFilters({
     key: keyof Filters,
     label: string,
     options: FilterOption[],
-    disabled = false
+    disabled = false,
+    searchable = false
   ) => (
     <SelectField
       label={label}
@@ -69,6 +76,8 @@ export function ReportFilters({
       options={options}
       error={errors[key]}
       disabled={disabled}
+      searchable={searchable}
+      searchPlaceholder="Buscar producto…"
       onValueChange={(value) => onChange(key, value)}
     />
   );
@@ -83,7 +92,7 @@ export function ReportFilters({
 
   return (
     <form
-      className="rp-card rp-filters"
+      className={`rp-card rp-filters${tab === "sales" ? " rp-sales-filters" : ""}`}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -153,6 +162,30 @@ export function ReportFilters({
             employeesLoading
           )}
 
+        {tab === "sales" && (
+          <>
+            {select(
+              "categoryId",
+              "Categoría",
+              [
+                { value: "", label: "Todas las categorías" },
+                ...categories,
+              ],
+              productsLoading
+            )}
+            {select(
+              "productId",
+              "Producto",
+              [
+                { value: "", label: "Todos los productos" },
+                ...products,
+              ],
+              productsLoading,
+              true
+            )}
+          </>
+        )}
+
         {tab === "cancellations" && (
           <>
             {select(
@@ -209,7 +242,11 @@ export function ReportFilters({
           Limpiar
         </Button>
 
-        <Button type="submit" className="rp-apply-button">
+        <Button
+          type="submit"
+          className="rp-apply-button"
+          disabled={tab === "sales" && productsLoading}
+        >
           Aplicar filtros
         </Button>
 

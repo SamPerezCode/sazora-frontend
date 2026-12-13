@@ -5,6 +5,107 @@
   min-width: 0;
 }
 
+.rp-applied-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.rp-applied-filters span {
+  padding: 0.3rem 0.65rem;
+  background: var(--sazora-secondary);
+  border: 1px solid var(--sazora-outline);
+  border-radius: 2rem;
+  font-size: 0.75rem;
+}
+.rp-inline-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.rp-inline-metrics dt {
+  color: var(--sazora-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+.rp-inline-metrics dd {
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.rp-product-sort {
+  width: min(100%, 22rem);
+  margin-block: 1rem;
+}
+.rp-page .rp-sales-filters .rp-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rp-page .rp-sales-filters .rp-filter-grid > .rp-field,
+.rp-page .rp-sales-filters .rp-filter-grid > .select-field {
+  width: 100%;
+}
+@media (max-width: 1100px) {
+  .rp-page .rp-sales-filters .rp-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .rp-page .rp-sales-filters .rp-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rp-product-financials {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--sazora-muted);
+  min-width: 12rem;
+}
+.rp-product-financials summary {
+  cursor: pointer;
+}
+.rp-product-financials dl {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.5rem;
+}
+.rp-product-financials dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+.rp-product-financials dd {
+  color: var(--sazora-heading);
+}
+.rp-product-detail.bottom-sheet-modal {
+  width: min(76rem, calc(100vw - 2rem));
+}
+.rp-product-detail-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+.rp-product-detail .rp-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rp-product-detail .rp-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .rp-inline-metrics,
+  .rp-product-detail .rp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-product-detail.bottom-sheet-modal {
+    width: calc(100vw - 1rem);
+  }
+  .rp-product-detail-body {
+    padding: 1rem;
+  }
+}
+
 .rp-toolbar {
   display: flex;
   align-items: end;

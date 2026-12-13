@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 
 import type { AuthSession } from "../../auth/types/auth.types";
-import { hasPermission } from "../../auth/utils/permissions";
+import {
+  hasPermission,
+  hasGlobalLocationAccess,
+} from "../../auth/utils/permissions";
 
 import { useAppShell } from "../../../app/layout/shell-context";
 import { ApiError } from "../../../lib/http/client";
@@ -11,7 +14,11 @@ import { Button } from "../../../components/ui/Button";
 import { SelectField } from "../../../components/forms/SelectField";
 
 import { useRemote } from "../../sales/hooks/usePublicOrders";
-import { useSalesLocations } from "../../sales/hooks/useSalesLocations";
+import {
+  useSalesLocations,
+  assignedSalesLocations,
+  initialSalesLocation,
+} from "../../sales/hooks/useSalesLocations";
 
 import { getEmployees } from "../../employees/services/employee.service";
 
@@ -26,6 +33,7 @@ import { SalesExportButton } from "../components/SalesExportButton";
 import {
   getOverview,
   getSalesReport,
+  getSalesReportFilterOptions,
   getCancellationReport,
   getKitchenReport,
   reportError,
@@ -52,6 +60,10 @@ import { PublicMenuConversion } from "../components/PublicMenuConversion";
 import { ReportFilters } from "../components/ReportFilters";
 
 import { Notice, ReportSkeleton } from "../components/ReportUI";
+import {
+  productFilterOptions,
+  changeSalesFilter,
+} from "../utils/product-sales";
 
 import {
   Overview,
@@ -77,6 +89,8 @@ interface FilterState {
   applied: Filters;
   page: number;
   pageSize: number;
+  productPage: number;
+  productPageSize: number;
   errors: Record<string, string>;
 }
 
@@ -88,6 +102,8 @@ function newState(timezone: string): FilterState {
     applied: filters,
     page: 1,
     pageSize: 20,
+    productPage: 1,
+    productPageSize: 20,
     errors: {},
   };
 }
@@ -144,7 +160,12 @@ function ReportsContext({ session }: { session: AuthSession }) {
 
       const data = await getPublicMenuConversion(
         session,
-        "",
+        hasGlobalLocationAccess(session)
+          ? ""
+          : initialSalesLocation(
+              session,
+              assignedSalesLocations(session)
+            ),
         {
           ...initialFilters("UTC"),
           from: day,
@@ -195,7 +216,12 @@ function ReportsContent({
 }) {
   const locations = useSalesLocations(session);
 
-  const [locationId, setLocationId] = useState("");
+  const globalLocations = hasGlobalLocationAccess(session);
+  const [locationId, setLocationId] = useState(() =>
+    globalLocations
+      ? ""
+      : initialSalesLocation(session, assignedSalesLocations(session))
+  );
   const admin = session.authorization.roles.includes("ADMIN");
 
   const [tab, setTab] = useState<ReportTab>(
@@ -224,13 +250,22 @@ function ReportsContent({
 
   const changeLocation = useCallback(
     (id: string) => {
-      setLocationId(id);
+      setLocationId(
+        id ||
+          (hasGlobalLocationAccess(session)
+            ? ""
+            : initialSalesLocation(
+                session,
+                assignedSalesLocations(session)
+              ))
+      );
       setOrder(null);
 
       setStates((previous) => {
         const reset = (state: FilterState) => ({
           ...state,
           page: 1,
+          productPage: 1,
           errors: {},
         });
 
@@ -256,7 +291,7 @@ function ReportsContent({
         };
       });
     },
-    [setLocationId, setOrder, setStates]
+    [session, setLocationId, setOrder, setStates]
   );
 
   const handleError = useCallback(
@@ -361,7 +396,11 @@ function ReportsContent({
               active.applied,
               active.page,
               signal,
-              active.pageSize
+              active.pageSize,
+              {
+                productPage: active.productPage,
+                productPageSize: active.productPageSize,
+              }
             ),
           } as const;
 
@@ -397,6 +436,8 @@ function ReportsContent({
       active.applied,
       active.page,
       active.pageSize,
+      active.productPage,
+      active.productPageSize,
     ]
   );
 
@@ -408,9 +449,59 @@ function ReportsContent({
     active.applied,
     active.page,
     active.pageSize,
+    active.productPage,
+    active.productPageSize,
   ]);
 
   const report = useReportQuery(key, load, true, handleError);
+
+  const optionFilters = {
+    from: active.draft.from,
+    to: active.draft.to,
+    serviceType: active.draft.serviceType,
+    sourceChannel: active.draft.sourceChannel,
+    openedByMembershipId: active.draft.openedByMembershipId,
+    categoryId: "",
+    productId: "",
+    productSort: "QUANTITY" as const,
+  };
+  const optionKey = JSON.stringify([
+    identity,
+    locationId,
+    optionFilters,
+  ]);
+  const loadOptions = useCallback(
+    (signal: AbortSignal) =>
+      getSalesReportFilterOptions(
+        session,
+        locationId,
+        {
+          from: active.draft.from,
+          to: active.draft.to,
+          serviceType: active.draft.serviceType,
+          sourceChannel: active.draft.sourceChannel,
+          openedByMembershipId: active.draft.openedByMembershipId,
+          categoryId: "",
+          productId: "",
+          productSort: "QUANTITY",
+        },
+        signal
+      ),
+    [
+      session,
+      locationId,
+      active.draft.from,
+      active.draft.to,
+      active.draft.serviceType,
+      active.draft.sourceChannel,
+      active.draft.openedByMembershipId,
+    ]
+  );
+  const salesOptions = useReportQuery(
+    "sales-filter-options:" + optionKey,
+    loadOptions,
+    tab === "sales" && filterSchema.safeParse(active.draft).success
+  );
 
   function update(patch: Partial<FilterState>) {
     setStates((previous) => ({
@@ -470,6 +561,7 @@ function ReportsContent({
       draft: parsed.data,
       applied: parsed.data,
       page: 1,
+      productPage: 1,
       errors: {},
     });
   }
@@ -540,10 +632,14 @@ function ReportsContent({
           value={locationId}
           disabled={locations.loading}
           options={[
-            {
-              value: "",
-              label: "Todas las ubicaciones",
-            },
+            ...(globalLocations
+              ? [
+                  {
+                    value: "",
+                    label: "Todas las ubicaciones",
+                  },
+                ]
+              : []),
             ...locations.options.map((location) => ({
               value: location.id,
               label: location.name + " · " + location.code,
@@ -578,6 +674,11 @@ function ReportsContent({
             extraActions={
               tab === "sales" ? (
                 <SalesExportButton
+                  key={JSON.stringify([
+                    session.business.id,
+                    locationId,
+                    active.applied,
+                  ])}
                   session={session}
                   locationId={locationId}
                   filters={active.applied}
@@ -620,12 +721,33 @@ function ReportsContent({
             }))}
             employeesLoading={employees.loading || !!employees.error}
             areasLoading={areas.loading || !!areas.error}
+            categories={(salesOptions.data?.categories ?? []).map(
+              (category) => ({
+                value: category.id,
+                label: category.name,
+              })
+            )}
+            products={productFilterOptions(
+              salesOptions.data,
+              active.draft.categoryId
+            )}
+            productsLoading={
+              salesOptions.loading || !!salesOptions.error
+            }
             onChange={(field, value) =>
               update({
-                draft: {
-                  ...active.draft,
-                  [field]: value,
-                },
+                draft:
+                  tab === "sales"
+                    ? changeSalesFilter(
+                        active.draft,
+                        field,
+                        value,
+                        salesOptions.data
+                      )
+                    : {
+                        ...active.draft,
+                        [field]: value,
+                      },
                 errors: {},
               })
             }
@@ -644,6 +766,15 @@ function ReportsContent({
               })
             }
           />
+
+          {tab === "sales" && salesOptions.error && (
+            <Alert>
+              {reportError(salesOptions.error)}
+              <Button variant="soft" onClick={salesOptions.retry}>
+                Reintentar categorías y productos
+              </Button>
+            </Alert>
+          )}
 
           {(tab === "sales" || tab === "cancellations") &&
             employees.error && (
@@ -709,11 +840,33 @@ function ReportsContent({
       {report.data?.tab === "sales" && (
         <SalesView
           data={report.data.data}
+          session={session}
+          filters={active.applied}
+          employeeLabel={
+            employees.data?.find(
+              (employee) =>
+                employee.membershipId ===
+                active.applied.openedByMembershipId
+            )?.fullName
+          }
           onOrder={setOrder}
           onPage={(page) => update({ page })}
           onPageSizeChange={(pageSize) =>
             update({ page: 1, pageSize })
           }
+          onProductPage={(productPage) => update({ productPage })}
+          onProductPageSize={(productPageSize) =>
+            update({ productPage: 1, productPageSize })
+          }
+          onProductSort={(productSort) => {
+            setOrder(null);
+            update({
+              applied: { ...active.applied, productSort },
+              draft: { ...active.draft, productSort },
+              page: 1,
+              productPage: 1,
+            });
+          }}
         />
       )}
       {report.data?.tab === "cancellations" && (

@@ -1,6 +1,7 @@
 import type { SalesReportResponse } from "../schemas/reports.schema";
 
-import { amount, number } from "../utils/reports.format";
+import { number } from "../utils/reports.format";
+import { salesAmount } from "../utils/product-sales";
 
 import { Metrics, Notice } from "./ReportUI";
 
@@ -11,7 +12,9 @@ interface Props {
 
 export function SalesProfitability({ data, currency }: Props) {
   const money = (value: string | null) =>
-    value === null ? "No disponible" : amount(value, currency);
+    value === null
+      ? "Sin datos de costo"
+      : salesAmount(value, currency);
 
   return (
     <section
@@ -62,7 +65,9 @@ export function SalesProfitability({ data, currency }: Props) {
             label: "Margen bruto",
             value:
               data.grossMarginPercentage === null
-                ? "No disponible"
+                ? data.unknownCostLineCount
+                  ? "Sin datos de costo"
+                  : "Sin ventas"
                 : data.grossMarginPercentage.replace(".", ",") + " %",
           },
         ]}

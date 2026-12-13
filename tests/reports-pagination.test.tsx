@@ -60,14 +60,20 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  mocks.request
-    .mockReset()
-    .mockResolvedValue({
-      data: {
-        business: { id: "1" },
-        scope: { type: "LOCATION", location: { id: "2" } },
+  mocks.request.mockReset().mockResolvedValue({
+    data: {
+      business: { id: "1" },
+      scope: { type: "LOCATION", location: { id: "2" } },
+      period: { from: "2026-12-01", to: "2026-12-13" },
+      analysis: {
+        filters: {
+          categoryId: null,
+          productId: null,
+          productSort: "QUANTITY",
+        },
       },
-    });
+    },
+  });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -202,6 +208,11 @@ describe("Paginador compartido en informes", () => {
         authorization: {
           roles: ["ADMIN"],
           permissions: ["sales.reports.read"],
+          locationAccess: {
+            hasGlobalAccess: true,
+            defaultLocationId: null,
+            locations: [],
+          },
         },
       } as AuthSession;
       const filters = {
