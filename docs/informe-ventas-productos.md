@@ -2,6 +2,8 @@
 
 En Dashboard e informes → Ventas se conserva el diseño y los controles compartidos. Categoría y Producto usan las opciones históricas del informe, incluidos productos inactivos. Producto permite buscar sin distinguir acentos o mayúsculas. Los resultados cambian al aplicar los filtros; el Excel utiliza los filtros aplicados.
 
+Los listados se alternan entre «Ventas por producto» (selección inicial) e «Historial de ventas». Al ordenar o paginar se mantiene el informe montado, con un aviso de actualización y los listados temporalmente bloqueados. La selección de listado se conserva. Cambiar filtros, sede o sesión oculta los resultados del alcance anterior.
+
 ## Contrato consumido
 
 - `GET /api/sales-reports/history`: sesión personal y permiso `sales.reports.read`; fuente `SALES`, fecha `soldAt`, categorías guardadas al vender.

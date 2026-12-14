@@ -4,6 +4,21 @@
   color: var(--sazora-heading);
   min-width: 0;
 }
+.rp-sales-list-tabs {
+  justify-self: start;
+}
+.rp-sales-refresh {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  padding: 0.65rem 1rem;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  border: 1px solid var(--sazora-outline);
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+}
 
 .rp-applied-filters {
   display: flex;

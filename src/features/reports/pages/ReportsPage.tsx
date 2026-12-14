@@ -453,7 +453,21 @@ function ReportsContent({
     active.productPageSize,
   ]);
 
-  const report = useReportQuery(key, load, true, handleError);
+  // El orden y la paginación actualizan el mismo alcance sin desmontarlo.
+  // Cambiar filtros, sede o usuario sigue ocultando los resultados anteriores.
+  const report = useReportQuery(
+    key,
+    load,
+    true,
+    handleError,
+    tab === "sales"
+      ? JSON.stringify([
+          identity,
+          locationId,
+          { ...active.applied, productSort: undefined },
+        ])
+      : undefined
+  );
 
   const optionFilters = {
     from: active.draft.from,
@@ -809,7 +823,12 @@ function ReportsContent({
           )}
         </>
       )}
-      {report.loading && <ReportSkeleton />}
+      {report.loading && !report.data && <ReportSkeleton />}
+      {report.loading && report.data?.tab === "sales" && (
+        <p role="status" className="rp-sales-refresh">
+          Actualizando ventas…
+        </p>
+      )}
       {report.error && (
         <Alert>
           <p>{reportError(report.error)}</p>
@@ -839,6 +858,7 @@ function ReportsContent({
       )}
       {report.data?.tab === "sales" && (
         <SalesView
+          busy={report.loading}
           data={report.data.data}
           session={session}
           filters={active.applied}

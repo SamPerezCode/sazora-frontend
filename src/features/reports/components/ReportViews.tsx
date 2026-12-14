@@ -1,4 +1,5 @@
 import { Eye } from "lucide-react";
+import { useId, useState } from "react";
 
 import { Button } from "../../../components/ui/Button";
 
@@ -239,6 +240,7 @@ export function Overview({ data: d }: { data: DashboardResponse }) {
 }
 
 export function SalesView({
+  busy = false,
   data: d,
   session,
   filters,
@@ -250,6 +252,7 @@ export function SalesView({
   onProductSort,
   onOrder,
 }: {
+  busy?: boolean;
   data: SalesReportResponse;
   session: AuthSession;
   filters: SalesFilters;
@@ -261,6 +264,10 @@ export function SalesView({
   onProductSort: (sort: SalesFilters["productSort"]) => void;
   onOrder: (row: OrderSelection) => void;
 }) {
+  const listId = useId();
+  const [list, setList] = useState<"products" | "history">(
+    "products"
+  );
   const money = (value: string) =>
     salesAmount(value, d.business.currencyCode);
   const summary = d.analysis.summary;
@@ -392,7 +399,7 @@ export function SalesView({
 
         <Panel title="Productos más vendidos">
           <p className="rp-muted">
-            {filters.productSort === "AMOUNT"
+            {d.analysis.filters.productSort === "AMOUNT"
               ? "Por mayor importe vendido"
               : "Por más unidades vendidas"}
           </p>
@@ -401,15 +408,15 @@ export function SalesView({
               id: product.productId,
               label: product.productName,
               value:
-                filters.productSort === "AMOUNT"
+                d.analysis.filters.productSort === "AMOUNT"
                   ? Number(product.salesTotal)
                   : product.quantitySold,
               display:
-                filters.productSort === "AMOUNT"
+                d.analysis.filters.productSort === "AMOUNT"
                   ? money(product.salesTotal)
                   : `${number(product.quantitySold)} u.`,
               help:
-                filters.productSort === "AMOUNT"
+                d.analysis.filters.productSort === "AMOUNT"
                   ? `${number(product.quantitySold)} u.`
                   : money(product.salesTotal),
             }))}
@@ -447,71 +454,109 @@ export function SalesView({
         </Panel>
       )}
 
-      <SalesProducts
-        data={d}
-        session={session}
-        filters={filters}
-        onPage={onProductPage}
-        onPageSize={onProductPageSize}
-        onSort={onProductSort}
-        onOrder={onOrder}
-      />
-
-      <Panel title="Historial de ventas">
-        {d.history.sales.length ? (
-          <DataTable
-            paginate={false}
-            headers={[
-              "Orden",
-              "Fecha de venta",
-              "Ubicación",
-              "Modalidad",
-              "Mesa / entrega",
-              "Responsable",
-              "Clientes",
-              "Unidades",
-              "Importe",
-              "Acción",
-            ]}
-          >
-            {d.history.sales.map((order) => (
-              <tr key={order.saleId}>
-                <td>#{order.orderId}</td>
-                <td>{dateTime(order.soldAt, d.business.timezone)}</td>
-                <td>{order.locationName}</td>
-                <td>{serviceLabels[order.serviceType]}</td>
-                <td>
-                  {order.restaurantTableName ??
-                    serviceLabels[order.serviceType]}
-                </td>
-                <td>{order.openedByName}</td>
-                <td>{order.customerCount ?? "—"}</td>
-                <td>{number(order.unitsSold)}</td>
-                <td>{money(order.salesTotal)}</td>
-                <td>
-                  <Button
-                    variant="soft"
-                    size="sm"
-                    disabled={!canReadOrders}
-                    onClick={() => onOrder(order)}
-                  >
-                    <Eye size={16} aria-hidden="true" />
-                    Ver detalle
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        ) : (
-          <Empty>No hay ventas para los filtros seleccionados.</Empty>
-        )}
-        <Pager
-          pagination={d.history.pagination}
-          onPage={onPage}
-          onPageSizeChange={onPageSizeChange}
-          itemLabel="ventas"
+      <nav
+        className="rp-tabs rp-sales-list-tabs"
+        aria-label="Listados de ventas"
+      >
+        <button
+          type="button"
+          aria-current={list === "products" ? "page" : undefined}
+          aria-controls={`${listId}-products`}
+          onClick={() => setList("products")}
+        >
+          Ventas por producto
+        </button>
+        <button
+          type="button"
+          aria-current={list === "history" ? "page" : undefined}
+          aria-controls={`${listId}-history`}
+          onClick={() => setList("history")}
+        >
+          Historial de ventas
+        </button>
+      </nav>
+      <div
+        id={`${listId}-products`}
+        hidden={list !== "products"}
+        aria-busy={busy}
+        inert={busy}
+      >
+        <SalesProducts
+          data={d}
+          session={session}
+          filters={filters}
+          onPage={onProductPage}
+          onPageSize={onProductPageSize}
+          onSort={onProductSort}
+          onOrder={onOrder}
         />
-      </Panel>
+      </div>
+      <div
+        id={`${listId}-history`}
+        hidden={list !== "history"}
+        aria-busy={busy}
+        inert={busy}
+      >
+        <Panel title="Historial de ventas">
+          {d.history.sales.length ? (
+            <DataTable
+              paginate={false}
+              headers={[
+                "Orden",
+                "Fecha de venta",
+                "Ubicación",
+                "Modalidad",
+                "Mesa / entrega",
+                "Responsable",
+                "Clientes",
+                "Unidades",
+                "Importe",
+                "Acción",
+              ]}
+            >
+              {d.history.sales.map((order) => (
+                <tr key={order.saleId}>
+                  <td>#{order.orderId}</td>
+                  <td>
+                    {dateTime(order.soldAt, d.business.timezone)}
+                  </td>
+                  <td>{order.locationName}</td>
+                  <td>{serviceLabels[order.serviceType]}</td>
+                  <td>
+                    {order.restaurantTableName ??
+                      serviceLabels[order.serviceType]}
+                  </td>
+                  <td>{order.openedByName}</td>
+                  <td>{order.customerCount ?? "—"}</td>
+                  <td>{number(order.unitsSold)}</td>
+                  <td>{money(order.salesTotal)}</td>
+                  <td>
+                    <Button
+                      variant="soft"
+                      size="sm"
+                      disabled={!canReadOrders}
+                      onClick={() => onOrder(order)}
+                    >
+                      <Eye size={16} aria-hidden="true" />
+                      Ver detalle
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          ) : (
+            <Empty>
+              No hay ventas para los filtros seleccionados.
+            </Empty>
+          )}
+          <Pager
+            pagination={d.history.pagination}
+            onPage={onPage}
+            onPageSizeChange={onPageSizeChange}
+            itemLabel="ventas"
+          />
+        </Panel>
+      </div>
     </>
   );
 }

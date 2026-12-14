@@ -6,13 +6,15 @@ export function useReportQuery<T>(
   key: string,
   loader: (signal: AbortSignal) => Promise<T>,
   enabled = true,
-  onError?: (error: ApiError) => void
+  onError?: (error: ApiError) => void,
+  retainKey?: string
 ) {
   const [revision, setRevision] = useState(0);
 
   const [snapshot, setSnapshot] = useState<{
     key: string;
     revision: number;
+    retainKey?: string;
     data: T | null;
     error: ApiError | null;
   } | null>(null);
@@ -28,6 +30,7 @@ export function useReportQuery<T>(
           setSnapshot({
             key,
             revision,
+            retainKey,
             data,
             error: null,
           });
@@ -48,6 +51,7 @@ export function useReportQuery<T>(
         setSnapshot({
           key,
           revision,
+          retainKey,
           data: null,
           error,
         });
@@ -57,7 +61,7 @@ export function useReportQuery<T>(
     );
 
     return () => controller.abort();
-  }, [key, revision, loader, enabled, onError]);
+  }, [key, revision, loader, enabled, onError, retainKey]);
 
   const current =
     enabled && snapshot?.key === key && snapshot.revision === revision
@@ -65,7 +69,14 @@ export function useReportQuery<T>(
       : null;
 
   return {
-    data: current?.data ?? null,
+    data:
+      current?.data ??
+      (!current &&
+      enabled &&
+      retainKey &&
+      snapshot?.retainKey === retainKey
+        ? snapshot.data
+        : null),
     error: current?.error ?? null,
     loading: enabled && !current,
     retry: () => setRevision((value) => value + 1),
