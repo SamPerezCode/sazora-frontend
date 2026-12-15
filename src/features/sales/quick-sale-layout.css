@@ -1301,3 +1301,184 @@ dialog.quick-sale-dialog .quick-availability-feedback p {
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Tablet: el catálogo ocupa todo el ancho y la cuenta se elige en su pestaña. */
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace .sales-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    padding: 0.4rem 0.75rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-mobile-tabs > button {
+    min-height: 44px;
+    border-radius: 0.65rem;
+    color: var(--sazora-heading);
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-mobile-tabs
+    > button[aria-pressed="true"] {
+    background: var(--sazora-secondary);
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly]
+    > .sales-catalog,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly]
+    > .sales-current {
+    grid-column: 1;
+    grid-row: 1;
+    border-left: 0;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="false"]
+    > .sales-current,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="true"]
+    > .sales-catalog {
+    display: none;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="false"]
+    > .sales-catalog,
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-account="true"]
+    > .sales-current {
+    display: flex;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    max-height: 35%;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--sazora-outline);
+    background: var(--sazora-surface);
+    overflow-y: auto;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    > .quick-payment-total {
+    flex: 1 1 12rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    > .sales-footer-actions {
+    flex: 0 1 20rem;
+    width: auto;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    .sales-footer-actions
+    > .ui-button {
+    width: auto;
+    min-height: 44px;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    .sales-cancellation-actions {
+    width: auto;
+  }
+}
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer {
+    flex-wrap: wrap;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    > [role="alert"] {
+    flex: 1 1 100%;
+  }
+}
+
+/* Cuenta de Caja rápida en tablet: misma superficie y pie que Mesas. */
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-layout[data-readonly]
+    > .sales-current {
+    grid-column: 1;
+    width: 100%;
+    border-left: 0;
+    background: var(--sazora-surface);
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-current > h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    min-height: 3.25rem;
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--sazora-outline);
+    font-size: 0.9rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-current
+    > .sales-lines {
+    flex: 1 1 0%;
+    width: 100%;
+    min-height: 0;
+    padding: 1rem 1.2rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-lines > .mp-empty {
+    min-height: 10rem;
+    padding: 1.5rem;
+    gap: 0.8rem;
+    margin: 0;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer {
+    padding: 0.75rem 1.25rem;
+    align-items: center;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    > .quick-payment-total {
+    flex: 1 1 12rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    .quick-payment-total
+    > summary {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+    gap: 0.2rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    .quick-payment-total-label {
+    font-size: 0.625rem;
+    color: var(--sazora-muted);
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-order-body
+    > .sales-order-footer
+    .quick-payment-total
+    > summary
+    > strong {
+    font-size: 1.45rem;
+    line-height: 1.2;
+  }
+}

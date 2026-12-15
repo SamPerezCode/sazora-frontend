@@ -4079,3 +4079,131 @@ dialog.table-sale-dialog.mp-workspace-summary
     flex: 0 1 auto;
   }
 }
+
+/* Mesas en escritorio: tarjetas de catálogo con la densidad de Caja rápida. */
+.table-product-status {
+  display: none;
+}
+@media (max-width: 63.999rem) {
+  .mp-workspace .sales-table-order .table-product-status {
+    display: block;
+  }
+}
+@media (min-width: 64rem) {
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    gap: 0.65rem;
+    padding: 0.75rem;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    gap: 0.35rem 0.55rem;
+    min-height: 7.5rem;
+    height: auto;
+    padding: 0.7rem;
+    border-radius: 0.75rem;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product
+    > span {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 2rem;
+    height: 2rem;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-content {
+    display: contents;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-content
+    h3 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-content
+    > p {
+    display: none;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .table-product-status {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-bottom {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0.35rem 0 0;
+    padding: 0;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-bottom
+    > strong {
+    width: auto;
+    font-size: 0.85rem;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-bottom
+    .sales-quantity {
+    gap: 0.25rem;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-bottom
+    .sales-icon {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 63.999rem) {
+  .mp-workspace .sales-table-order .table-product-status {
+    display: none;
+  }
+}
+@media (min-width: 64rem) {
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .sales-product-bottom
+    .table-product-availability {
+    display: none;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-table-order
+    .table-product-status {
+    color: var(--sazora-muted);
+  }
+}

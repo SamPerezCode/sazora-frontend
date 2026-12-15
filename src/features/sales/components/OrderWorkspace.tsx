@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useQuickSaleCatalog } from "../hooks/useQuickSaleCatalog";
 import {
   Check,
@@ -117,6 +118,10 @@ export function OrderWorkspace({
   const { session } = useAppShell();
 
   const tableOrder = order.serviceType === "TABLE";
+  const tabletLayout = useMediaQuery(
+    "(min-width: 48rem) and (max-width: 63.999rem)"
+  );
+  const quickTabletFooter = quickSale && tabletLayout && !summary;
 
   const canManage = quickSale
     ? hasPermission(session, "orders.manage")
@@ -1333,6 +1338,11 @@ export function OrderWorkspace({
                   >
                     <h3>{product.name}</h3>
                     {!quickSale && <p>{product.description}</p>}
+                    {tableOrder && (
+                      <small className="table-product-status">
+                        {tableStock(product.id).label}
+                      </small>
+                    )}
                     {quickSale && (
                       <small>
                         {product.isAvailable &&
@@ -1908,7 +1918,7 @@ export function OrderWorkspace({
               </div>
             )}
 
-            {quickSale && orderFooter}
+            {quickSale && !quickTabletFooter && orderFooter}
           </aside>
         </div>
       </div>
@@ -1943,6 +1953,7 @@ export function OrderWorkspace({
       )}
 
       {!quickSale && orderFooter}
+      {quickTabletFooter && orderFooter}
     </div>
   );
 }
