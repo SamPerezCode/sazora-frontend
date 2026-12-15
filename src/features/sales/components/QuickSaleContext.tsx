@@ -70,6 +70,7 @@ export function QuickSaleContext({
     keys: ["orders:*"],
     paused: disabled || paid,
     pollMs: 15_000,
+    keepPreviousData: true,
   });
 
   const sessions = resource.data?.sessions ?? [];
@@ -189,7 +190,15 @@ export function QuickSaleContext({
           }
         >
           {(message || resource.error) && (
-            <p>{message || resource.error}</p>
+            <p
+              className={
+                resource.loading && resource.data
+                  ? "sr-only"
+                  : undefined
+              }
+            >
+              {message || resource.error}
+            </p>
           )}
 
           <Button

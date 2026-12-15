@@ -184,7 +184,7 @@ export function OrderWorkspace({
     canAdd || tableOrder,
     data.location.id,
     blocked,
-    tableOrder
+    tableOrder || quickSale
   );
   const workflowMode = resolveKitchenMode(
     order,
@@ -282,12 +282,19 @@ export function OrderWorkspace({
     }
   }
 
-  function quickQuantityIssue(productId: string, quantity: number) {
+  function quickQuantityIssue(
+    productId: string,
+    quantity: number,
+    displayCached = false
+  ) {
     if (!quickSale || !canAdd) return "";
 
     if (availability.error) return availability.error;
 
-    if (availability.loading || !availability.data) {
+    if (
+      (availability.loading && !displayCached) ||
+      !availability.data
+    ) {
       return "Consultando disponibilidad.";
     }
 
@@ -402,14 +409,15 @@ export function OrderWorkspace({
     if (!quickSale) {
       const stock = tableStock(productId);
       const savedQuantity = prepaid
-        ? items.filter((item) => item.productId === productId)
+        ? items
+            .filter((item) => item.productId === productId)
             .reduce((sum, item) => sum + item.quantity, 0)
         : 0;
-      const nextQuantity = savedQuantity + (draft[productId]?.quantity ?? 0) + 1;
+      const nextQuantity =
+        savedQuantity + (draft[productId]?.quantity ?? 0) + 1;
 
       return stock.available && nextQuantity <= stock.maximum;
     }
-
 
     if (!draft[productId] && draftEntries.length >= 50) {
       return false;
@@ -457,13 +465,19 @@ export function OrderWorkspace({
         Object.keys(quickCustomerErrors).length > 0 ||
         quickNotesInvalid)
     : draftEntries.some(([id, item]) => {
-        if (!data.products.some((product) => product.id === id)) return true;
+        if (!data.products.some((product) => product.id === id))
+          return true;
         if (!prepaid) return false;
         const stock = tableStock(id);
-        const savedQuantity = items.filter((row) => row.productId === id)
+        const savedQuantity = items
+          .filter((row) => row.productId === id)
           .reduce((sum, row) => sum + row.quantity, 0);
-        return availability.loading || !!availability.error || !stock.available ||
-          savedQuantity + item.quantity > stock.maximum;
+        return (
+          availability.loading ||
+          !!availability.error ||
+          !stock.available ||
+          savedQuantity + item.quantity > stock.maximum
+        );
       });
 
   const ticketItems = new Map(
@@ -617,7 +631,8 @@ export function OrderWorkspace({
       {invalidDraft && !quickSale && (
         <p role="alert">
           Revisa la disponibilidad y las cantidades del borrador.
-          Puedes actualizar el catálogo, reducir o retirar productos antes de guardar.
+          Puedes actualizar el catálogo, reducir o retirar productos
+          antes de guardar.
         </p>
       )}
 
@@ -708,7 +723,9 @@ export function OrderWorkspace({
               }
               onClick={async () => {
                 if (
-                  blocked || invalidDraft || (quickSale && !quickPayment?.ready)
+                  blocked ||
+                  invalidDraft ||
+                  (quickSale && !quickPayment?.ready)
                 ) {
                   return;
                 }
@@ -781,7 +798,10 @@ export function OrderWorkspace({
   ) : null;
 
   return (
-    <div className="sales-order-body" data-prepaid-catalog={prepaid && !quickSale}>
+    <div
+      className={`sales-order-body${tableOrder ? " sales-table-order" : ""}`}
+      data-prepaid-catalog={prepaid && !quickSale}
+    >
       {confirmDelivery && directDelivery && (
         <BottomSheet
           id={accountId + "-deliver"}
@@ -1198,7 +1218,30 @@ export function OrderWorkspace({
                 ))}
               </div>
             </div>
-            {canAdd && (quickSale || prepaid) && (
+            {canAdd &&
+              quickSale &&
+              (availability.loading || availability.error) && (
+                <div className="quick-availability-feedback">
+                  {availability.error ? (
+                    <div role="alert">
+                      <p>
+                        {availability.error} Conservamos tu cuenta.
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        disabled={blocked || availability.loading}
+                        onClick={availability.reload}
+                      >
+                        Reintentar
+                      </Button>
+                    </div>
+                  ) : (
+                    <p role="status">Actualizando disponibilidad…</p>
+                  )}
+                </div>
+              )}
+            {canAdd && prepaid && !quickSale && (
               <div className="quick-catalog-status px-3 pb-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <p role="status">
@@ -1272,7 +1315,7 @@ export function OrderWorkspace({
                       : !product.isAvailable ||
                         (quickSale &&
                           canAdd &&
-                          !!quickQuantityIssue(product.id, 1))
+                          !!quickQuantityIssue(product.id, 1, true))
                   }
                 >
                   <Avatar
@@ -1280,23 +1323,23 @@ export function OrderWorkspace({
                     src={resolveFileUrl(product.imageUrl)}
                     size="md"
                   />
-                  <div className="sales-product-content">
+                  <div
+                    className="sales-product-content"
+                    title={
+                      !quickSale
+                        ? product.description || undefined
+                        : undefined
+                    }
+                  >
                     <h3>{product.name}</h3>
                     {!quickSale && <p>{product.description}</p>}
                     {quickSale && (
                       <small>
-                        {product.categoryName}
-                        {" · "}
-                        {product.fulfillmentMode === "READY_TO_SERVE"
-                          ? "Listo para servir"
-                          : "Requiere preparación"}
-                        {" · "}
-                        {canAdd
-                          ? quickQuantityIssue(product.id, 1) ||
-                            "Disponible"
-                          : product.isAvailable
-                            ? "Disponible en catálogo"
-                            : "No disponible"}
+                        {product.isAvailable &&
+                        (!canAdd ||
+                          !quickQuantityIssue(product.id, 1, true))
+                          ? "Disponible"
+                          : "No disponible"}
                       </small>
                     )}
                     <div className="sales-product-bottom">
@@ -1848,8 +1891,14 @@ export function OrderWorkspace({
                     orderId={order.id}
                     printing={resource.printing}
                     disabled={blocked}
-                    pdfEnabled={tableOrder || quickSale || order.sourceChannel === "PUBLIC_MENU"}
-                    agentCopies={order.sourceChannel === "PUBLIC_MENU"}
+                    pdfEnabled={
+                      tableOrder ||
+                      quickSale ||
+                      order.sourceChannel === "PUBLIC_MENU"
+                    }
+                    agentCopies={
+                      order.sourceChannel === "PUBLIC_MENU"
+                    }
                     scope={{
                       businessId: session.business.id,
                       location: data.location,

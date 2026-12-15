@@ -1154,3 +1154,150 @@ dialog.quick-sale-dialog .quick-customer-field > p {
     font-size: 0.8125rem;
   }
 }
+
+/* Actualizar datos no altera el espacio del catálogo ni el modal. */
+dialog.quick-sale-dialog.mp-workspace .sales-catalog {
+  position: relative;
+}
+dialog.quick-sale-dialog .quick-availability-feedback {
+  position: absolute;
+  z-index: 3;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 0.65rem;
+  background: var(--sazora-surface);
+  color: var(--sazora-muted);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 10%);
+  font-size: 0.75rem;
+}
+dialog.quick-sale-dialog .quick-availability-feedback p {
+  margin: 0;
+}
+@media (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace .sales-product-grid {
+    grid-auto-rows: max-content;
+    align-items: stretch;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    grid-template-rows: minmax(1.35em, auto) 2.8em auto;
+    align-content: start;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-content {
+    display: contents;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-content h3 {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-product-content
+    > small {
+    grid-column: 2;
+    grid-row: 2;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.4;
+    min-height: 2.8em;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-bottom {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+    width: auto;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-product-bottom
+    > strong {
+    width: auto;
+    flex: 0 1 auto;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-product-bottom
+    .sales-icon {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* El contenido permanece agrupado: nunca participa como columnas de la tarjeta. */
+@media (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace .sales-product {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 0.65rem;
+    height: auto;
+    min-height: 6.5rem;
+    padding: 0.75rem;
+    align-items: start;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product > span {
+    grid-column: 1;
+    grid-row: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-content {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    gap: 0.3rem;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-content h3 {
+    grid-column: auto;
+    grid-row: auto;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.35;
+  }
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-product-content
+    > small {
+    display: block;
+    grid-column: auto;
+    grid-row: auto;
+    min-height: 1.4em;
+    margin: 0;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-height: 1.4;
+  }
+  dialog.quick-sale-dialog.mp-workspace .sales-product-bottom {
+    grid-column: auto;
+    grid-row: auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+  }
+}
+@media (max-width: 63.999rem) {
+  dialog.quick-sale-dialog.mp-workspace
+    .sales-product-bottom
+    .sales-quantity
+    > span {
+    min-width: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
