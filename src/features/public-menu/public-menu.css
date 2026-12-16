@@ -1,3 +1,8 @@
+/* El menú público no reserva una franja cuando no hay scrollbar. */
+html:has(.pm-root) {
+  scrollbar-gutter: auto;
+}
+
 .pm-root {
   --pm-canvas: #f4f7fb;
   --pm-surface: #ffffff;
@@ -14,6 +19,20 @@
 .pm-root *,
 .pm-select-content * {
   box-sizing: border-box;
+}
+
+.pm-order-menu {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.pm-order-menu > .pm-main {
+  flex: 1 0 auto;
+}
+
+.pm-order-menu > :is(.pm-header, .pm-categories, .pf-footer) {
+  flex-shrink: 0;
 }
 
 .pm-root button,

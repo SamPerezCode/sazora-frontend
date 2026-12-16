@@ -309,7 +309,7 @@ export function MenuContent({
 
   return (
     <div
-      className="pm-root"
+      className="pm-root pm-order-menu"
       style={theme}
       data-has-cart={count > 0 && business.publicOrderingEnabled}
     >
