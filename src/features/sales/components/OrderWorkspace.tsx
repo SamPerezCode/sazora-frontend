@@ -118,6 +118,7 @@ export function OrderWorkspace({
   const { session } = useAppShell();
 
   const tableOrder = order.serviceType === "TABLE";
+  const pickupOrder = !quickSale && order.serviceType === "TAKEAWAY";
   const tabletLayout = useMediaQuery(
     "(min-width: 48rem) and (max-width: 63.999rem)"
   );
@@ -189,7 +190,7 @@ export function OrderWorkspace({
     canAdd || tableOrder,
     data.location.id,
     blocked,
-    tableOrder || quickSale
+    tableOrder || quickSale || pickupOrder
   );
   const workflowMode = resolveKitchenMode(
     order,
@@ -804,7 +805,7 @@ export function OrderWorkspace({
 
   return (
     <div
-      className={`sales-order-body${tableOrder ? " sales-table-order" : ""}`}
+      className={`sales-order-body${tableOrder ? " sales-table-order sales-compact-order" : ""}${pickupOrder ? " sales-pickup-order sales-compact-order" : ""}`}
       data-prepaid-catalog={prepaid && !quickSale}
     >
       {confirmDelivery && directDelivery && (
@@ -1224,7 +1225,7 @@ export function OrderWorkspace({
               </div>
             </div>
             {canAdd &&
-              quickSale &&
+              (quickSale || pickupOrder) &&
               (availability.loading || availability.error) && (
                 <div className="quick-availability-feedback">
                   {availability.error ? (
@@ -1246,7 +1247,7 @@ export function OrderWorkspace({
                   )}
                 </div>
               )}
-            {canAdd && prepaid && !quickSale && (
+            {canAdd && prepaid && !quickSale && !pickupOrder && (
               <div className="quick-catalog-status px-3 pb-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <p role="status">
@@ -1338,7 +1339,7 @@ export function OrderWorkspace({
                   >
                     <h3>{product.name}</h3>
                     {!quickSale && <p>{product.description}</p>}
-                    {tableOrder && (
+                    {(tableOrder || pickupOrder) && (
                       <small className="table-product-status">
                         {tableStock(product.id).label}
                       </small>
