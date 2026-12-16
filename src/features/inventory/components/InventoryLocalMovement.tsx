@@ -40,7 +40,7 @@ export function InventoryLocalMovement({
   const [locationId, setLocation] = useState(initialLocationId);
 
   const [type, setType] = useState<"ADJUSTMENT" | "WASTE" | "RETURN">(
-    "ADJUSTMENT"
+    "ADJUSTMENT",
   );
 
   const [returnKind, setReturn] = useState<
@@ -48,6 +48,7 @@ export function InventoryLocalMovement({
   >("CUSTOMER_RETURN");
 
   const [reason, setReason] = useState("");
+  const [wasteReason, setWasteReason] = useState("OTHER");
   const [reference, setReference] = useState("");
 
   const fresh = (itemId = "") => ({
@@ -61,21 +62,15 @@ export function InventoryLocalMovement({
   const [lines, setLines] = useState(() => [fresh(initialItemId)]);
   const [dirty, setDirty] = useState(false);
 
-  const touch =
-    (setter: (value: string) => void) => (value: string) => {
-      setDirty(true);
-      setter(value);
-    };
+  const touch = (setter: (value: string) => void) => (value: string) => {
+    setDirty(true);
+    setter(value);
+  };
 
-  const update = (
-    key: string,
-    patch: Partial<(typeof lines)[number]>
-  ) => {
+  const update = (key: string, patch: Partial<(typeof lines)[number]>) => {
     setDirty(true);
     setLines((previous) =>
-      previous.map((line) =>
-        line.key === key ? { ...line, ...patch } : line
-      )
+      previous.map((line) => (line.key === key ? { ...line, ...patch } : line)),
     );
   };
 
@@ -92,7 +87,7 @@ export function InventoryLocalMovement({
     return data.balances.find(
       (balance) =>
         balance.inventoryItemId === itemId &&
-        balance.location.id === locationId
+        balance.location.id === locationId,
     );
   }
 
@@ -104,17 +99,14 @@ export function InventoryLocalMovement({
       onClose={onClose}
       onSaved={onSaved}
       prepare={() => {
-        if (
-          !data.locations.some(
-            (location) => location.id === locationId
-          )
-        ) {
+        if (!data.locations.some((location) => location.id === locationId)) {
           throw new Error("Selecciona una ubicación.");
         }
 
         const input = manualInputSchema.parse({
           locationId,
           movementType: type,
+          ...(type === "WASTE" ? { wasteReasonCode: wasteReason } : {}),
           returnKind: type === "RETURN" ? returnKind : null,
           externalReference: reference.trim() || null,
           notes: reason,
@@ -123,17 +115,14 @@ export function InventoryLocalMovement({
 
             if (
               !data.items.some(
-                (item) =>
-                  item.id === line.inventoryItemId && item.isActive
+                (item) => item.id === line.inventoryItemId && item.isActive,
               )
             ) {
               throw new Error("Selecciona artículos activos.");
             }
 
             if (current && unvalued(current)) {
-              throw new Error(
-                "Primero valora la existencia del artículo."
-              );
+              throw new Error("Primero valora la existencia del artículo.");
             }
 
             const needsCost =
@@ -145,9 +134,7 @@ export function InventoryLocalMovement({
               direction: direction(line),
               quantity: line.quantity,
               unitCost:
-                direction(line) === "IN" && needsCost
-                  ? line.unitCost
-                  : null,
+                direction(line) === "IN" && needsCost ? line.unitCost : null,
               notes: null,
             };
           }),
@@ -158,16 +145,15 @@ export function InventoryLocalMovement({
             <div className="grid gap-3">
               <p>
                 {
-                  data.locations.find(
-                    (location) => location.id === locationId
-                  )?.name
+                  data.locations.find((location) => location.id === locationId)
+                    ?.name
                 }{" "}
                 · {reason}
               </p>
 
               {input.lines.map((line) => {
                 const item = data.items.find(
-                  (item) => item.id === line.inventoryItemId
+                  (item) => item.id === line.inventoryItemId,
                 )!;
                 const before = balance(item.id)?.currentStock ?? "0";
 
@@ -175,13 +161,12 @@ export function InventoryLocalMovement({
                   <p key={item.id}>
                     {item.name}:{" "}
                     {line.direction === "IN" ? "Entrada" : "Salida"}{" "}
-                    {quantity(line.quantity, item.baseUnit)}. Saldo
-                    estimado:{" "}
+                    {quantity(line.quantity, item.baseUnit)}. Saldo estimado:{" "}
                     {quantity(
                       line.direction === "IN"
                         ? add(before, line.quantity)
                         : subtract(before, line.quantity),
-                      item.baseUnit
+                      item.baseUnit,
                     )}
                     .
                   </p>
@@ -193,8 +178,7 @@ export function InventoryLocalMovement({
               </Notice>
             </div>
           ),
-          save: (signal: AbortSignal) =>
-            registerManual(session, signal, input),
+          save: (signal: AbortSignal) => registerManual(session, signal, input),
         };
       }}
     >
@@ -214,9 +198,7 @@ export function InventoryLocalMovement({
         <Choice
           label="Tipo de movimiento"
           value={type}
-          onValueChange={touch((value) =>
-            setType(value as typeof type)
-          )}
+          onValueChange={touch((value) => setType(value as typeof type))}
           options={[
             { value: "ADJUSTMENT", label: "Ajuste" },
             { value: "WASTE", label: "Desperdicio" },
@@ -237,7 +219,7 @@ export function InventoryLocalMovement({
             label="Tipo de devolución"
             value={returnKind}
             onValueChange={touch((value) =>
-              setReturn(value as typeof returnKind)
+              setReturn(value as typeof returnKind),
             )}
             options={[
               { value: "CUSTOMER_RETURN", label: "De cliente" },
@@ -247,6 +229,20 @@ export function InventoryLocalMovement({
         )}
       </div>
 
+      {type === "WASTE" && (
+        <Choice
+          label="Motivo de merma"
+          value={wasteReason}
+          onValueChange={touch(setWasteReason)}
+          options={[
+            { value: "EXPIRED", label: "Vencimiento" },
+            { value: "QUALITY_LOSS", label: "Pérdida de calidad" },
+            { value: "DAMAGED", label: "Daño" },
+            { value: "UNUSABLE_SURPLUS", label: "Sobrante no aprovechable" },
+            { value: "OTHER", label: "Otro" },
+          ]}
+        />
+      )}
       <Field
         label="Motivo obligatorio"
         placeholder={
@@ -265,7 +261,7 @@ export function InventoryLocalMovement({
       {lines.map((line) => {
         const current = balance(line.inventoryItemId);
         const item = data.items.find(
-          (item) => item.id === line.inventoryItemId
+          (item) => item.id === line.inventoryItemId,
         );
 
         const needsCost =
@@ -317,9 +313,7 @@ export function InventoryLocalMovement({
                 placeholder="Ej. 2.5"
                 value={line.quantity}
                 decimal
-                onChange={(value) =>
-                  update(line.key, { quantity: value })
-                }
+                onChange={(value) => update(line.key, { quantity: value })}
               />
 
               <Button
@@ -329,7 +323,7 @@ export function InventoryLocalMovement({
                 onClick={() => {
                   setDirty(true);
                   setLines((previous) =>
-                    previous.filter((entry) => entry.key !== line.key)
+                    previous.filter((entry) => entry.key !== line.key),
                   );
                 }}
               >
@@ -340,15 +334,12 @@ export function InventoryLocalMovement({
             {item && (
               <p className="text-sm text-muted">
                 Disponible:{" "}
-                {quantity(
-                  current?.currentStock ?? "0",
-                  item.baseUnit
-                )}{" "}
-                · Promedio:{" "}
+                {quantity(current?.currentStock ?? "0", item.baseUnit)} ·
+                Promedio:{" "}
                 {cost(
                   current?.averageUnitCost ?? null,
                   item.baseUnit,
-                  currency
+                  currency,
                 )}
               </p>
             )}
@@ -359,9 +350,7 @@ export function InventoryLocalMovement({
                 placeholder="Ej. 4500.00"
                 value={line.unitCost}
                 decimal
-                onChange={(value) =>
-                  update(line.key, { unitCost: value })
-                }
+                onChange={(value) => update(line.key, { unitCost: value })}
               />
             )}
           </div>

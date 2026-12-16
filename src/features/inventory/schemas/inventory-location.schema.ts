@@ -16,7 +16,7 @@ const nonnegative = (digits: number) =>
     .trim()
     .regex(
       new RegExp("^(?:0|[1-9]\\d*)(?:\\.\\d{1," + digits + "})?$"),
-      "Usa punto decimal, sin separadores de miles."
+      "Usa punto decimal, sin separadores de miles.",
     );
 
 export const amount = nonnegative(6);
@@ -24,16 +24,12 @@ export const amount = nonnegative(6);
 export const positive = amount.pipe(
   z
     .string()
-    .refine(
-      (value) => fixed(value) > 0n,
-      "El valor debe ser mayor que cero."
-    )
+    .refine((value) => fixed(value) > 0n, "El valor debe ser mayor que cero."),
 );
 
 export const stockQuantity = nonnegative(3);
 
-const nullableText = (max: number) =>
-  z.string().trim().max(max).nullable();
+const nullableText = (max: number) => z.string().trim().max(max).nullable();
 
 export const locationSchema = z.object({
   id,
@@ -111,7 +107,7 @@ export const summarySchema = z.object({
       balanceCount: z.number(),
       unvaluedStockCount: z.number(),
       totalInventoryValue: numeric.nullable(),
-    })
+    }),
   ),
 });
 
@@ -225,16 +221,12 @@ export const itemInputSchema = z
 
     openingUnitCost: z.preprocess(
       (value) =>
-        typeof value === "string" && value.trim() === ""
-          ? null
-          : value,
-      positive.nullable()
+        typeof value === "string" && value.trim() === "" ? null : value,
+      positive.nullable(),
     ),
   })
   .superRefine((value, context) => {
-    const parsedQuantity = stockQuantity.safeParse(
-      value.openingQuantity
-    );
+    const parsedQuantity = stockQuantity.safeParse(value.openingQuantity);
 
     if (!parsedQuantity.success) return;
 
@@ -284,7 +276,7 @@ export const purchaseInputSchema = z
             presentationId: id,
             purchasedQuantity: stockQuantity.refine(
               (value) => fixed(value) > 0n,
-              "La cantidad debe ser mayor que cero."
+              "La cantidad debe ser mayor que cero.",
             ),
             grossCost: positive,
             discountAmount: amount,
@@ -304,15 +296,15 @@ export const purchaseInputSchema = z
                 message: "Revisa el descuento y el costo neto.",
               });
             }
-          })
+          }),
       )
       .min(1)
       .max(100),
   })
   .superRefine((value, context) => {
     if (
-      new Set(value.lines.map((line) => line.inventoryItemId))
-        .size !== value.lines.length
+      new Set(value.lines.map((line) => line.inventoryItemId)).size !==
+      value.lines.length
     ) {
       context.addIssue({
         code: "custom",
@@ -335,15 +327,12 @@ export const manualInputSchema = z
   .object({
     locationId: id,
     movementType: z.enum(["ADJUSTMENT", "WASTE", "RETURN"]),
-    returnKind: z
-      .enum(["CUSTOMER_RETURN", "SUPPLIER_RETURN"])
-      .nullable(),
+    wasteReasonCode: z
+      .enum(["EXPIRED", "QUALITY_LOSS", "DAMAGED", "UNUSABLE_SURPLUS", "OTHER"])
+      .optional(),
+    returnKind: z.enum(["CUSTOMER_RETURN", "SUPPLIER_RETURN"]).nullable(),
     externalReference: nullableText(120),
-    notes: z
-      .string()
-      .trim()
-      .min(1, "El motivo es obligatorio.")
-      .max(500),
+    notes: z.string().trim().min(1, "El motivo es obligatorio.").max(500),
     lines: z
       .array(
         z.object({
@@ -351,19 +340,19 @@ export const manualInputSchema = z
           direction: z.enum(["IN", "OUT"]),
           quantity: stockQuantity.refine(
             (value) => fixed(value) > 0n,
-            "La cantidad debe ser mayor que cero."
+            "La cantidad debe ser mayor que cero.",
           ),
           unitCost: positive.nullable(),
           notes: nullableText(500),
-        })
+        }),
       )
       .min(1)
       .max(100),
   })
   .superRefine((value, context) => {
     if (
-      new Set(value.lines.map((line) => line.inventoryItemId))
-        .size !== value.lines.length
+      new Set(value.lines.map((line) => line.inventoryItemId)).size !==
+      value.lines.length
     ) {
       context.addIssue({
         code: "custom",
@@ -371,10 +360,7 @@ export const manualInputSchema = z
       });
     }
 
-    if (
-      (value.movementType === "RETURN") !==
-      (value.returnKind !== null)
-    ) {
+    if ((value.movementType === "RETURN") !== (value.returnKind !== null)) {
       context.addIssue({
         code: "custom",
         message: "Revisa el tipo de devolución.",
@@ -386,8 +372,7 @@ export const manualInputSchema = z
         ((value.movementType === "WASTE" ||
           value.returnKind === "SUPPLIER_RETURN") &&
           line.direction !== "OUT") ||
-        (value.returnKind === "CUSTOMER_RETURN" &&
-          line.direction !== "IN") ||
+        (value.returnKind === "CUSTOMER_RETURN" && line.direction !== "IN") ||
         (line.direction === "OUT" && line.unitCost !== null)
       ) {
         context.addIssue({

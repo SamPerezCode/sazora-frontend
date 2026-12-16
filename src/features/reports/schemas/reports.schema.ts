@@ -80,13 +80,24 @@ export const overviewSchema = dashboardSchema.extend({
   }),
 
   ordersInProgress: z.array(
-    dashboardSchema.shape.ordersInProgress.element.extend(
-      locationFields
-    )
+    dashboardSchema.shape.ordersInProgress.element.extend(locationFields),
   ),
 });
 
 export const salesProfitabilitySchema = z.object({
+  wasteAdjustment: z
+    .object({
+      status: z.enum(["AVAILABLE", "INCOMPLETE_COSTS", "NOT_COMPARABLE"]),
+      reason: z
+        .enum(["SALES_ONLY_FILTERS", "PRODUCT_ATTRIBUTION_UNAVAILABLE"])
+        .nullable(),
+      dateBasis: z.literal("WASTE_RECORDED_AT"),
+      lossCost: decimal.nullable(),
+      knownLossCost: decimal.nullable(),
+      unvaluedLineCount: count.nullable(),
+      profitAfterWaste: decimal.nullable(),
+    })
+    .optional(),
   dateBasis: z.literal("SOLD_AT"),
   netSalesBeforeRefunds: decimal,
   refundedNetAmount: decimal,
@@ -154,7 +165,7 @@ export const salesAnalysisSchema = z.object({
   filterOptions: z.object({
     categories: z.array(z.object({ id, name: z.string() })),
     products: z.array(
-      z.object({ id, name: z.string(), categoryId: id.nullable() })
+      z.object({ id, name: z.string(), categoryId: id.nullable() }),
     ),
   }),
 });
@@ -174,10 +185,10 @@ export const salesReportSchema = z.object({
     z.object({
       serviceType: serviceTypeSchema,
       ...salesMetrics,
-    })
+    }),
   ),
   bySourceChannel: z.array(
-    z.object({ sourceChannel: sourceChannelSchema, ...salesMetrics })
+    z.object({ sourceChannel: sourceChannelSchema, ...salesMetrics }),
   ),
 
   byLocation: z.array(
@@ -187,13 +198,13 @@ export const salesReportSchema = z.object({
       servedCustomers: count,
       averageTicket: decimal,
       salesPercentage: decimal,
-    })
+    }),
   ),
 
   topProducts: z.array(
     dashboardSchema.shape.topProducts.element.extend({
       orderCount: count,
-    })
+    }),
   ),
 
   history: z.object({
@@ -218,7 +229,7 @@ export const salesReportSchema = z.object({
         confirmedAt: timestamp.nullable(),
         deliveredAt: timestamp.nullable(),
         closedAt: timestamp.nullable(),
-      })
+      }),
     ),
 
     pagination: paginationSchema,
@@ -227,10 +238,7 @@ export const salesReportSchema = z.object({
   financialSource: z.literal("SALES"),
 });
 
-export const eventTypeSchema = z.enum([
-  "FULL_ITEM",
-  "PARTIAL_QUANTITY",
-]);
+export const eventTypeSchema = z.enum(["FULL_ITEM", "PARTIAL_QUANTITY"]);
 
 const cancellationMetrics = {
   cancelledOrderCount: count,
@@ -282,7 +290,7 @@ export const cancellationReportSchema = z.object({
     z.object({
       ...locationFields,
       ...cancellationMetrics,
-    })
+    }),
   ),
 
   history: z.object({
@@ -345,7 +353,7 @@ export const kitchenReportSchema = z.object({
     z.object({
       ...locationFields,
       modes: z.array(modeMetrics),
-    })
+    }),
   ),
 
   byPreparationArea: z.array(
@@ -353,7 +361,7 @@ export const kitchenReportSchema = z.object({
       preparationAreaId: id,
       preparationAreaName: z.string(),
       modes: z.array(modeMetrics),
-    })
+    }),
   ),
 
   periodBasis: z.literal("KITCHEN_ITEM_CREATED_AT"),
@@ -362,7 +370,7 @@ export const kitchenReportSchema = z.object({
     z.enum([
       "PRINT_ONLY_NO_PREPARATION_TIMESTAMPS",
       "READY_TO_SERVE_NO_PREPARATION_DURATION",
-    ])
+    ]),
   ),
 });
 
@@ -374,9 +382,7 @@ const range = z.object({
 export const filterSchema = range
   .extend({
     serviceType: z.union([serviceTypeSchema, z.literal("")]),
-    sourceChannel: z
-      .union([sourceChannelSchema, z.literal("")])
-      .default(""),
+    sourceChannel: z.union([sourceChannelSchema, z.literal("")]).default(""),
     openedByMembershipId: z.union([id, z.literal("")]),
     categoryId: z.union([id, z.literal("")]).default(""),
     productId: z.union([id, z.literal("")]).default(""),
@@ -418,9 +424,7 @@ export type KitchenOperationReportResponse = z.infer<
   typeof kitchenReportSchema
 >;
 
-export type CancellationEvent = z.infer<
-  typeof cancellationEventSchema
->;
+export type CancellationEvent = z.infer<typeof cancellationEventSchema>;
 export type ReportFilters = z.infer<typeof filterSchema>;
 
 export type SalesFilters = Pick<
@@ -436,9 +440,7 @@ export type SalesFilters = Pick<
 >;
 
 export type ProductSalesRow = z.infer<typeof productSalesRowSchema>;
-export type ProductSalesDetailRow = z.infer<
-  typeof productSalesDetailSchema
->;
+export type ProductSalesDetailRow = z.infer<typeof productSalesDetailSchema>;
 export type SalesReportOptions = z.infer<
   typeof salesAnalysisSchema
 >["filterOptions"];
@@ -452,11 +454,7 @@ export type SalesReportPages = {
 
 export type CancellationFilters = Pick<
   ReportFilters,
-  | "from"
-  | "to"
-  | "serviceType"
-  | "cancelledByMembershipId"
-  | "eventType"
+  "from" | "to" | "serviceType" | "cancelledByMembershipId" | "eventType"
 >;
 
 export type KitchenFilters = Pick<
@@ -465,15 +463,12 @@ export type KitchenFilters = Pick<
 >;
 
 export type ReportTab =
-  "summary" | "sales" | "cancellations" | "kitchen" | "conversion";
+  "summary" | "sales" | "cancellations" | "kitchen" | "conversion" | "waste";
 
 const rate = z
   .string()
   .regex(/^\d+(?:\.\d+)?$/)
-  .refine(
-    (value) => Number(value) <= 100,
-    "Porcentaje fuera de rango."
-  );
+  .refine((value) => Number(value) <= 100, "Porcentaje fuera de rango.");
 
 export const publicMenuConversionSchema = z.object({
   ...base,

@@ -1,3 +1,4 @@
+import { WasteReport } from "../components/WasteReport";
 import { useCallback, useMemo, useState } from "react";
 
 import type { AuthSession } from "../../auth/types/auth.types";
@@ -79,6 +80,7 @@ import "../reports.css";
 const tabs: { id: ReportTab; label: string }[] = [
   { id: "summary", label: "Resumen" },
   { id: "sales", label: "Ventas" },
+  { id: "waste", label: "Mermas y desperdicios" },
   { id: "cancellations", label: "Cancelaciones" },
   { id: "kitchen", label: "Cocina" },
   { id: "conversion", label: "Conversión del menú" },
@@ -111,13 +113,8 @@ function newState(timezone: string): FilterState {
 export function ReportsPage() {
   const { session, settings } = useAppShell();
 
-  if (
-    !session.accessToken ||
-    !hasPermission(session, "sales.reports.read")
-  ) {
-    return (
-      <Alert>No tienes permisos para consultar estos informes.</Alert>
-    );
+  if (!session.accessToken || !hasPermission(session, "sales.reports.read")) {
+    return <Alert>No tienes permisos para consultar estos informes.</Alert>;
   }
 
   if (settings.loading) return <ReportSkeleton />;
@@ -162,21 +159,18 @@ function ReportsContext({ session }: { session: AuthSession }) {
         session,
         hasGlobalLocationAccess(session)
           ? ""
-          : initialSalesLocation(
-              session,
-              assignedSalesLocations(session)
-            ),
+          : initialSalesLocation(session, assignedSalesLocations(session)),
         {
           ...initialFilters("UTC"),
           from: day,
           to: day,
         },
-        signal
+        signal,
       );
 
       return data.business;
     },
-    [session]
+    [session],
   );
 
   const resource = useRemote(load);
@@ -186,8 +180,7 @@ function ReportsContext({ session }: { session: AuthSession }) {
   if (!resource.data || resource.error) {
     return (
       <Alert>
-        {resource.error ||
-          "No pudimos consultar el contexto del informe."}
+        {resource.error || "No pudimos consultar el contexto del informe."}
 
         <Button variant="soft" onClick={resource.reload}>
           Reintentar
@@ -220,18 +213,15 @@ function ReportsContent({
   const [locationId, setLocationId] = useState(() =>
     globalLocations
       ? ""
-      : initialSalesLocation(session, assignedSalesLocations(session))
+      : initialSalesLocation(session, assignedSalesLocations(session)),
   );
   const admin = session.authorization.roles.includes("ADMIN");
 
-  const [tab, setTab] = useState<ReportTab>(
-    admin ? "summary" : "conversion"
-  );
-  const [states, setStates] = useState<
-    Record<ReportTab, FilterState>
-  >(() => ({
+  const [tab, setTab] = useState<ReportTab>(admin ? "summary" : "conversion");
+  const [states, setStates] = useState<Record<ReportTab, FilterState>>(() => ({
     summary: newState(timezone),
     sales: newState(timezone),
+    waste: newState(timezone),
     cancellations: newState(timezone),
     kitchen: newState(timezone),
     conversion: newState(timezone),
@@ -254,10 +244,7 @@ function ReportsContent({
         id ||
           (hasGlobalLocationAccess(session)
             ? ""
-            : initialSalesLocation(
-                session,
-                assignedSalesLocations(session)
-              ))
+            : initialSalesLocation(session, assignedSalesLocations(session))),
       );
       setOrder(null);
 
@@ -272,6 +259,7 @@ function ReportsContent({
         return {
           summary: reset(previous.summary),
           sales: reset(previous.sales),
+          waste: reset(previous.waste),
           cancellations: reset(previous.cancellations),
           conversion: reset(previous.conversion),
 
@@ -291,7 +279,7 @@ function ReportsContent({
         };
       });
     },
-    [session, setLocationId, setOrder, setStates]
+    [session, setLocationId, setOrder, setStates],
   );
 
   const handleError = useCallback(
@@ -331,25 +319,24 @@ function ReportsContent({
               error.errors.map((entry) => [
                 entry.field.replace(/^query\./, ""),
                 entry.message,
-              ])
+              ]),
             ),
           },
         }));
       }
     },
-    [changeLocation, tab, setNotice, setStates]
+    [changeLocation, tab, setNotice, setStates],
   );
 
   const loadEmployees = useCallback(
-    (signal: AbortSignal) =>
-      getEmployees(session.accessToken, signal),
-    [session.accessToken]
+    (signal: AbortSignal) => getEmployees(session.accessToken, signal),
+    [session.accessToken],
   );
 
   const employees = useReportQuery(
     identity + ":report-employees",
     loadEmployees,
-    tab === "sales" || tab === "cancellations"
+    tab === "sales" || tab === "cancellations",
   );
 
   const loadAreas = useCallback(
@@ -358,19 +345,21 @@ function ReportsContent({
         ...(locationId ? { locationId } : {}),
         activeOnly: true,
       }),
-    [session.accessToken, locationId]
+    [session.accessToken, locationId],
   );
 
   const areas = useReportQuery(
     identity + ":report-areas:" + (locationId || "all"),
     loadAreas,
     tab === "kitchen",
-    handleError
+    handleError,
   );
 
   const load = useCallback(
     async (signal: AbortSignal) => {
       switch (tab) {
+        case "waste":
+          return { tab, data: null } as const;
         case "conversion":
           return {
             tab,
@@ -378,7 +367,7 @@ function ReportsContent({
               session,
               locationId,
               active.applied,
-              signal
+              signal,
             ),
           } as const;
         case "summary":
@@ -400,7 +389,7 @@ function ReportsContent({
               {
                 productPage: active.productPage,
                 productPageSize: active.productPageSize,
-              }
+              },
             ),
           } as const;
 
@@ -413,7 +402,7 @@ function ReportsContent({
               active.applied,
               active.page,
               signal,
-              active.pageSize
+              active.pageSize,
             ),
           } as const;
 
@@ -424,7 +413,7 @@ function ReportsContent({
               session,
               locationId,
               active.applied,
-              signal
+              signal,
             ),
           } as const;
       }
@@ -438,7 +427,7 @@ function ReportsContent({
       active.pageSize,
       active.productPage,
       active.productPageSize,
-    ]
+    ],
   );
 
   const key = JSON.stringify([
@@ -458,7 +447,7 @@ function ReportsContent({
   const report = useReportQuery(
     key,
     load,
-    true,
+    tab !== "waste",
     handleError,
     tab === "sales"
       ? JSON.stringify([
@@ -466,7 +455,7 @@ function ReportsContent({
           locationId,
           { ...active.applied, productSort: undefined },
         ])
-      : undefined
+      : undefined,
   );
 
   const optionFilters = {
@@ -479,11 +468,7 @@ function ReportsContent({
     productId: "",
     productSort: "QUANTITY" as const,
   };
-  const optionKey = JSON.stringify([
-    identity,
-    locationId,
-    optionFilters,
-  ]);
+  const optionKey = JSON.stringify([identity, locationId, optionFilters]);
   const loadOptions = useCallback(
     (signal: AbortSignal) =>
       getSalesReportFilterOptions(
@@ -499,7 +484,7 @@ function ReportsContent({
           productId: "",
           productSort: "QUANTITY",
         },
-        signal
+        signal,
       ),
     [
       session,
@@ -509,12 +494,12 @@ function ReportsContent({
       active.draft.serviceType,
       active.draft.sourceChannel,
       active.draft.openedByMembershipId,
-    ]
+    ],
   );
   const salesOptions = useReportQuery(
     "sales-filter-options:" + optionKey,
     loadOptions,
-    tab === "sales" && filterSchema.safeParse(active.draft).success
+    tab === "sales" && filterSchema.safeParse(active.draft).success,
   );
 
   function update(patch: Partial<FilterState>) {
@@ -537,7 +522,7 @@ function ReportsContent({
           parsed.error.issues.map((issue) => [
             String(issue.path[0]),
             issue.message,
-          ])
+          ]),
         ),
       });
 
@@ -553,9 +538,7 @@ function ReportsContent({
         (area) =>
           area.id === selectedArea &&
           (!locationId ||
-            area.locations.some(
-              (location) => location.id === locationId
-            ))
+            area.locations.some((location) => location.id === locationId)),
       )
     ) {
       update({
@@ -581,7 +564,7 @@ function ReportsContent({
   }
 
   const selectedLocation = locations.options.find(
-    (location) => location.id === locationId
+    (location) => location.id === locationId,
   );
 
   const scope = useMemo(
@@ -596,35 +579,32 @@ function ReportsContent({
             },
           }
         : null,
-    [order, session.business.id]
+    [order, session.business.id],
   );
 
   const formatAmount = useCallback(
     (value: string) => amount(value, currency),
-    [currency]
+    [currency],
   );
 
   const formatDate = useCallback(
     (value: string) => dateTime(value, timezone),
-    [timezone]
+    [timezone],
   );
 
   return (
     <div
       className={
-        tab === "conversion"
-          ? "rp-page rp-conversion-page"
-          : "rp-page"
+        tab === "conversion" ? "rp-page rp-conversion-page" : "rp-page"
       }
     >
       <div className="rp-toolbar">
         <nav className="rp-tabs" aria-label="Informes">
           {tabs
-            .filter(
-              (item) =>
-                admin ||
-                item.id === "sales" ||
-                item.id === "conversion"
+            .filter((item) =>
+              item.id === "waste"
+                ? hasPermission(session, "inventory.reports.read")
+                : admin || item.id === "sales" || item.id === "conversion",
             )
             .map((item) => (
               <button
@@ -641,37 +621,41 @@ function ReportsContent({
             ))}
         </nav>
 
-        <SelectField
-          label="Ubicación"
-          value={locationId}
-          disabled={locations.loading}
-          options={[
-            ...(globalLocations
-              ? [
-                  {
-                    value: "",
-                    label: "Todas las ubicaciones",
-                  },
-                ]
-              : []),
-            ...locations.options.map((location) => ({
-              value: location.id,
-              label: location.name + " · " + location.code,
-            })),
-          ]}
-          onValueChange={(id) => {
-            setNotice("");
-            changeLocation(id);
-          }}
-        />
+        {tab !== "waste" && (
+          <SelectField
+            label="Ubicación"
+            value={locationId}
+            disabled={locations.loading}
+            options={[
+              ...(globalLocations
+                ? [
+                    {
+                      value: "",
+                      label: "Todas las ubicaciones",
+                    },
+                  ]
+                : []),
+              ...locations.options.map((location) => ({
+                value: location.id,
+                label: location.name + " · " + location.code,
+              })),
+            ]}
+            onValueChange={(id) => {
+              setNotice("");
+              changeLocation(id);
+            }}
+          />
+        )}
       </div>
-      <p className="rp-muted">
-        {locationId
-          ? selectedLocation
-            ? selectedLocation.name + " · " + selectedLocation.code
-            : "Ubicación seleccionada"
-          : "Todas las ubicaciones"}
-      </p>
+      {tab !== "waste" && (
+        <p className="rp-muted">
+          {locationId
+            ? selectedLocation
+              ? selectedLocation.name + " · " + selectedLocation.code
+              : "Ubicación seleccionada"
+            : "Todas las ubicaciones"}
+        </p>
+      )}
       {locations.error && (
         <Alert>
           {locations.error}
@@ -682,7 +666,7 @@ function ReportsContent({
         </Alert>
       )}
       {notice && <Notice>{notice}</Notice>}
-      {tab !== "summary" && (
+      {tab !== "summary" && tab !== "waste" && (
         <>
           <ReportFilters
             extraActions={
@@ -724,12 +708,10 @@ function ReportsContent({
                   " · " +
                   area.locations
                     .filter(
-                      (location) =>
-                        location.locationType === "POINT_OF_SALE"
+                      (location) => location.locationType === "POINT_OF_SALE",
                     )
                     .map(
-                      (location) =>
-                        location.name + " (" + location.code + ")"
+                      (location) => location.name + " (" + location.code + ")",
                     )
                     .join(", "),
             }))}
@@ -739,15 +721,13 @@ function ReportsContent({
               (category) => ({
                 value: category.id,
                 label: category.name,
-              })
+              }),
             )}
             products={productFilterOptions(
               salesOptions.data,
-              active.draft.categoryId
+              active.draft.categoryId,
             )}
-            productsLoading={
-              salesOptions.loading || !!salesOptions.error
-            }
+            productsLoading={salesOptions.loading || !!salesOptions.error}
             onChange={(field, value) =>
               update({
                 draft:
@@ -756,7 +736,7 @@ function ReportsContent({
                         active.draft,
                         field,
                         value,
-                        salesOptions.data
+                        salesOptions.data,
                       )
                     : {
                         ...active.draft,
@@ -790,23 +770,22 @@ function ReportsContent({
             </Alert>
           )}
 
-          {(tab === "sales" || tab === "cancellations") &&
-            employees.error && (
-              <Alert>
-                {reportError(employees.error)}
+          {(tab === "sales" || tab === "cancellations") && employees.error && (
+            <Alert>
+              {reportError(employees.error)}
 
-                <Button variant="soft" onClick={employees.retry}>
-                  Reintentar empleados
-                </Button>
-              </Alert>
-            )}
+              <Button variant="soft" onClick={employees.retry}>
+                Reintentar empleados
+              </Button>
+            </Alert>
+          )}
 
           {tab === "kitchen" && (
             <>
               {!locationId && (
                 <Notice>
-                  Las áreas pueden estar asignadas a varias sedes. Sus
-                  nombres indican las ubicaciones asociadas.
+                  Las áreas pueden estar asignadas a varias sedes. Sus nombres
+                  indican las ubicaciones asociadas.
                 </Notice>
               )}
 
@@ -823,6 +802,7 @@ function ReportsContent({
           )}
         </>
       )}
+      {tab === "waste" && <WasteReport session={session} timezone={timezone} />}
       {report.loading && !report.data && <ReportSkeleton />}
       {report.loading && report.data?.tab === "sales" && (
         <p role="status" className="rp-sales-refresh">
@@ -841,21 +821,18 @@ function ReportsContent({
             </ul>
           )}
 
-          {report.error.status !== 401 &&
-            report.error.status !== 403 && (
-              <Button variant="soft" onClick={report.retry}>
-                Reintentar
-              </Button>
-            )}
+          {report.error.status !== 401 && report.error.status !== 403 && (
+            <Button variant="soft" onClick={report.retry}>
+              Reintentar
+            </Button>
+          )}
         </Alert>
       )}
 
       {report.data?.tab === "conversion" && (
         <PublicMenuConversion data={report.data.data} />
       )}
-      {report.data?.tab === "summary" && (
-        <Overview data={report.data.data} />
-      )}
+      {report.data?.tab === "summary" && <Overview data={report.data.data} />}
       {report.data?.tab === "sales" && (
         <SalesView
           busy={report.loading}
@@ -865,15 +842,12 @@ function ReportsContent({
           employeeLabel={
             employees.data?.find(
               (employee) =>
-                employee.membershipId ===
-                active.applied.openedByMembershipId
+                employee.membershipId === active.applied.openedByMembershipId,
             )?.fullName
           }
           onOrder={setOrder}
           onPage={(page) => update({ page })}
-          onPageSizeChange={(pageSize) =>
-            update({ page: 1, pageSize })
-          }
+          onPageSizeChange={(pageSize) => update({ page: 1, pageSize })}
           onProductPage={(productPage) => update({ productPage })}
           onProductPageSize={(productPageSize) =>
             update({ productPage: 1, productPageSize })
@@ -894,21 +868,19 @@ function ReportsContent({
           data={report.data.data}
           onOrder={setOrder}
           onPage={(page) => update({ page })}
-          onPageSizeChange={(pageSize) =>
-            update({ page: 1, pageSize })
-          }
+          onPageSizeChange={(pageSize) => update({ page: 1, pageSize })}
         />
       )}
       {report.data?.tab === "kitchen" && (
         <KitchenView data={report.data.data} />
       )}
-      {report.data && (
+      {report.data?.data && (
         <footer className="rp-footer">
           <span>
             Actualizado:{" "}
             {dateTime(
               report.data.data.generatedAt,
-              report.data.data.business.timezone
+              report.data.data.business.timezone,
             )}
           </span>
 
