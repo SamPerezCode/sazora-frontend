@@ -654,7 +654,11 @@
 
 .pm-product-cover {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
+}
+
+.pm-product-cover img {
+  object-fit: contain;
 }
 
 .pm-counter {

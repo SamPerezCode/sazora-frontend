@@ -359,10 +359,14 @@
   min-width: 0;
 }
 .ps-root .ps-reading-product .pm-image {
-  width: 5.8rem;
-  height: 5.8rem;
+  width: 8rem;
+  height: auto;
+  aspect-ratio: 4 / 3;
   border-radius: 0.7rem;
   flex: 0 0 auto;
+}
+.ps-root .ps-reading-product .pm-image img {
+  object-fit: contain;
 }
 .ps-root .ps-reading-product > div {
   min-width: 0;
@@ -461,9 +465,37 @@
     grid-template-columns: 1fr;
   }
   .ps-root .ps-reading-product .pm-image {
-    width: 5rem;
-    height: 5.5rem;
+    width: 7rem;
   }
+}
+
+/* Ambos carruseles conservan la imagen completa y separan los controles. */
+.ps-root .ps-highlights {
+  aspect-ratio: auto;
+  background: var(--ps-green);
+}
+.ps-root .ps-hero-image {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  background: var(--ps-card);
+}
+.ps-root .ps-hero-image img {
+  object-fit: contain;
+}
+.ps-root .ps-hero-shade {
+  display: none;
+}
+.ps-root .ps-hero-caption {
+  position: static;
+  padding: 1rem 1.25rem;
+}
+.ps-root .ps-hero-caption h2 {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+.ps-root .ps-slider-controls {
+  position: static;
+  padding: 0 1.25rem 1rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ps-root :is(.ps-order-link, .ps-menu-link, .ps-contact-links a) {
