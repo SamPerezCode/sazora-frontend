@@ -325,7 +325,6 @@ export function MenuContent({
               <div>
                 <h1>{business.name}</h1>
                 {business.tagline && <p>{business.tagline}</p>}
-                {location && <small>{location.name}</small>}
               </div>
             </div>
 

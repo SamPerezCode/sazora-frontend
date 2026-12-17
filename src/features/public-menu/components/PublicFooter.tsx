@@ -3,7 +3,6 @@ import type {
   PublicMenu,
 } from "../schemas/public-menu.schema";
 import { publicContact } from "../utils/public-site";
-import { MenuImage } from "./MenuImage";
 import "../public-footer.css";
 
 export function PublicFooter({
@@ -26,17 +25,6 @@ export function PublicFooter({
     >
       <div className="pf-inner">
         <div className="pf-grid">
-          <div className="pf-brand-column">
-            <div className="pf-brand">
-              <MenuImage
-                src={business.logoUrl}
-                alt=""
-                className="pf-logo"
-              />
-              <strong>{business.name}</strong>
-            </div>
-            {business.tagline && <p>{business.tagline}</p>}
-          </div>
           <div className="pf-column">
             <h2>Contacto</h2>
             <div className="pf-contact-details">

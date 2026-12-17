@@ -29,10 +29,56 @@ html:has(.pm-root) {
 
 .pm-order-menu > .pm-main {
   flex: 1 0 auto;
+  margin-block: 1rem 1.5rem;
 }
 
 .pm-order-menu > :is(.pm-header, .pm-categories, .pf-footer) {
   flex-shrink: 0;
+}
+
+.pm-order-menu > .pm-header {
+  padding-block: 1rem 1.25rem;
+}
+
+.pm-order-menu .pm-brand p {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.pm-order-menu .pm-brand small {
+  margin-top: 0.25rem;
+}
+
+.pm-order-menu .pm-contact {
+  margin-top: 0.65rem;
+  row-gap: 0.4rem;
+}
+
+.pm-order-menu:has(> .pm-categories) > .pm-header {
+  padding-bottom: 3rem;
+}
+
+.pm-order-menu .pm-search {
+  margin-block: 0 1.25rem;
+}
+
+.pm-order-menu .pm-empty {
+  padding-block: 1.5rem;
+}
+
+.pm-order-menu > .pf-footer {
+  padding-top: 1.25rem;
+}
+
+@media (max-width: 36rem) {
+  .pm-order-menu > .pm-header {
+    padding-top: 0.75rem;
+  }
+
+  .pm-order-menu > .pm-main {
+    margin-block: 0.75rem 1.25rem;
+  }
 }
 
 .pm-root button,
