@@ -1,4 +1,7 @@
 .ps-root.pm-root {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   --ps-paper: #ebe5df;
   --ps-card: #f6f2ed;
   --ps-green: #2e473b;
@@ -11,7 +14,7 @@
   background: var(--ps-paper);
   color: var(--ps-green);
   font-family: "Figtree", sans-serif;
-  padding-bottom: 3rem;
+  padding-bottom: 1rem;
 }
 .ps-root :is(h1, h2, h3) {
   font-family: "Figtree", sans-serif;
@@ -21,6 +24,7 @@
   color: inherit;
 }
 .ps-root .ps-header {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,7 +32,7 @@
   padding: 2rem 1.25rem 2.1rem;
   color: #f6f2e9;
   background: var(--ps-green);
-  border-radius: 0 0 50% 5% / 0 0 4% 3%;
+  border-radius: 0 0 50% 50% / 0 0 4% 4%;
   min-height: 20rem;
 }
 .ps-root .ps-logo {
@@ -98,8 +102,13 @@
 .ps-root .ps-main {
   width: min(48rem, calc(100% - 2rem));
   margin: 1.5rem auto 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
   gap: 1rem;
+}
+.ps-root .ps-main > * {
+  flex-shrink: 0;
 }
 .ps-root--catalog .ps-main {
   width: min(64rem, calc(100% - 2.5rem));
@@ -122,6 +131,7 @@
   width: min(40rem, 100%);
   aspect-ratio: 2.5;
   justify-self: center;
+  align-self: center;
   margin-top: -1rem;
 }
 .ps-root .ps-hero-image {
@@ -247,7 +257,7 @@
   border-color: #a59a88;
 }
 .ps-root .ps-main > .pf-footer {
-  margin-top: 0.5rem;
+  margin-top: auto;
   --pm-brand: #20392f;
 }
 .ps-root .ps-catalog-heading {
@@ -394,7 +404,7 @@
 }
 @media (max-width: 600px) {
   .ps-root {
-    padding-bottom: 1.5rem;
+    padding-bottom: 1rem;
   }
   .ps-root .ps-header {
     padding-top: 1.8rem;
