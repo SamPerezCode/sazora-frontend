@@ -400,6 +400,7 @@
     padding-top: 1.8rem;
     min-height: 20rem;
     padding-bottom: 2rem;
+    border-radius: 0;
   }
   .ps-root .ps-header h1 {
     font-size: 2.8rem;
@@ -411,7 +412,7 @@
     font-size: 0.8rem;
   }
   .ps-root .ps-main {
-    margin-top: -0.5rem;
+    margin-top: 1rem;
     position: relative;
     gap: 1rem;
   }
@@ -420,8 +421,22 @@
     gap: 1.75rem;
   }
   .ps-root--catalog .ps-header {
-    min-height: 18rem;
-    padding-top: 3.5rem;
+    min-height: 0;
+    padding-block: 3rem 1rem;
+  }
+  .ps-root--catalog .ps-logo {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .ps-root--catalog .ps-header h1 {
+    font-size: 2.25rem;
+    margin-block: 0.5rem;
+  }
+  .ps-root--catalog .ps-order-link {
+    margin-top: 0.5rem;
+  }
+  .ps-root--catalog .ps-back {
+    top: 1rem;
   }
   .ps-root .ps-highlights {
     aspect-ratio: 1.23;
@@ -429,7 +444,7 @@
   }
   .ps-root--catalog .ps-highlights {
     aspect-ratio: 1.65;
-    margin-top: -1rem;
+    margin-top: 0;
   }
   .ps-root .ps-hero-caption {
     left: 1rem;
