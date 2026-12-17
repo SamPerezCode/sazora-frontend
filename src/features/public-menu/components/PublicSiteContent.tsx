@@ -4,12 +4,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   MessageCircle,
-  Pause,
-  Play,
   Search,
   ShoppingBag,
 } from "lucide-react";
@@ -201,24 +197,21 @@ function PublicHighlights({ menu }: { menu: PublicMenu }) {
         !!image && !!resolveFileUrl(image) && !failedImages.has(image)
       );
     });
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(
-    () =>
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const [index, setIndex] = useState(
+    () => Math.floor(Math.random() * (products.length || 1))
   );
   const active = products[index % (products.length || 1)];
   useEffect(() => {
-    if (!playing || products.length < 2) return;
+    if (products.length < 2) return;
     const timer = window.setInterval(() => {
       if (!document.hidden)
-        setIndex((value) => (value + 1) % products.length);
+        setIndex((value) =>
+          (value + 1 + Math.floor(Math.random() * (products.length - 1))) %
+          products.length
+        );
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [playing, products.length]);
-  const move = (delta: number) =>
-    setIndex(
-      (value) => (value + delta + products.length) % products.length
-    );
+  }, [products.length]);
   if (!active) return null;
   return (
     <section
@@ -243,37 +236,6 @@ function PublicHighlights({ menu }: { menu: PublicMenu }) {
         <p>Un antojo para cada momento</p>
         <h2>{active.name}</h2>
       </div>
-      {products.length > 1 && (
-        <div className="ps-slider-controls">
-          <span aria-live={playing ? "off" : "polite"}>
-            {(index % products.length) + 1} / {products.length}
-          </span>
-          <div>
-            <button
-              aria-label="Producto anterior"
-              onClick={() => move(-1)}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button
-              aria-label={
-                playing
-                  ? "Pausar presentación"
-                  : "Reproducir presentación"
-              }
-              onClick={() => setPlaying((value) => !value)}
-            >
-              {playing ? <Pause size={18} /> : <Play size={18} />}
-            </button>
-            <button
-              aria-label="Producto siguiente"
-              onClick={() => move(1)}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
