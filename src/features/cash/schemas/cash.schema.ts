@@ -65,7 +65,7 @@ export const cashMovementSchema = z.object({
     Object.keys(movementLabels) as [
       keyof typeof movementLabels,
       ...(keyof typeof movementLabels)[],
-    ]
+    ],
   ),
   direction: z.enum(["IN", "OUT"]),
   amount: money,
@@ -112,7 +112,7 @@ export const reconciliationSchema = z.object({
       voidedAmount: money,
       refundedAmount: money,
       netAmount: money,
-    })
+    }),
   ),
 });
 
@@ -121,7 +121,7 @@ export const cashAmountInput = z
   .trim()
   .regex(
     /^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/,
-    "Usa un valor no negativo, sin separadores de miles y con máximo dos decimales."
+    "Usa un valor no negativo, sin separadores de miles y con máximo dos decimales.",
   );
 
 const notes = z
@@ -138,14 +138,13 @@ export const createRegisterInput = z.object({
     .toUpperCase()
     .min(1)
     .max(30)
-    .regex(
-      /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/,
-      "Usa letras, números y guiones."
-    ),
+    .regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, "Usa letras, números y guiones."),
   name: z.string().trim().min(1).max(120),
 });
 
-export const renameRegisterInput = createRegisterInput.pick({ name: true }).strict();
+export const renameRegisterInput = createRegisterInput
+  .pick({ name: true })
+  .strict();
 
 export const openSessionInput = z.object({
   cashRegisterId: cashId,
@@ -163,13 +162,9 @@ export const manualMovementInput = z.object({
   movementType: z.enum(["MANUAL_INCOME", "WITHDRAWAL", "EXPENSE"]),
   amount: cashAmountInput.refine(
     (value) => /[1-9]/.test(value),
-    "Debe ser mayor que cero."
+    "Debe ser mayor que cero.",
   ),
-  reason: z
-    .string()
-    .trim()
-    .min(1, "El motivo es obligatorio.")
-    .max(500),
+  reason: z.string().trim().min(1, "El motivo es obligatorio.").max(500),
   reference: z
     .string()
     .trim()

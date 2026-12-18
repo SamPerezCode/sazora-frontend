@@ -23,7 +23,7 @@ export function CashBoard() {
 
   const loader = useCallback(
     (signal: AbortSignal) => readCashBoard(session, signal),
-    [session]
+    [session],
   );
 
   const resource = useCashResource(loader);
@@ -38,11 +38,11 @@ export function CashBoard() {
   const [sessionStatus, setSessionStatus] = useState("ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [dialog, setDialog] = useState<"register" | "open" | null>(
-    null
-  );
+  const [dialog, setDialog] = useState<"register" | "open" | null>(null);
   const [notice, setNotice] = useState("");
-  const [editingRegister, setEditingRegister] = useState<CashRegister | null>(null);
+  const [editingRegister, setEditingRegister] = useState<CashRegister | null>(
+    null,
+  );
 
   const data = resource.data;
   const timeZone = settings.data?.timezone ?? "America/Bogota";
@@ -68,9 +68,8 @@ export function CashBoard() {
       [
         ...(data?.locations ?? []),
         ...(data?.registers.map((row) => row.location) ?? []),
-        ...(data?.sessions.map((row) => row.cashRegister.location) ??
-          []),
-      ].map((row) => [row.id, row])
+        ...(data?.sessions.map((row) => row.cashRegister.location) ?? []),
+      ].map((row) => [row.id, row]),
     ).values(),
   ];
 
@@ -85,7 +84,7 @@ export function CashBoard() {
       (row) =>
         matches(row.locationId, row.name + " " + row.code) &&
         (registerStatus === "ALL" ||
-          row.isActive === (registerStatus === "ACTIVE"))
+          row.isActive === (registerStatus === "ACTIVE")),
     ) ?? [];
 
   const sessions =
@@ -93,17 +92,12 @@ export function CashBoard() {
       (row) =>
         matches(
           row.cashRegister.locationId,
-          row.id +
-            " " +
-            row.cashRegister.name +
-            " " +
-            row.cashRegister.code
+          row.id + " " + row.cashRegister.name + " " + row.cashRegister.code,
         ) &&
-        (sessionStatus === "ALL" || row.status === sessionStatus)
+        (sessionStatus === "ALL" || row.status === sessionStatus),
     ) ?? [];
 
-  const totalItems =
-    tab === "registers" ? registers.length : sessions.length;
+  const totalItems = tab === "registers" ? registers.length : sessions.length;
 
   const pageCount = Math.max(1, Math.ceil(totalItems / pageSize));
   const currentPage = Math.max(1, Math.min(page, pageCount));
@@ -117,11 +111,7 @@ export function CashBoard() {
       <div hidden={!!selected}>
         <div className="cash-stack cash-board">
           <div className="cash-line cash-board-toolbar">
-            <div
-              className="cash-tabs"
-              role="group"
-              aria-label="Cajas y turnos"
-            >
+            <div className="cash-tabs" role="group" aria-label="Cajas y turnos">
               {[
                 ["registers", "Cajas"],
                 ["sessions", "Turnos"],
@@ -153,10 +143,7 @@ export function CashBoard() {
               )}
 
               {hasPermission(session, "cash.sessions.open") && (
-                <Button
-                  disabled={!data}
-                  onClick={() => setDialog("open")}
-                >
+                <Button disabled={!data} onClick={() => setDialog("open")}>
                   <Banknote aria-hidden="true" size={14} />
                   Abrir turno
                 </Button>
@@ -196,8 +183,7 @@ export function CashBoard() {
               options={[
                 {
                   value: "ALL",
-                  label: session.authorization.locationAccess
-                    .hasGlobalAccess
+                  label: session.authorization.locationAccess.hasGlobalAccess
                     ? "Todas las ubicaciones"
                     : "Todas mis ubicaciones",
                 },
@@ -210,9 +196,7 @@ export function CashBoard() {
 
             <SelectField
               label="Estado"
-              value={
-                tab === "registers" ? registerStatus : sessionStatus
-              }
+              value={tab === "registers" ? registerStatus : sessionStatus}
               onValueChange={(value) => {
                 if (tab === "registers") {
                   setRegisterStatus(value);
@@ -238,9 +222,7 @@ export function CashBoard() {
             />
           </div>
 
-          {resource.loading && (
-            <p role="status">Consultando cajas y turnos…</p>
-          )}
+          {resource.loading && <p role="status">Consultando cajas y turnos…</p>}
 
           {resource.error && (
             <p role="alert" className="cash-negative">
@@ -277,9 +259,7 @@ export function CashBoard() {
                         <th key={label} scope="col">
                           <span
                             className={
-                              label === "Acción"
-                                ? "sr-only"
-                                : undefined
+                              label === "Acción" ? "sr-only" : undefined
                             }
                           >
                             {label}
@@ -295,7 +275,7 @@ export function CashBoard() {
                           const open = data.sessions.find(
                             (candidate) =>
                               candidate.cashRegisterId === row.id &&
-                              candidate.status === "OPEN"
+                              candidate.status === "OPEN",
                           );
 
                           return (
@@ -309,14 +289,10 @@ export function CashBoard() {
                                 <span
                                   className="cash-badge"
                                   data-status={
-                                    row.isActive
-                                      ? "ACTIVE"
-                                      : "INACTIVE"
+                                    row.isActive ? "ACTIVE" : "INACTIVE"
                                   }
                                 >
-                                  {row.isActive
-                                    ? "Activa"
-                                    : "Inactiva"}
+                                  {row.isActive ? "Activa" : "Inactiva"}
                                 </span>{" "}
                               </td>
                               <td>
@@ -324,31 +300,36 @@ export function CashBoard() {
                                   ? "#" + open.id + " · Abierto"
                                   : "Sin turno abierto"}
                               </td>
+                              <td>{open?.openedBy.fullName ?? "—"}</td>
                               <td>
-                                {open?.openedBy.fullName ?? "—"}
-                              </td>
-                              <td>
-                                {cashDate(
-                                  open?.openedAt ?? null,
-                                  timeZone
-                                )}
+                                {cashDate(open?.openedAt ?? null, timeZone)}
                               </td>
                               <td>
                                 <div className="cash-actions">
-                                {hasPermission(session, "locations.manage") && (
-                                  <Button variant="secondary" size="sm" onClick={() => setEditingRegister(row)} aria-label={"Editar nombre de " + row.name}>
-                                    Editar nombre
-                                  </Button>
-                                )}
-                                {open && (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => select(open.id)}
-                                  >
-                                    Consultar turno
-                                  </Button>
-                                )}
+                                  {hasPermission(
+                                    session,
+                                    "locations.manage",
+                                  ) && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => setEditingRegister(row)}
+                                      aria-label={
+                                        "Editar nombre de " + row.name
+                                      }
+                                    >
+                                      Editar nombre
+                                    </Button>
+                                  )}
+                                  {open && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => select(open.id)}
+                                    >
+                                      Consultar turno
+                                    </Button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -362,26 +343,24 @@ export function CashBoard() {
                             </td>
                             <td>{row.cashRegister.location.name}</td>
                             <td>
-                              {row.status === "OPEN"
-                                ? "Abierto"
-                                : "Cerrado"}
+                              {row.status === "OPEN" ? "Abierto" : "Cerrado"}
                             </td>
                             <td>
                               {cashMoney(
                                 row.openingCashAmount,
-                                row.currencyCode
+                                row.currencyCode,
                               )}
                             </td>
                             <td>
                               {cashMoney(
                                 row.expectedCashAmount,
-                                row.currencyCode
+                                row.currencyCode,
                               )}
                             </td>
                             <td>
                               {cashMoney(
                                 row.differenceAmount,
-                                row.currencyCode
+                                row.currencyCode,
                               )}
                             </td>
                             <td>
@@ -441,8 +420,15 @@ export function CashBoard() {
         <RenameCashRegisterDialog
           key={editingRegister.id}
           register={editingRegister}
-          close={() => { setEditingRegister(null); resource.reload(); }}
-          saved={(message) => { setNotice(message); setEditingRegister(null); resource.reload(); }}
+          close={() => {
+            setEditingRegister(null);
+            resource.reload();
+          }}
+          saved={(message) => {
+            setNotice(message);
+            setEditingRegister(null);
+            resource.reload();
+          }}
         />
       )}
 
