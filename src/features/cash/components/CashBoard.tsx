@@ -13,6 +13,8 @@ import { cashDate, cashMoney } from "../utils/cash-format";
 
 import { CashSessionDetail } from "./CashSessionDetail";
 import { CashActionDialog } from "./CashActionDialog";
+import { RenameCashRegisterDialog } from "./RenameCashRegisterDialog";
+import type { CashRegister } from "../schemas/cash.schema";
 
 import { Pagination } from "../../../components/ui/Pagination";
 
@@ -40,6 +42,7 @@ export function CashBoard() {
     null
   );
   const [notice, setNotice] = useState("");
+  const [editingRegister, setEditingRegister] = useState<CashRegister | null>(null);
 
   const data = resource.data;
   const timeZone = settings.data?.timezone ?? "America/Bogota";
@@ -331,6 +334,12 @@ export function CashBoard() {
                                 )}
                               </td>
                               <td>
+                                <div className="cash-actions">
+                                {hasPermission(session, "locations.manage") && (
+                                  <Button variant="secondary" size="sm" onClick={() => setEditingRegister(row)} aria-label={"Editar nombre de " + row.name}>
+                                    Editar nombre
+                                  </Button>
+                                )}
                                 {open && (
                                   <Button
                                     variant="secondary"
@@ -340,6 +349,7 @@ export function CashBoard() {
                                     Consultar turno
                                   </Button>
                                 )}
+                                </div>
                               </td>
                             </tr>
                           );
@@ -426,6 +436,15 @@ export function CashBoard() {
             Volver: identificador de turno inválido
           </Button>
         ))}
+
+      {editingRegister && (
+        <RenameCashRegisterDialog
+          key={editingRegister.id}
+          register={editingRegister}
+          close={() => { setEditingRegister(null); resource.reload(); }}
+          saved={(message) => { setNotice(message); setEditingRegister(null); resource.reload(); }}
+        />
+      )}
 
       {dialog && data && (
         <CashActionDialog

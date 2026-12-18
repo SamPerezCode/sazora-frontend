@@ -13,6 +13,7 @@ import {
   cashMovementSchema,
   reconciliationSchema,
   createRegisterInput,
+  renameRegisterInput,
   openSessionInput,
   closeSessionInput,
   manualMovementInput,
@@ -253,4 +254,21 @@ export async function createMovement(
   );
 
   return verify(result.data.cashMovement, session);
+}
+
+export async function renameRegister(
+  id: string,
+  body: z.input<typeof renameRegisterInput>,
+  session: AuthSession,
+  signal: AbortSignal
+) {
+  const key = cashId.parse(id);
+  const result = await request(
+    "/cash-registers/" + key,
+    envelope(z.object({ cashRegister: cashRegisterSchema })),
+    { ...options(session, signal), method: "PATCH", body: renameRegisterInput.parse(body) }
+  );
+  const row = verify(result.data.cashRegister, session);
+  if (row.id !== key) throw new Error("La respuesta no corresponde a la caja seleccionada.");
+  return row;
 }

@@ -145,6 +145,8 @@ export const createRegisterInput = z.object({
   name: z.string().trim().min(1).max(120),
 });
 
+export const renameRegisterInput = createRegisterInput.pick({ name: true }).strict();
+
 export const openSessionInput = z.object({
   cashRegisterId: cashId,
   openingCashAmount: cashAmountInput,
