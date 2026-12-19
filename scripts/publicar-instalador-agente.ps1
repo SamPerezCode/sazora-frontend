@@ -3,7 +3,7 @@ param(
     [string]$InstallerPath,
 
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+$')]
-    [string]$Version = "0.1.1",
+    [string]$Version = "0.1.2",
 
     [string]$Bucket = "lemokaicoffe-frontend-prod",
     [string]$DistributionId = "E1KCF8857GT7C3",
