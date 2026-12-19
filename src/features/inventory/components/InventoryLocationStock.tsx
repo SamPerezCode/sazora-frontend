@@ -26,6 +26,7 @@ import { canRunInventoryAction } from "../utils/inventory-access";
 import {
   aggregate,
   canValue,
+  canCorrectCost,
   cost,
   fixed,
   money,
@@ -171,6 +172,21 @@ export function InventoryLocationStock({
                   onSelect: () =>
                     onAction({
                       kind: "presentation",
+                      itemId,
+                      locationId: selectedLocation,
+                    }),
+                },
+              ]
+            : []),
+          ...(rows.some(canCorrectCost)
+            ? [
+                {
+                  id: "cost-correction",
+                  label: "Corregir costo",
+                  icon: <Scale size={18} />,
+                  onSelect: () =>
+                    onAction({
+                      kind: "cost-correction",
                       itemId,
                       locationId: selectedLocation,
                     }),

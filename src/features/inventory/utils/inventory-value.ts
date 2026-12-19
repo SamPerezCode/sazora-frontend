@@ -184,3 +184,34 @@ export function aggregate(rows: Balance[]) {
     ).length,
   };
 }
+
+export function canCorrectCost(balance: Balance): boolean {
+  return (
+    balance.isItemActive &&
+    balance.location.isActive &&
+    balance.valuationStatus === "VALUED" &&
+    balance.averageUnitCost !== null &&
+    balance.inventoryValue !== null &&
+    fixed(balance.currentStock) > 0n
+  );
+}
+
+export function correctionUnitCost(
+  mode: "UNIT" | "TOTAL",
+  input: string,
+  quantity: string
+): string {
+  const value = fixed(input);
+  const stock = fixed(quantity);
+  if (value <= 0n || stock <= 0n)
+    throw new Error(
+      "El importe y la existencia deben ser mayores que cero."
+    );
+  const unit =
+    mode === "UNIT"
+      ? value
+      : (value * 1_000_000n + stock / 2n) / stock;
+  if (unit <= 0n)
+    throw new Error("El costo por unidad es demasiado pequeño.");
+  return decimal(unit);
+}

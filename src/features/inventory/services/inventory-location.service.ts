@@ -77,7 +77,7 @@ export async function inventoryRequest<T>(
       );
     }
   } else if (
-    /^\/inventory-items\/[^/]+\/locations\/[^/]+\/valuation$/.test(
+    /^\/inventory-items\/[^/]+\/locations\/[^/]+\/(?:valuation|cost-correction|valuation-events)$/.test(
       pathname
     )
   ) {
@@ -140,7 +140,7 @@ export async function inventoryRequest<T>(
   }
 
   const valuationLocation = pathname.match(
-    /^\/inventory-items\/[^/]+\/locations\/([^/]+)\/valuation$/
+    /^\/inventory-items\/[^/]+\/locations\/([^/]+)\/(?:valuation|cost-correction|valuation-events)$/
   )?.[1];
 
   if (valuationLocation) {

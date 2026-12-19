@@ -1,3 +1,4 @@
+import { InventoryCostCorrectionDialog } from "./InventoryCostCorrectionDialog";
 import { useCallback, useState } from "react";
 import { useAppShell } from "../../../app/layout/shell-context";
 import type { AuthSession } from "../../auth/types/auth.types";
@@ -53,7 +54,8 @@ export type ItemAction = {
     | "edit"
     | "status"
     | "presentation"
-    | "valuation";
+    | "valuation"
+    | "cost-correction";
   itemId?: string;
   locationId: string;
 };
@@ -65,6 +67,8 @@ export function InventoryItemLocationDialog(props: {
   onClose: () => void;
   onSaved: () => void;
 }) {
+  if (props.action.kind === "cost-correction")
+    return <InventoryCostCorrectionDialog {...props} />;
   return props.action.kind === "detail" ? (
     <Detail {...props} />
   ) : (
@@ -261,6 +265,7 @@ function Editor({
       : "Activar artículo",
     presentation: "Agregar presentación de compra",
     valuation: "Valorar existencia inicial",
+    "cost-correction": "Corregir costo",
     detail: "Detalle",
   };
 

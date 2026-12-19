@@ -108,6 +108,7 @@ export function canRunInventoryAction(
     status: "inventory.items.manage",
     presentation: "inventory.purchases.create",
     valuation: "inventory.valuation.manage",
+    "cost-correction": "inventory.valuation.manage",
     movement: "inventory.movements.create",
     purchase: "inventory.purchases.create",
     transfer: "inventory.transfers.create",
