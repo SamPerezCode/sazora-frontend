@@ -1,5 +1,5 @@
 import type { CurrentSession } from "../types/auth.types";
-import { hasPermission } from "./permissions";
+import { canAccessDashboard, hasPermission } from "./permissions";
 
 interface ModuleDefinition {
   id: string;
@@ -107,6 +107,7 @@ function authorizedModules(session: CurrentSession) {
   return modules.filter(
     (module) =>
       module.available &&
+      (module.id !== "panel" || canAccessDashboard(session)) &&
       (hasPermission(session, module.permission) ||
         (module.id === "inventory" &&
           hasPermission(session, "inventory.assets.read")))

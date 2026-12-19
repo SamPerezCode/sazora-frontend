@@ -100,5 +100,8 @@ export function canAccessKitchenDashboard(source: Source): boolean {
 }
 
 export function canAccessDashboard(source: Source): boolean {
-  return hasPermission(source, "dashboard.read");
+  return hasEveryPermission(source, [
+    "dashboard.read",
+    "business.settings.read",
+  ]);
 }

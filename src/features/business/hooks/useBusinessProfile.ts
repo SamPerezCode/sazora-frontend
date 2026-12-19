@@ -179,9 +179,7 @@ export function useBusinessProfile(session: AuthSession | null) {
   const settings: BusinessSettingsResource = {
     data: current?.data ?? null,
     loading: refreshing && !current?.data,
-    error: !canRead
-      ? "No tienes permisos para consultar la configuración."
-      : current?.attempt === attempt
+    error: canRead && current?.attempt === attempt
         ? current.error
         : null,
     busy: pendingScope === scope || refreshing,

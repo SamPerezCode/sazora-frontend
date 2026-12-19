@@ -171,8 +171,7 @@ export function AppShell() {
         >
           {error &&
             !isSettings &&
-            (!["/clientes", "/estadisticas"].includes(pathname) ||
-              hasPermission(session, "business.settings.read")) && (
+            hasPermission(session, "business.settings.read") && (
               <Alert className="mb-5">
                 <p>{error}</p>
 
