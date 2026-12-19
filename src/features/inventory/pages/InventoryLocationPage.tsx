@@ -1,5 +1,5 @@
 import { InventoryWorkspaceHeader } from "../components/InventoryWorkspaceHeader";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { PackagePlus, RefreshCw } from "lucide-react";
@@ -75,6 +75,11 @@ export function InventoryLocationPage() {
   const requestedLocationId = params.get("locationId") ?? "";
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [action, setAction] = useState<ItemAction | null>(null);
   const [purchase, setPurchase] = useState(false);
   const [producing, setProducing] = useState(false);
@@ -210,7 +215,14 @@ export function InventoryLocationPage() {
         }
       />
 
-      {notice && <Notice>{notice}</Notice>}
+      {notice &&
+        (tab === "stock" && !consumption ? (
+          <div className="pointer-events-none fixed bottom-4 right-4 z-40 max-w-[calc(100vw-2rem)] bg-surface shadow-lg rounded-xl">
+            <Notice>{notice}</Notice>
+          </div>
+        ) : (
+          <Notice>{notice}</Notice>
+        ))}
 
       {query.error && (
         <Notice>
@@ -230,7 +242,7 @@ export function InventoryLocationPage() {
 
       {query.pending &&
         data &&
-        (consumption ? (
+        (tab === "stock" ? (
           <p role="status" className="sr-only">
             Actualizando inventario…
           </p>
