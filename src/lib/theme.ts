@@ -14,7 +14,8 @@ function applyTheme(theme: Theme): void {
 
   if (favicon) {
     favicon.href =
-      theme === "dark" ? "/favicon_dark.png" : "/favicon_ligth.png";
+      favicon.dataset[theme] ??
+      (theme === "dark" ? "/favicon_dark.png" : "/favicon_ligth.png");
   }
 }
 
