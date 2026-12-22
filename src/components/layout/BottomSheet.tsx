@@ -30,6 +30,7 @@ export function BottomSheet({
   className = "",
 }: BottomSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function BottomSheet({
     if (!dialog || !open) return;
 
     const previousFocus = document.activeElement;
+    backdropPress.current = false;
 
     dialog.showModal();
 
@@ -79,7 +81,23 @@ export function BottomSheet({
           (onBack ?? onClose)();
         }
       }}
+      onPointerDownCapture={(event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        backdropPress.current =
+          event.button === 0 &&
+          event.target === event.currentTarget &&
+          (event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom);
+      }}
+      onPointerCancel={() => {
+        backdropPress.current = false;
+      }}
       onClick={(event) => {
+        const startedOutside = backdropPress.current;
+        backdropPress.current = false;
+        if (!startedOutside) return;
         if (event.target !== event.currentTarget) return;
 
         const bounds = event.currentTarget.getBoundingClientRect();

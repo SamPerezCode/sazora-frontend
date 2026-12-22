@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAppShell } from "../../../../../../app/layout/shell-context";
 import { hasPermission } from "../../../../../auth/utils/permissions";
-import { Info, Plus } from "lucide-react";
+import { Info, Plus, Search } from "lucide-react";
+import { TextField } from "../../../../../../components/forms/TextField";
 
 import { Pagination } from "../../../../../../components/ui/Pagination";
 import { Button } from "../../../InventoryButton";
@@ -35,11 +36,13 @@ export function QuickProductions({
 
   const loading =
     model.query.pending ||
-    (!model.query.error && model.total > 0 && model.details.pending);
+    (!model.query.error &&
+      !!model.query.data?.length &&
+      model.details.pending);
 
   const error =
     model.query.error ||
-    (model.total > 0 ? model.details.error : null);
+    (model.query.data?.length ? model.details.error : null);
 
   return (
     <div className="grid min-w-0 gap-5">
@@ -73,6 +76,15 @@ export function QuickProductions({
         </Button>
       </div>
 
+      <TextField
+        label="Buscar producción rápida"
+        type="search"
+        icon={Search}
+        placeholder="Buscar producción, insumo, producto, planta o responsable"
+        value={model.search}
+        onChange={(event) => model.setSearch(event.target.value)}
+      />
+
       {!loading && (
         <div className="flex items-start gap-2 rounded-xl border border-outline bg-secondary/30 p-3 text-xs leading-5 text-muted">
           <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
@@ -100,7 +112,14 @@ export function QuickProductions({
           }
         />
       ) : !model.total ? (
-        <ProductionListState state="empty" />
+        <ProductionListState
+          state="empty"
+          message={
+            model.search.trim()
+              ? "No encontramos producciones con esa búsqueda."
+              : undefined
+          }
+        />
       ) : (
         <>
           <QuickProductionList

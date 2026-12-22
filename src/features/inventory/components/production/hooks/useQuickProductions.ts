@@ -4,6 +4,7 @@ import type { AuthSession } from "../../../../auth/types/auth.types";
 import { useInventoryQuery } from "../../../hooks/useInventoryQuery";
 
 import { productionRoles } from "../utils/production.access";
+import { matchesQuickProduction } from "../utils/quick-production.utils";
 import {
   listQuickProductions,
   getQuickProductionPage,
@@ -15,6 +16,7 @@ export function useQuickProductions(
 ) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(
     (session: AuthSession, signal: AbortSignal) =>
@@ -41,7 +43,9 @@ export function useQuickProductions(
     current * pageSize
   );
 
-  const idsKey = JSON.stringify(visible.map((row) => row.id));
+  const idsKey = JSON.stringify(
+    (search.trim() ? rows : visible).map((row) => row.id)
+  );
 
   const loadDetails = useCallback(
     (session: AuthSession, signal: AbortSignal) =>
@@ -61,13 +65,33 @@ export function useQuickProductions(
     productionRoles
   );
 
+  const filtered = rows.filter((row) =>
+    matchesQuickProduction(
+      row,
+      details.data?.find((detail) => detail.id === row.id),
+      search
+    )
+  );
+  const filteredPage = Math.min(
+    page,
+    Math.max(1, Math.ceil(filtered.length / pageSize))
+  );
+
   return {
     query,
     details,
-    visible,
-    current,
+    visible: filtered.slice(
+      (filteredPage - 1) * pageSize,
+      filteredPage * pageSize
+    ),
+    current: filteredPage,
     pageSize,
-    total: rows.length,
+    total: filtered.length,
+    search,
+    setSearch: (value: string) => {
+      setSearch(value);
+      setPage(1);
+    },
     setPage,
     changePageSize: (value: number) => {
       setPageSize(value);
