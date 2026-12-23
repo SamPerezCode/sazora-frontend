@@ -279,6 +279,12 @@ html.mokai-tv-document {
   transition: opacity 200ms;
   animation: mokai-tv-controls-intro 6s;
 }
+.mokai-tv:fullscreen .mokai-tv-controls {
+  display: none;
+}
+.mokai-tv:-webkit-full-screen .mokai-tv-controls {
+  display: none;
+}
 .mokai-tv-controls:hover,
 .mokai-tv-controls:focus-within {
   opacity: 1;
