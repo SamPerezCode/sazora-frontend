@@ -7,6 +7,7 @@ import { DashboardPage } from "../../features/dashboard/pages/DashboardPage";
 import { InventoryPage } from "../../features/inventory/pages/InventoryPage";
 import { KitchenPage } from "../../features/kitchen/pages/KitchenPage";
 import { ProductsPage } from "../../features/products/pages/ProductsPage";
+import { PriceSimulatorPage } from "../../features/products/pages/PriceSimulatorPage";
 import { PublicMenuPage } from "../../features/public-menu/pages/PublicMenuPage";
 import { PublicSitePage } from "../../features/public-menu/pages/PublicSitePage";
 import { LE_MOKAI_SLUG } from "../../features/public-menu/utils/public-site";
@@ -94,6 +95,10 @@ export function AppRouter() {
               <Route path="/cocina" element={<KitchenPage />} />
               <Route path="/inventario" element={<InventoryPage />} />
               <Route path="/productos" element={<ProductsPage />} />
+              <Route
+                path="/productos/simulador-precios"
+                element={<PriceSimulatorPage />}
+              />
               <Route
                 path="/productos/categorias"
                 element={<CategoriesPage />}

@@ -1,5 +1,6 @@
 import {
   Banknote,
+  Calculator,
   ReceiptText,
   BookOpen,
   Boxes,
@@ -173,6 +174,16 @@ const navigation: readonly NavigationItem[] = [
         group: "main",
         status: "ready",
         to: "/productos/categorias",
+      },
+      {
+        id: "price-simulator",
+        label: "Simulador de precios",
+        description: "Evalúa precios de venta y rentabilidad",
+        icon: Calculator,
+        roles: ["ADMIN"],
+        group: "main",
+        status: "ready",
+        to: "/productos/simulador-precios",
       },
     ],
   },

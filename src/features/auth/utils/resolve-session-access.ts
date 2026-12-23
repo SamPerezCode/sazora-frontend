@@ -143,7 +143,8 @@ export function authorizedModulePath(
   const canonical =
     path === "/mi-negocio"
       ? "/configuracion"
-      : path === "/productos/categorias"
+      : path === "/productos/categorias" ||
+          path === "/productos/simulador-precios"
         ? "/productos"
         : path;
 
@@ -161,6 +162,7 @@ export function resolveSessionAccess(
 
   if (paths.has("/productos")) {
     paths.add("/productos/categorias");
+    paths.add("/productos/simulador-precios");
   }
 
   if (paths.has("/configuracion")) {
