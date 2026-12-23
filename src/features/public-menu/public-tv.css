@@ -1,0 +1,398 @@
+html.mokai-tv-document {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+}
+.mokai-tv {
+  --tv-green: #2f473b;
+  --tv-dark: #1e332a;
+  --tv-paper: #eae4df;
+  --tv-sand: #c29b7a;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 3vh 3vw 2vh;
+  overflow: hidden;
+  background: var(--tv-paper);
+  color: var(--tv-dark);
+  font-family: Arboria, Figtree, Arial, sans-serif;
+  color-scheme: light;
+  box-sizing: border-box;
+}
+.mokai-tv *,
+.mokai-tv *::before,
+.mokai-tv *::after {
+  box-sizing: border-box;
+}
+.mokai-tv h1,
+.mokai-tv h2,
+.mokai-tv h3,
+.mokai-tv p {
+  margin: 0;
+}
+.mokai-tv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  flex: 0 0 11vh;
+  padding-bottom: 2vh;
+  border-bottom: 1px solid #1e332a35;
+}
+.mokai-tv-logo {
+  width: 23vw;
+  height: 8vh;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+.mokai-tv-logo > img {
+  position: absolute;
+  width: 23vw;
+  max-width: none;
+  height: 23vw;
+  object-fit: contain;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.mokai-tv-header > p {
+  font-size: 1.35vw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.mokai-tv-header > p > span {
+  display: block;
+  margin-top: 0.6vh;
+  font-size: 1.15vw;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.mokai-tv-menu-label {
+  text-align: right;
+  font-size: 1vw;
+  letter-spacing: 0.14em;
+}
+.mokai-tv-menu-label > span {
+  display: block;
+  margin-top: 0.6vh;
+  letter-spacing: 0;
+  font-size: 1.1vw;
+}
+.mokai-tv-content {
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  gap: 3vw;
+  flex: 1;
+  min-height: 0;
+  padding: 2.5vh 0;
+  animation: mokai-tv-enter 700ms ease both;
+}
+.mokai-tv-feature {
+  border-radius: 1.6vw;
+  background: var(--tv-green);
+  color: var(--tv-paper);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.mokai-tv-feature-image {
+  flex: 1;
+  min-height: 0;
+  background: #f6f0e7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.mokai-tv-feature-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.mokai-tv-feature-info {
+  flex: 0 0 auto;
+  padding: 2vh 2vw 2.6vh;
+}
+.mokai-tv-eyebrow {
+  font-size: 0.85vw;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  display: block;
+}
+.mokai-tv-feature-info .mokai-tv-eyebrow {
+  color: #e4c6a9;
+}
+.mokai-tv-feature-info h1 {
+  font-size: clamp(22px, 2.5vw, 120px);
+  line-height: 1.1;
+  font-weight: 600;
+  margin: 1vh 0 1.2vh;
+  overflow-wrap: anywhere;
+}
+.mokai-tv-feature-info > strong {
+  color: #f5debd;
+  font-size: 3.2vw;
+  line-height: 1.1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mokai-tv-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 1vh 0;
+}
+.mokai-tv-category {
+  flex-shrink: 0;
+}
+.mokai-tv-category > h2 {
+  font-size: 3.2vw;
+  line-height: 1.12;
+  margin: 0.7vh 0 1.5vh;
+  font-weight: 600;
+}
+.mokai-tv-category-line {
+  width: 5vw;
+  height: 0.45vh;
+  background: var(--tv-sand);
+}
+.mokai-tv-products {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  margin-top: 1vh;
+}
+.mokai-tv-product {
+  display: grid;
+  grid-template-columns: 6.3vw minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.1vw;
+  padding: 1vh 0;
+  border-bottom: 1px solid #1e332a25;
+  min-height: 0;
+}
+.mokai-tv-thumbnail {
+  width: 6.3vw;
+  height: 9vh;
+  overflow: hidden;
+  background: #f6f0e7;
+  border-radius: 0.6vw;
+}
+.mokai-tv-thumbnail > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mokai-tv-product h3 {
+  font-size: 1.65vw;
+  line-height: 1.17;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.mokai-tv-product > strong {
+  font-size: 1.85vw;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mokai-tv-invitation {
+  margin-top: 1.6vh !important;
+  font-size: 1.1vw;
+}
+.mokai-tv-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  flex: 0 0 5vh;
+  border-top: 1px solid #1e332a35;
+  font-size: 1vw;
+}
+.mokai-tv-footer > span:first-child {
+  font-size: 0.8vw;
+  letter-spacing: 0.12em;
+}
+.mokai-tv-footer > span:last-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mokai-tv-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+}
+.mokai-tv-story > span {
+  font-size: 4vw;
+  color: #916f60;
+}
+.mokai-tv-story p:first-of-type {
+  font-size: 4vw;
+  line-height: 1.1;
+  margin: 2vh 0;
+}
+.mokai-tv-story p:last-child {
+  font-size: 1.4vw;
+}
+.mokai-tv-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3vh;
+}
+.mokai-tv-empty h1 {
+  font-size: 3vw;
+  max-width: 60vw;
+  line-height: 1.15;
+}
+.mokai-tv-empty p {
+  font-size: 1.6vw;
+}
+.mokai-tv-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mokai-tv-image-placeholder img {
+  width: 20%;
+  max-height: 40%;
+  object-fit: contain;
+}
+.mokai-tv-controls {
+  position: absolute;
+  right: 2vw;
+  top: 1vh;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 200ms;
+  animation: mokai-tv-controls-intro 6s;
+}
+.mokai-tv-controls:hover,
+.mokai-tv-controls:focus-within {
+  opacity: 1;
+}
+.mokai-tv-controls button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--tv-dark);
+  color: var(--tv-paper);
+  padding: 0.7rem 1rem;
+  border-radius: 2rem;
+  border: 1px solid var(--tv-sand);
+  cursor: pointer;
+}
+.mokai-tv-controls button:focus-visible {
+  outline: 3px solid var(--tv-sand);
+  outline-offset: 3px;
+}
+.mokai-tv-controls p {
+  max-width: 25rem;
+  background: var(--tv-paper);
+  color: var(--tv-dark);
+  padding: 0.7rem;
+  font-size: 1rem;
+}
+.mokai-tv-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0.4vh;
+  background: #c6bab050;
+}
+.mokai-tv-progress span {
+  display: block;
+  height: 100%;
+  background: var(--tv-green);
+  transform-origin: left;
+  animation: mokai-tv-progress linear both;
+}
+@keyframes mokai-tv-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes mokai-tv-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mokai-tv-controls-intro {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mokai-tv-content {
+    animation: none;
+  }
+  .mokai-tv-progress {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .mokai-tv-content {
+    grid-template-columns: 1fr;
+    grid-template-rows: 55% 1fr;
+    gap: 2vh;
+  }
+  .mokai-tv-header > p {
+    display: none;
+  }
+  .mokai-tv-logo {
+    width: 40vw;
+  }
+  .mokai-tv-logo > img {
+    width: 60vw;
+    height: 60vw;
+  }
+  .mokai-tv-header,
+  .mokai-tv-footer {
+    flex-basis: 7vh;
+  }
+  .mokai-tv-feature-info h1 {
+    font-size: 4vw;
+  }
+  .mokai-tv-feature-info > strong {
+    font-size: 5vw;
+  }
+  .mokai-tv-product {
+    grid-template-columns: 8vw minmax(0, 1fr) auto;
+  }
+  .mokai-tv-product h3,
+  .mokai-tv-product > strong {
+    font-size: 2.8vw;
+  }
+  .mokai-tv-thumbnail {
+    width: 8vw;
+    height: 4vh;
+  }
+  .mokai-tv-eyebrow,
+  .mokai-tv-invitation,
+  .mokai-tv-footer {
+    font-size: 2vw;
+  }
+}

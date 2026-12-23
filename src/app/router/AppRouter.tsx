@@ -9,6 +9,7 @@ import { KitchenPage } from "../../features/kitchen/pages/KitchenPage";
 import { ProductsPage } from "../../features/products/pages/ProductsPage";
 import { PriceSimulatorPage } from "../../features/products/pages/PriceSimulatorPage";
 import { PublicMenuPage } from "../../features/public-menu/pages/PublicMenuPage";
+import { PublicTvPage } from "../../features/public-menu/pages/PublicTvPage";
 import { PublicSitePage } from "../../features/public-menu/pages/PublicSitePage";
 import { LE_MOKAI_SLUG } from "../../features/public-menu/utils/public-site";
 import { PublicOrderTrackingPage } from "../../features/public-menu/pages/PublicOrderTrackingPage";
@@ -32,6 +33,7 @@ import { Routes } from "react-router";
 export function AppRouter() {
   return (
     <Routes>
+      <Route path="/le-mokai/tv" element={<PublicTvPage />} />
       <Route
         path="/le-mokai"
         element={
