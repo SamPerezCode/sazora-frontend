@@ -133,6 +133,32 @@ async function render(view: "landing" | "catalog") {
   );
 }
 describe("Páginas públicas", () => {
+  it("recibe una ampliación del horario sin recargar la página", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T03:30:00Z"));
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <PublicSitePage view="landing" slug={LE_MOKAI_SLUG} />
+        </MemoryRouter>
+      )
+    );
+    expect(
+      container.querySelector("header .pm-closed-badge")?.textContent
+    ).toBe("Cerrado");
+    const extended = structuredClone(menu);
+    extended.business.openingHoursText = "7:00 a. m. - 11:00 p. m.";
+    mocks.get.mockResolvedValue(extended);
+    await act(async () => {
+      vi.advanceTimersByTime(60000);
+    });
+    expect(mocks.get).toHaveBeenCalledTimes(2);
+    expect(container.querySelector(".pm-closed-badge")).toBeNull();
+    expect(container.querySelector(".pf-hours")?.textContent).toBe(
+      "7:00 a. m. - 11:00 p. m."
+    );
+  });
   it("rota fotos válidas automáticamente y se detiene cuando la página está oculta", async () => {
     vi.useFakeTimers();
     vi.spyOn(Math, "random").mockReturnValue(0);

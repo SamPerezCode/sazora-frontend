@@ -17,6 +17,7 @@ import { MenuImage } from "./MenuImage";
 import { ProductDialog } from "./ProductDialog";
 import { LocationDialog } from "./LocationDialog";
 import { PublicFooter } from "./PublicFooter";
+import { ClosedBadge } from "./ClosedBadge";
 import { FloatingWhatsApp } from "./FloatingWhatsApp";
 import { publicContact } from "../utils/public-site";
 import { Check } from "lucide-react";
@@ -377,10 +378,13 @@ export function MenuContent({
               </button>
             )}
             {business.openingHoursText && (
-              <span>
-                <Clock size={16} />
-                {business.openingHoursText}
-              </span>
+              <div className="pm-hours-group">
+                <span className="pm-hours-text">
+                  <Clock size={16} aria-hidden="true" />
+                  {business.openingHoursText}
+                </span>
+                <ClosedBadge business={business} />
+              </div>
             )}
             {instagramHandle && instagramUrl && (
               <a

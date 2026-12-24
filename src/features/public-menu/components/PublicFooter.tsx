@@ -3,6 +3,7 @@ import type {
   PublicMenu,
 } from "../schemas/public-menu.schema";
 import { publicContact } from "../utils/public-site";
+import { ClosedBadge } from "./ClosedBadge";
 import "../public-footer.css";
 
 export function PublicFooter({
@@ -58,6 +59,7 @@ export function PublicFooter({
                     {business.openingHoursText}
                   </p>
                 )}
+                <ClosedBadge business={business} />
                 <div className="pf-social-links">
                   {contact.whatsappUrl && (
                     <a

@@ -1,0 +1,47 @@
+.pm-root .pm-closed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.42rem 0.75rem;
+  border: 1px solid #c29b7a70;
+  border-radius: 999px;
+  background: #1e332a;
+  color: #f1d5b9;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 #ffffff08;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.pm-root .pm-closed-indicator {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #d4ad84;
+  box-shadow: 0 0 0 3px #d4ad8418;
+  flex-shrink: 0;
+}
+.pm-root .pm-hours-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.pm-root .pm-hours-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.pm-root .pm-hours-text > svg {
+  flex-shrink: 0;
+}
+.pm-root .ps-header > .pm-closed-badge {
+  margin-top: 0.5rem;
+}
+.pm-root .pf-hours + .pm-closed-badge {
+  margin-block: 0.15rem;
+}

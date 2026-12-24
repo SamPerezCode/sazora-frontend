@@ -17,6 +17,7 @@ import { normalize } from "../utils/public-menu.utils";
 import { publicContact, publicPagePaths } from "../utils/public-site";
 import { MenuImage } from "./MenuImage";
 import { PublicFooter } from "./PublicFooter";
+import { ClosedBadge } from "./ClosedBadge";
 
 export function PublicSiteContent({
   menu,
@@ -81,6 +82,7 @@ export function PublicSiteContent({
             </p>
           </>
         )}
+        <ClosedBadge business={business} />
         {business.publicOrderingEnabled && (
           <Link to={paths.order} className="ps-order-link">
             <ShoppingBag size={17} aria-hidden />
@@ -197,17 +199,20 @@ function PublicHighlights({ menu }: { menu: PublicMenu }) {
         !!image && !!resolveFileUrl(image) && !failedImages.has(image)
       );
     });
-  const [index, setIndex] = useState(
-    () => Math.floor(Math.random() * (products.length || 1))
+  const [index, setIndex] = useState(() =>
+    Math.floor(Math.random() * (products.length || 1))
   );
   const active = products[index % (products.length || 1)];
   useEffect(() => {
     if (products.length < 2) return;
     const timer = window.setInterval(() => {
       if (!document.hidden)
-        setIndex((value) =>
-          (value + 1 + Math.floor(Math.random() * (products.length - 1))) %
-          products.length
+        setIndex(
+          (value) =>
+            (value +
+              1 +
+              Math.floor(Math.random() * (products.length - 1))) %
+            products.length
         );
     }, 6000);
     return () => window.clearInterval(timer);

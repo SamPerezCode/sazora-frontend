@@ -23,13 +23,16 @@ export function MenuLoader({
   useEffect(() => {
     const controller = new AbortController();
 
-    void getPublicMenu(slug, controller.signal)
-      .then((data) => {
+    let running = false;
+    async function load() {
+      if (running || controller.signal.aborted) return;
+      running = true;
+      try {
+        const data = await getPublicMenu(slug, controller.signal);
         if (!controller.signal.aborted) {
           setSnapshot({ attempt, data, error: "" });
         }
-      })
-      .catch((cause: unknown) => {
+      } catch (cause: unknown) {
         if (!controller.signal.aborted) {
           setSnapshot((previous) => ({
             attempt,
@@ -40,9 +43,27 @@ export function MenuLoader({
                 : "No pudimos cargar el menú.",
           }));
         }
-      });
+      } finally {
+        running = false;
+      }
+    }
+    void load();
+    const refreshVisible = () => {
+      if (!document.hidden) void load();
+    };
+    const timer = window.setInterval(refreshVisible, 60000);
+    window.addEventListener("focus", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshVisible);
+      document.removeEventListener(
+        "visibilitychange",
+        refreshVisible
+      );
+    };
   }, [slug, attempt]);
 
   const pending = snapshot.attempt !== attempt;
