@@ -4,6 +4,8 @@ import type {
 } from "../schemas/public-menu.schema";
 import { publicContact } from "../utils/public-site";
 import { ClosedBadge } from "./ClosedBadge";
+import { WhatsAppIcon } from "./WhatsAppIcon";
+import { InstagramIcon } from "./InstagramIcon";
 import "../public-footer.css";
 
 export function PublicFooter({
@@ -45,11 +47,27 @@ export function PublicFooter({
                   ))}
                 {contact.phone && (
                   <a
+                    className="pf-channel-link"
                     href={
+                      contact.whatsappUrl ??
                       "tel:" + contact.phone.replace(/[^\d+]/g, "")
                     }
+                    target={
+                      contact.whatsappUrl ? "_blank" : undefined
+                    }
+                    rel={
+                      contact.whatsappUrl
+                        ? "noopener noreferrer"
+                        : undefined
+                    }
+                    aria-label={
+                      contact.whatsappUrl
+                        ? `WhatsApp: ${contact.phone}`
+                        : `Llamar al ${contact.phone}`
+                    }
                   >
-                    {contact.phone}
+                    {contact.whatsappUrl && <WhatsAppIcon />}
+                    <span>{contact.phone}</span>
                   </a>
                 )}
               </div>
@@ -61,22 +79,15 @@ export function PublicFooter({
                 )}
                 <ClosedBadge business={business} />
                 <div className="pf-social-links">
-                  {contact.whatsappUrl && (
-                    <a
-                      href={contact.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      WhatsApp
-                    </a>
-                  )}
                   {contact.instagramUrl && (
                     <a
+                      className="pf-channel-link"
                       href={contact.instagramUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      @{contact.instagram}
+                      <InstagramIcon />
+                      <span>@{contact.instagram}</span>
                     </a>
                   )}
                 </div>

@@ -45,14 +45,14 @@ export function ProductDialog({
           }
         }}
       >
-        <div className="pm-dialog-content pm-stack">
+        <div className="pm-dialog-content pm-stack pm-product-content">
           <MenuImage
             src={product.imageUrl}
             alt={product.name}
             className="pm-product-cover"
           />
 
-          <div>
+          <div className="pm-product-summary">
             <p className="pm-price">
               {money(product.currentPrice, currency)}
               <small> c/u</small>

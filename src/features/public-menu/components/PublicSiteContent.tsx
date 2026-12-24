@@ -83,13 +83,11 @@ export function PublicSiteContent({
           </>
         )}
         <ClosedBadge business={business} />
-        {business.publicOrderingEnabled && (
-          <Link to={paths.order} className="ps-order-link">
-            <ShoppingBag size={17} aria-hidden />
-            Hacer pedido
-            <ArrowUpRight size={16} aria-hidden />
-          </Link>
-        )}
+        <Link to={paths.order} className="ps-order-link">
+          <ShoppingBag size={17} aria-hidden />
+          Hacer pedido
+          <ArrowUpRight size={16} aria-hidden />
+        </Link>
       </header>
       <main className="ps-main">
         <PublicHighlights menu={menu} />

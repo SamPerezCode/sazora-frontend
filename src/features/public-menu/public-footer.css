@@ -30,6 +30,16 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
 }
+.pm-root .pf-channel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  min-height: 1.7rem;
+}
+.pm-root .pf-channel-link svg {
+  flex-shrink: 0;
+}
 .pm-root .pf-footer h2 {
   color: #dec2a1;
   text-transform: uppercase;

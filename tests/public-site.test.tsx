@@ -296,9 +296,21 @@ describe("Páginas públicas", () => {
     ).not.toBeNull();
     expect(container.querySelectorAll("footer")).toHaveLength(1);
     expect(
-      container.querySelector('footer a[href="tel:3006018709"]')
-        ?.textContent
+      container.querySelector(
+        'footer a[href^="https://wa.me/573006018709"]'
+      )?.textContent
     ).toBe("3006018709");
+    expect(
+      container.querySelectorAll('footer a[href^="https://wa.me/"]')
+    ).toHaveLength(1);
+    expect(
+      container.querySelector('footer a[href^="https://wa.me/"] svg')
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        'footer a[href^="https://www.instagram.com/"] svg'
+      )
+    ).not.toBeNull();
     expect(
       container.querySelector('footer a[href="tel:3001234567"]')
     ).toBeNull();
@@ -347,19 +359,26 @@ describe("Páginas públicas", () => {
     ).toContain("Café de origen");
     expect(mocks.send).not.toHaveBeenCalled();
   });
-  it("no ofrece pedidos deshabilitados ni inventa enlaces sin contacto", async () => {
-    menu.business.publicOrderingEnabled = false;
-    menu.business.phone = null;
-    menu.business.instagram = null;
-    menu.business.address = null;
-    menu.locations = [];
-    await render("landing");
-    expect(container.querySelector(".ps-order-link")).toBeNull();
-    expect(
-      container.querySelectorAll(".ps-contact-links a")
-    ).toHaveLength(0);
-    expect(container.textContent).not.toContain("undefined");
-  });
+  it.each(["landing", "catalog"] as const)(
+    "mantiene el acceso al menú en %s sin inventar enlaces sin contacto",
+    async (view) => {
+      menu.business.publicOrderingEnabled = false;
+      menu.business.phone = null;
+      menu.business.instagram = null;
+      menu.business.address = null;
+      menu.locations = [];
+      await render(view);
+      expect(
+        container
+          .querySelector(".ps-order-link")
+          ?.getAttribute("href")
+      ).toBe("/");
+      expect(
+        container.querySelectorAll(".ps-contact-links a")
+      ).toHaveLength(0);
+      expect(container.textContent).not.toContain("undefined");
+    }
+  );
   it("carga los datos reales para la ruta de bienvenida sin depender de una sesión", async () => {
     await act(async () =>
       root.render(

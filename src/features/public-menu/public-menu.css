@@ -717,13 +717,40 @@ html:has(.pm-root) {
   width: 100%;
 }
 
+dialog#pm-product-dialog .pm-product-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+}
+
+dialog#pm-product-dialog .pm-product-content > * {
+  flex-shrink: 0;
+}
+
 .pm-product-cover {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  display: block;
+  height: auto;
+  aspect-ratio: auto;
 }
 
 .pm-product-cover img {
+  width: 100%;
+  height: auto;
+  max-height: min(45vh, 28rem);
   object-fit: contain;
+}
+
+.pm-product-cover > svg {
+  display: block;
+  margin: 4rem auto;
+}
+
+.pm-product-summary {
+  position: static;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .pm-counter {
