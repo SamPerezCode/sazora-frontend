@@ -19,11 +19,11 @@ export function RoleSelectionPage() {
   const { state } = useAuth();
 
   if (state.status === "authenticated") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   if (state.status !== "selecting-role") {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   return (

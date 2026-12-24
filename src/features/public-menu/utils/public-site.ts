@@ -8,10 +8,10 @@ import { getInstagramHandle, normalize } from "./public-menu.utils";
 export const LE_MOKAI_SLUG = "mokai-panaderia-cafe";
 
 export function publicPagePaths(slug: string) {
-  const home =
-    slug === LE_MOKAI_SLUG
-      ? "/le-mokai"
-      : "/negocios/" + encodeURIComponent(slug);
+  if (slug === LE_MOKAI_SLUG) {
+    return { home: "/le-mokai", catalog: "/carta", order: "/" };
+  }
+  const home = "/negocios/" + encodeURIComponent(slug);
   return {
     home,
     catalog: home + "/menu",
@@ -40,10 +40,14 @@ export function publicContact(
   return {
     address,
     mapUrl,
-    phone: location?.phone || business.phone,
+    phone: business.phone,
     whatsappUrl: buildWhatsAppUrl(
       business.phone,
-      "Hola, quisiera información sobre " + business.name + "."
+      "Hola, me gustaría recibir más información sobre los productos de " +
+        (business.slug === LE_MOKAI_SLUG
+          ? "Le Mokaï Pan y Café"
+          : business.name) +
+        "."
     ),
     instagram,
     instagramUrl: instagram

@@ -133,9 +133,12 @@ async function render(view: "landing" | "catalog") {
   );
 }
 describe("Páginas públicas", () => {
-  it("pasa automáticamente por todas las fotos, excluye productos sin imagen y permite pausar", async () => {
+  it("rota fotos válidas automáticamente y se detiene cuando la página está oculta", async () => {
     vi.useFakeTimers();
-    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const hidden = vi
+      .spyOn(document, "hidden", "get")
+      .mockReturnValue(false);
     menu.categories[0].products = [
       ...Array.from({ length: 9 }, (_, index) => ({
         ...sample.categories[0].products[0],
@@ -157,22 +160,17 @@ describe("Páginas públicas", () => {
       },
     ];
     await render("landing");
+    expect(container.querySelector(".ps-slider-controls")).toBeNull();
     expect(
-      container.querySelector(".ps-slider-controls")?.textContent
-    ).toContain("1 / 9");
+      container.querySelector(".ps-hero-caption h2")?.textContent
+    ).toBe("Foto 1");
     await act(async () => {
       vi.advanceTimersByTime(6000);
     });
     expect(
       container.querySelector(".ps-hero-caption h2")?.textContent
     ).toBe("Foto 2");
-    await act(async () => {
-      (
-        container.querySelector(
-          '[aria-label="Pausar presentación"]'
-        ) as HTMLButtonElement
-      ).click();
-    });
+    hidden.mockReturnValue(true);
     await act(async () => {
       vi.advanceTimersByTime(12000);
     });
@@ -184,9 +182,6 @@ describe("Páginas públicas", () => {
         .querySelector(".ps-hero-image img")!
         .dispatchEvent(new Event("error"));
     });
-    expect(
-      container.querySelector(".ps-slider-controls")?.textContent
-    ).toContain("/ 8");
     expect(
       container.querySelector(".ps-hero-caption h2")?.textContent
     ).not.toBe("Foto 2");
@@ -218,12 +213,30 @@ describe("Páginas públicas", () => {
     );
     expect(container.textContent).not.toContain("Volver a la carta");
     expect(container.textContent).toContain("Mi pedido");
+    const floating = container.querySelector<HTMLAnchorElement>(
+      ".pm-floating-whatsapp"
+    );
+    expect(floating?.getAttribute("target")).toBe("_blank");
+    expect(floating?.getAttribute("rel")).toContain("noopener");
+    const whatsapp = new URL(floating!.href);
+    expect(whatsapp.pathname).toBe("/573006018709");
+    expect(whatsapp.searchParams.get("text")).toBe(
+      "Hola, me gustaría recibir más información sobre los productos de Le Mokaï Pan y Café."
+    );
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>(".pm-image-button")!
+        .click()
+    );
+    expect(
+      container.querySelector(".pm-floating-whatsapp")
+    ).toBeNull();
   });
   it("mantiene los enlaces de pedidos existentes y genera rutas para otros negocios", () => {
     expect(publicPagePaths(LE_MOKAI_SLUG)).toEqual({
       home: "/le-mokai",
-      catalog: "/le-mokai/menu",
-      order: "/menu/mokai-panaderia-cafe",
+      catalog: "/carta",
+      order: "/",
     });
     expect(publicPagePaths("otro-cafe").catalog).toBe(
       "/negocios/otro-cafe/menu"
@@ -235,16 +248,20 @@ describe("Páginas públicas", () => {
       "maps.app.goo.gl/f1d2S3F93GJuaLqNA"
     );
     expect(contact.whatsappUrl).toContain("wa.me/573006018709?");
-    expect(contact.phone).toBe("3001234567");
+    expect(
+      new URL(contact.whatsappUrl!).searchParams.get("text")
+    ).toBe(
+      "Hola, me gustaría recibir más información sobre los productos de Le Mokaï Pan y Café."
+    );
+    expect(contact.phone).toBe("3006018709");
   });
   it("presenta la bienvenida, carta, pedido y contactos reales con un solo footer", async () => {
     await render("landing");
     expect(
-      container.querySelector('a[href="/le-mokai/menu"]')?.textContent
+      container.querySelector('a[href="/carta"]')?.textContent
     ).toContain("Ver el menú");
     expect(
-      container.querySelector('a[href="/menu/mokai-panaderia-cafe"]')
-        ?.textContent
+      container.querySelector('a[href="/"]')?.textContent
     ).toContain("Hacer pedido");
     expect(
       container.querySelector(
@@ -252,20 +269,26 @@ describe("Páginas públicas", () => {
       )
     ).not.toBeNull();
     expect(container.querySelectorAll("footer")).toHaveLength(1);
+    expect(
+      container.querySelector('footer a[href="tel:3006018709"]')
+        ?.textContent
+    ).toBe("3006018709");
+    expect(
+      container.querySelector('footer a[href="tel:3001234567"]')
+    ).toBeNull();
     expect(container.textContent).toContain("Dirección de la sede");
     expect(mocks.send).not.toHaveBeenCalled();
   });
   it("permite recorrer las fotos sin navegar ni enviar pedidos", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.spyOn(document, "hidden", "get").mockReturnValue(false);
     await render("landing");
     const title = () =>
       container.querySelector(".ps-hero-caption h2")?.textContent;
     expect(title()).toBe("Café de origen");
     await act(async () => {
-      (
-        container.querySelector(
-          '[aria-label="Producto siguiente"]'
-        ) as HTMLButtonElement
-      ).click();
+      vi.advanceTimersByTime(6000);
     });
     expect(title()).toBe("Agua");
     expect(mocks.send).not.toHaveBeenCalled();

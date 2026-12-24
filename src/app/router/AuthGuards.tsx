@@ -57,8 +57,8 @@ export function RequireAuth() {
     <Navigate
       to={
         state.status === "selecting-role"
-          ? "/seleccionar-rol"
-          : "/login"
+          ? "/admin/seleccionar-rol"
+          : "/admin/login"
       }
       replace
     />
@@ -69,7 +69,7 @@ export function GuestOnly() {
   const { state } = useAuth();
 
   if (state.status === "selecting-role") {
-    return <Navigate to="/seleccionar-rol" replace />;
+    return <Navigate to="/admin/seleccionar-rol" replace />;
   }
 
   if (state.status === "authenticated") {
@@ -88,8 +88,8 @@ export function SessionHome() {
     state.status === "authenticated"
       ? getSessionDestination(state.session)
       : state.status === "selecting-role"
-        ? "/seleccionar-rol"
-        : "/login";
+        ? "/admin/seleccionar-rol"
+        : "/admin/login";
 
   return <Navigate to={target} replace />;
 }
@@ -119,8 +119,8 @@ export function RequireAccess() {
       <Navigate
         to={
           state.status === "selecting-role"
-            ? "/seleccionar-rol"
-            : "/login"
+            ? "/admin/seleccionar-rol"
+            : "/admin/login"
         }
         replace
       />

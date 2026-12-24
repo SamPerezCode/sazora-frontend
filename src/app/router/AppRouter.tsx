@@ -26,6 +26,7 @@ import { RequireAccess } from "./AuthGuards";
 import { RequireAuth } from "./AuthGuards";
 import { SessionBoundary } from "./AuthGuards";
 import { SessionHome } from "./AuthGuards";
+import { LegacyRedirect } from "./LegacyRedirect";
 import { Navigate } from "react-router";
 import { Route } from "react-router";
 import { Routes } from "react-router";
@@ -33,6 +34,28 @@ import { Routes } from "react-router";
 export function AppRouter() {
   return (
     <Routes>
+      <Route
+        path="/"
+        element={<PublicMenuPage slug={LE_MOKAI_SLUG} />}
+      />
+      <Route
+        path="/carta"
+        element={
+          <PublicSitePage view="catalog" slug={LE_MOKAI_SLUG} />
+        }
+      />
+      <Route
+        path="/menu"
+        element={<PublicMenuPage slug={LE_MOKAI_SLUG} />}
+      />
+      <Route
+        path="/login"
+        element={<LegacyRedirect to="/admin/login" />}
+      />
+      <Route
+        path="/seleccionar-rol"
+        element={<LegacyRedirect to="/admin/seleccionar-rol" />}
+      />
       <Route path="/le-mokai/tv" element={<PublicTvPage />} />
       <Route
         path="/le-mokai"
@@ -42,9 +65,7 @@ export function AppRouter() {
       />
       <Route
         path="/le-mokai/menu"
-        element={
-          <PublicSitePage view="catalog" slug={LE_MOKAI_SLUG} />
-        }
+        element={<LegacyRedirect to="/carta" />}
       />
       <Route
         path="/negocios/:businessSlug"
@@ -66,11 +87,11 @@ export function AppRouter() {
 
       <Route element={<SessionBoundary />}>
         <Route element={<GuestOnly />}>
-          <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<LoginPage />} />
         </Route>
 
         <Route
-          path="/seleccionar-rol"
+          path="/admin/seleccionar-rol"
           element={<RoleSelectionPage />}
         />
 
@@ -118,7 +139,7 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="/" element={<SessionHome />} />
+        <Route path="/admin" element={<SessionHome />} />
         <Route path="*" element={<SessionHome />} />
       </Route>
     </Routes>

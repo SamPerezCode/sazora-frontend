@@ -17,6 +17,7 @@ import { MenuImage } from "./MenuImage";
 import { ProductDialog } from "./ProductDialog";
 import { LocationDialog } from "./LocationDialog";
 import { PublicFooter } from "./PublicFooter";
+import { FloatingWhatsApp } from "./FloatingWhatsApp";
 import { publicContact } from "../utils/public-site";
 import { Check } from "lucide-react";
 import { Clock } from "lucide-react";
@@ -184,8 +185,11 @@ export function MenuContent({
     }))
     .filter((category) => category.products.length > 0);
 
-  const { address: contactAddress, mapUrl: locationMapUrl } =
-    publicContact(business, location);
+  const {
+    address: contactAddress,
+    mapUrl: locationMapUrl,
+    whatsappUrl,
+  } = publicContact(business, location);
 
   function openProduct(product: PublicProduct) {
     setToast("");
@@ -312,6 +316,7 @@ export function MenuContent({
       className="pm-root pm-order-menu"
       style={theme}
       data-has-cart={count > 0 && business.publicOrderingEnabled}
+      data-has-whatsapp={Boolean(whatsappUrl)}
     >
       <header className="pm-header">
         <div className="pm-wide">
@@ -592,6 +597,9 @@ export function MenuContent({
       </main>
 
       <PublicFooter menu={menu} location={location} />
+      {whatsappUrl && !dialog && (
+        <FloatingWhatsApp url={whatsappUrl} />
+      )}
 
       {count > 0 && business.publicOrderingEnabled && (
         <div className="pm-mobile-order">

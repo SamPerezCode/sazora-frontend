@@ -19,8 +19,8 @@ export function AccessPage() {
       <Navigate
         to={
           state.status === "selecting-role"
-            ? "/seleccionar-rol"
-            : "/login"
+            ? "/admin/seleccionar-rol"
+            : "/admin/login"
         }
         replace
       />
