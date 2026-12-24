@@ -71,6 +71,12 @@
     text-align: left;
   }
 
+  @media (min-width: 48rem) {
+    .inv-data-table table {
+      min-width: 48rem;
+    }
+  }
+
   .inv-data-table th,
   .inv-data-table td {
     padding: 0.875rem;
@@ -145,7 +151,7 @@
     gap: 0.5rem;
   }
 
-  @media (max-width: 48rem) {
+  @media (max-width: 47.999rem) {
     .inv-data-table {
       overflow: visible;
       border: 0;

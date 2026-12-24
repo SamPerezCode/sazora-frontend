@@ -51,7 +51,7 @@ dialog.inv-composition-dialog {
 .inv-composition-list {
   border: 1px solid var(--color-outline);
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .inv-composition-list-heading,
@@ -97,7 +97,16 @@ dialog.inv-composition-dialog {
   .inv-composition-row > :first-child {
     grid-column: 1 / -1;
   }
+}
 
+@media (min-width: 48rem) {
+  .inv-composition-list-heading,
+  .inv-composition-list-row {
+    min-width: 47rem;
+  }
+}
+
+@media (max-width: 47.999rem) {
   .inv-composition-list-heading {
     display: none;
   }

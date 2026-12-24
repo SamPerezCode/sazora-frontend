@@ -532,14 +532,23 @@
       grid-column: 1 / -1;
       justify-self: end;
     }
+  }
 
+  /* Tables on tablet and desktop; cards only on mobile. */
+  @media (min-width: 48rem) {
     .inventory-desktop {
       display: block;
-      overflow: hidden;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
 
       border: 1px solid var(--sazora-outline);
       border-radius: 0.875rem;
       background: var(--sazora-surface);
+    }
+
+    .inventory-table {
+      min-width: 60rem;
     }
 
     .inventory-mobile {

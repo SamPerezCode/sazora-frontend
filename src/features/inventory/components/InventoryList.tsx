@@ -38,7 +38,12 @@ function StockBadge({ item }: { item: InventoryItem }) {
 export function InventoryList({ items, onAction }: Props) {
   return (
     <div id="inventory-results">
-      <div className="inventory-desktop">
+      <div
+        className="inventory-desktop"
+        role="region"
+        aria-label="Existencias de inventario"
+        tabIndex={0}
+      >
         <table className="inventory-table">
           <caption className="sr-only">
             Existencias de inventario
