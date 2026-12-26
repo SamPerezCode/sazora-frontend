@@ -394,6 +394,7 @@ export function InventoryLocationPage() {
 
           {tab === "purchases" && (
             <InventoryLocationPurchases
+              onImported={refresh}
               key={locationId}
               data={data}
               locationId={locationId}

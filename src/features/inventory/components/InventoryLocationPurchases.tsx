@@ -1,3 +1,4 @@
+import { PurchaseImportDialog } from "./PurchaseImportDialog";
 import { useCallback, useState } from "react";
 import { Eye, FilterX, Plus } from "lucide-react";
 import { DateField } from "../../../components/forms/DateField";
@@ -18,13 +19,7 @@ import type { InventoryWorkspace } from "../services/inventory-location.service"
 import type { PurchaseRow } from "../schemas/inventory-location.schema";
 import { add, cost, money, quantity } from "../utils/inventory-value";
 import { searchKey } from "../utils/inventory-format";
-import {
-  Choice,
-  DataTable,
-  Field,
-  Modal,
-  Notice,
-} from "./InventoryLocationUI";
+import { Choice, DataTable, Field, Modal, Notice } from "./InventoryLocationUI";
 
 export function InventoryLocationPurchases({
   data,
@@ -33,6 +28,7 @@ export function InventoryLocationPurchases({
   timezone,
   revision,
   onCreate,
+  onImported,
 }: {
   data: InventoryWorkspace;
   locationId: string;
@@ -40,6 +36,7 @@ export function InventoryLocationPurchases({
   timezone: string;
   revision: number;
   onCreate: () => void;
+  onImported: () => void;
 }) {
   const { session } = useAppShell();
   const today = calendarToday(timezone);
@@ -52,6 +49,7 @@ export function InventoryLocationPurchases({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
   const [opened, setOpened] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
 
   const loader = useCallback(
     (session: AuthSession, signal: AbortSignal) =>
@@ -61,22 +59,19 @@ export function InventoryLocationPurchases({
         locationId,
         inventoryItemId: "",
       }),
-    [from, to, locationId]
+    [from, to, locationId],
   );
 
   const query = useInventoryQuery(
     JSON.stringify(["purchases", from, to, locationId]),
     loader,
-    revision
+    revision,
   );
 
   const grouped = new Map<string, PurchaseRow[]>();
 
   for (const row of query.data ?? []) {
-    grouped.set(row.movementId, [
-      ...(grouped.get(row.movementId) ?? []),
-      row,
-    ]);
+    grouped.set(row.movementId, [...(grouped.get(row.movementId) ?? []), row]);
   }
 
   const groups = [...grouped.values()];
@@ -85,7 +80,7 @@ export function InventoryLocationPurchases({
     ...new Set(
       groups
         .map((group) => group[0].supplierName)
-        .filter((value): value is string => !!value)
+        .filter((value): value is string => !!value),
     ),
   ];
 
@@ -93,31 +88,24 @@ export function InventoryLocationPurchases({
     const first = rows[0];
 
     return (
-      (!itemId ||
-        rows.some((row) => row.inventoryItemId === itemId)) &&
+      (!itemId || rows.some((row) => row.inventoryItemId === itemId)) &&
       (!supplier || first.supplierName === supplier) &&
       searchKey(
-        [
-          first.externalReference,
-          first.supplierName,
-          first.createdByName,
-        ].join(" ")
+        [first.externalReference, first.supplierName, first.createdByName].join(
+          " ",
+        ),
       ).includes(searchKey(search))
     );
   });
 
   const current = Math.min(
     page,
-    Math.max(1, Math.ceil(filtered.length / size))
+    Math.max(1, Math.ceil(filtered.length / size)),
   );
 
   function total(
     rows: PurchaseRow[],
-    key:
-      | "grossCost"
-      | "discountAmount"
-      | "additionalCostAmount"
-      | "netCost"
+    key: "grossCost" | "discountAmount" | "additionalCostAmount" | "netCost",
   ) {
     return rows.some((row) => row[key] === null)
       ? null
@@ -134,6 +122,19 @@ export function InventoryLocationPurchases({
   }
   return (
     <div className="grid min-w-0 gap-5">
+      {importOpen && (
+        <PurchaseImportDialog
+          workspace={data}
+          currency={currency}
+          locationId={locationId}
+          onClose={() => setImportOpen(false)}
+          onBack={() => setImportOpen(false)}
+          onSaved={() => {
+            setImportOpen(false);
+            onImported();
+          }}
+        />
+      )}
       {canRunInventoryAction(session, "purchase") && (
         <div>
           <Button onClick={onCreate}>
@@ -224,9 +225,7 @@ export function InventoryLocationPurchases({
         />
       </div>
 
-      {query.pending && (
-        <Notice>Consultando las compras del período…</Notice>
-      )}
+      {query.pending && <Notice>Consultando las compras del período…</Notice>}
 
       {query.error && (
         <Notice>
@@ -260,9 +259,7 @@ export function InventoryLocationPurchases({
                     },
                     {
                       label: "Documento",
-                      value:
-                        row.externalReference ??
-                        "M-" + row.movementId,
+                      value: row.externalReference ?? "M-" + row.movementId,
                     },
                     {
                       label: "Proveedor",
@@ -271,9 +268,7 @@ export function InventoryLocationPurchases({
                     {
                       label: "Ubicación",
                       value: row.location
-                        ? row.location.name +
-                          " · " +
-                          row.location.code
+                        ? row.location.name + " · " + row.location.code
                         : "Sin ubicación histórica",
                     },
                     {
@@ -282,23 +277,17 @@ export function InventoryLocationPurchases({
                     },
                     {
                       label: "Costo bruto",
-                      value: money(
-                        total(rows, "grossCost"),
-                        currency
-                      ),
+                      value: money(total(rows, "grossCost"), currency),
                     },
                     {
                       label: "Descuentos",
-                      value: money(
-                        total(rows, "discountAmount"),
-                        currency
-                      ),
+                      value: money(total(rows, "discountAmount"), currency),
                     },
                     {
                       label: "Adicionales",
                       value: money(
                         total(rows, "additionalCostAmount"),
-                        currency
+                        currency,
                       ),
                     },
                     {
@@ -322,8 +311,7 @@ export function InventoryLocationPurchases({
                           className="min-h-11 hover:bg-accent! hover:text-on-accent!"
                           onClick={() => setOpened(row.movementId)}
                           aria-label={
-                            "Ver detalle de la compra M-" +
-                            row.movementId
+                            "Ver detalle de la compra M-" + row.movementId
                           }
                         >
                           Ver detalle
@@ -364,37 +352,20 @@ export function InventoryLocationPurchases({
                             dateStyle: "short",
                           }).format(new Date(row.createdAt))}
                       </td>
-                      <td>
-                        {row.externalReference ??
-                          "M-" + row.movementId}
-                      </td>
+                      <td>{row.externalReference ?? "M-" + row.movementId}</td>
                       <td>{row.supplierName ?? "—"}</td>
                       <td>
                         {row.location
-                          ? row.location.name +
-                            " · " +
-                            row.location.code
+                          ? row.location.name + " · " + row.location.code
                           : "Sin ubicación histórica"}
                       </td>
                       <td>{rows.length}</td>
+                      <td>{money(total(rows, "grossCost"), currency)}</td>
+                      <td>{money(total(rows, "discountAmount"), currency)}</td>
                       <td>
-                        {money(total(rows, "grossCost"), currency)}
+                        {money(total(rows, "additionalCostAmount"), currency)}
                       </td>
-                      <td>
-                        {money(
-                          total(rows, "discountAmount"),
-                          currency
-                        )}
-                      </td>
-                      <td>
-                        {money(
-                          total(rows, "additionalCostAmount"),
-                          currency
-                        )}
-                      </td>
-                      <td>
-                        {money(total(rows, "netCost"), currency)}
-                      </td>
+                      <td>{money(total(rows, "netCost"), currency)}</td>
                       <td>{row.createdByName}</td>
                       <td>
                         <Button
@@ -413,9 +384,7 @@ export function InventoryLocationPurchases({
           </div>
 
           {!filtered.length && (
-            <Notice>
-              No hay compras para los filtros seleccionados.
-            </Notice>
+            <Notice>No hay compras para los filtros seleccionados.</Notice>
           )}
 
           <Pagination
@@ -458,7 +427,7 @@ function PurchaseDetail({
   const loader = useCallback(
     (session: AuthSession, signal: AbortSignal) =>
       loadPurchase(session, signal, id),
-    [id]
+    [id],
   );
 
   const query = useInventoryQuery("purchase:" + id, loader);
@@ -479,16 +448,12 @@ function PurchaseDetail({
 
       {purchase && (
         <div className="grid gap-5">
-          <p className="text-sm text-muted">
-            M-{purchase.id} · Compra
-          </p>
+          <p className="text-sm text-muted">M-{purchase.id} · Compra</p>
 
           <dl className="grid gap-4 sm:grid-cols-3">
             {Object.entries({
               Ubicación:
-                purchase.location.name +
-                " · " +
-                purchase.location.code,
+                purchase.location.name + " · " + purchase.location.code,
               "Fecha y hora": new Intl.DateTimeFormat("es-CO", {
                 timeZone: timezone,
                 dateStyle: "medium",
@@ -498,8 +463,7 @@ function PurchaseDetail({
               Responsable: purchase.createdByName,
               Notas: purchase.notes ?? "—",
               Proveedor: purchase.supplier?.name ?? "—",
-              "Documento del proveedor":
-                purchase.supplier?.document ?? "—",
+              "Documento del proveedor": purchase.supplier?.document ?? "—",
               "Fecha documental": purchase.documentDate ?? "—",
             }).map(([label, value]) => (
               <div key={label}>
@@ -529,31 +493,23 @@ function PurchaseDetail({
                 <td>{line.presentation.name}</td>
                 <td>{line.purchasedQuantity}</td>
                 <td>
-                  {quantity(
-                    line.presentation.conversionFactor,
-                    line.baseUnit
-                  )}
+                  {quantity(line.presentation.conversionFactor, line.baseUnit)}
                 </td>
                 <td>{quantity(line.baseQuantity, line.baseUnit)}</td>
                 <td>{money(line.grossCost, currency)}</td>
                 <td>{money(line.discountAmount, currency)}</td>
                 <td>{money(line.additionalCostAmount, currency)}</td>
                 <td>{money(line.netCost, currency)}</td>
-                <td>
-                  {cost(line.unitCost, line.baseUnit, currency)}
-                </td>
+                <td>{cost(line.unitCost, line.baseUnit, currency)}</td>
               </tr>
             ))}
           </DataTable>
 
           <strong className="rounded-xl border border-outline p-4 text-xl">
-            Costo neto total:{" "}
-            {money(purchase.costs.netTotal, currency)}
+            Costo neto total: {money(purchase.costs.netTotal, currency)}
           </strong>
 
-          <h3 className="font-semibold">
-            Impacto físico y económico
-          </h3>
+          <h3 className="font-semibold">Impacto físico y económico</h3>
 
           <DataTable
             headers={[
@@ -578,18 +534,10 @@ function PurchaseDetail({
                 <td>{money(line.inventoryValueBefore, currency)}</td>
                 <td>{money(line.inventoryValueAfter, currency)}</td>
                 <td>
-                  {cost(
-                    line.averageUnitCostBefore,
-                    line.baseUnit,
-                    currency
-                  )}
+                  {cost(line.averageUnitCostBefore, line.baseUnit, currency)}
                 </td>
                 <td>
-                  {cost(
-                    line.averageUnitCostAfter,
-                    line.baseUnit,
-                    currency
-                  )}
+                  {cost(line.averageUnitCostAfter, line.baseUnit, currency)}
                 </td>
               </tr>
             ))}
