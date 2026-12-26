@@ -1,3 +1,4 @@
+import { InventoryStockExportButtons } from "./InventoryStockExportButtons";
 import { Fragment, useState } from "react";
 import {
   BookOpen,
@@ -39,12 +40,7 @@ import {
   searchKey,
   unitLabels,
 } from "../utils/inventory-format";
-import {
-  Choice,
-  DataTable,
-  Notice,
-  StockBadge,
-} from "./InventoryLocationUI";
+import { Choice, DataTable, Notice, StockBadge } from "./InventoryLocationUI";
 
 export function InventoryLocationStock({
   data,
@@ -63,18 +59,18 @@ export function InventoryLocationStock({
   const [params, setParams] = useSearchParams();
 
   const [attention, setAttention] = useState(
-    () => params.get("stockReview") === "attention"
+    () => params.get("stockReview") === "attention",
   );
 
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
 
   const [physicalFilter, setPhysical] = useState(() =>
-    params.get("stockReview") === "negative" ? "negative" : ""
+    params.get("stockReview") === "negative" ? "negative" : "",
   );
 
   const [valuation, setValuation] = useState(() =>
-    params.get("stockReview") === "unvalued" ? "unvalued" : ""
+    params.get("stockReview") === "unvalued" ? "unvalued" : "",
   );
 
   const [activity, setActivity] = useState("");
@@ -87,7 +83,7 @@ export function InventoryLocationStock({
       const rows = data.balances.filter(
         (balance) =>
           balance.inventoryItemId === item.id &&
-          (!locationId || balance.location.id === locationId)
+          (!locationId || balance.location.id === locationId),
       );
 
       return { item, rows, total: aggregate(rows) };
@@ -95,46 +91,42 @@ export function InventoryLocationStock({
     .filter(
       ({ item, rows, total }) =>
         searchKey(item.name + " " + (item.sku ?? "")).includes(
-          searchKey(search)
+          searchKey(search),
         ) &&
         (!type || item.itemType === type) &&
         (!attention ||
-          rows.some(
-            (row) => unvalued(row) || fixed(row.currentStock) < 0n
-          )) &&
+          rows.some((row) => unvalued(row) || fixed(row.currentStock) < 0n)) &&
         (!activity || item.isActive === (activity === "active")) &&
         (!physicalFilter ||
           (physicalFilter === "negative"
             ? rows.some((balance) => fixed(balance.currentStock) < 0n)
             : rows.some(
-                (balance) => balance.stockStatus === physicalFilter
+                (balance) => balance.stockStatus === physicalFilter,
               ))) &&
         (!valuation ||
           (valuation === "unvalued"
             ? total.hasUnvalued
             : rows.some(
                 (balance) =>
-                  !unvalued(balance) &&
-                  fixed(balance.currentStock) !== 0n
-              )))
+                  !unvalued(balance) && fixed(balance.currentStock) !== 0n,
+              ))),
     );
 
   const current = Math.min(
     page,
-    Math.max(1, Math.ceil(groups.length / pageSize))
+    Math.max(1, Math.ceil(groups.length / pageSize)),
   );
 
-  const change =
-    (setter: (value: string) => void) => (value: string) => {
-      setter(value);
-      setPage(1);
-    };
+  const change = (setter: (value: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+  };
 
   function actions(
     itemId: string,
     isActive: boolean,
     rows: Balance[],
-    selectedLocation: string
+    selectedLocation: string,
   ) {
     return (
       <ActionMenu
@@ -214,8 +206,7 @@ export function InventoryLocationStock({
                   id: "movement",
                   label: "Registrar movimiento",
                   icon: <ArrowLeftRight size={18} />,
-                  onSelect: () =>
-                    onMovement(itemId, selectedLocation),
+                  onSelect: () => onMovement(itemId, selectedLocation),
                 },
               ]
             : []),
@@ -241,9 +232,7 @@ export function InventoryLocationStock({
           },
           {
             id: "status",
-            label: isActive
-              ? "Desactivar artículo"
-              : "Activar artículo",
+            label: isActive ? "Desactivar artículo" : "Activar artículo",
             icon: <Power size={18} />,
             danger: isActive,
             separatorBefore: true,
@@ -254,19 +243,27 @@ export function InventoryLocationStock({
                 locationId: selectedLocation,
               }),
           },
-        ].filter((action) =>
-          canRunInventoryAction(session, action.id)
-        )}
+        ].filter((action) => canRunInventoryAction(session, action.id))}
       />
     );
   }
 
   return (
     <div className="inventory-stock grid min-w-0 gap-5">
+      <InventoryStockExportButtons
+        filters={{
+          locationId,
+          search,
+          type,
+          physical: physicalFilter,
+          valuation,
+          activity,
+          attention,
+        }}
+      />
       {attention && (
         <Notice>
-          Mostrando artículos con existencias sin costo o saldos
-          negativos.
+          Mostrando artículos con existencias sin costo o saldos negativos.
         </Notice>
       )}
       <div className="grid gap-4 border-b border-outline pb-5">
@@ -284,9 +281,7 @@ export function InventoryLocationStock({
               <input
                 type="search"
                 value={search}
-                onChange={(event) =>
-                  change(setSearch)(event.target.value)
-                }
+                onChange={(event) => change(setSearch)(event.target.value)}
                 placeholder="Buscar artículo o SKU"
                 autoComplete="off"
                 className="block h-9 w-full min-w-0 rounded-xl border border-outline bg-surface pr-3 pl-10 text-[14px] text-heading shadow-sm outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 sm:h-10 sm:text-[16px]"
@@ -314,7 +309,7 @@ export function InventoryLocationStock({
 
                   return next;
                 },
-                { replace: true }
+                { replace: true },
               );
             }}
           >
@@ -330,9 +325,10 @@ export function InventoryLocationStock({
             onValueChange={change(setType)}
             options={[
               { value: "", label: "Todos los tipos" },
-              ...Object.entries(itemTypeLabels).map(
-                ([value, label]) => ({ value, label })
-              ),
+              ...Object.entries(itemTypeLabels).map(([value, label]) => ({
+                value,
+                label,
+              })),
             ]}
           />
 
@@ -374,8 +370,8 @@ export function InventoryLocationStock({
       </div>
       {!locationId && (
         <Notice>
-          Vista consolidada de consulta. Cada artículo conserva sus
-          saldos y costos por ubicación.
+          Vista consolidada de consulta. Cada artículo conserva sus saldos y
+          costos por ubicación.
         </Notice>
       )}
       <div className="hidden min-w-0 min-[600px]:block [&_table]:min-w-[1180px]">
@@ -401,28 +397,22 @@ export function InventoryLocationStock({
                 <tr>
                   <td>
                     {locationId ? (
-                      <span className="font-semibold">
-                        {item.name}
-                      </span>
+                      <span className="font-semibold">{item.name}</span>
                     ) : (
                       <button
                         type="button"
                         className="inline-flex min-h-10 items-center gap-2 rounded-lg text-left font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         aria-expanded={expanded.includes(item.id)}
                         aria-label={
-                          (expanded.includes(item.id)
-                            ? "Ocultar"
-                            : "Mostrar") +
+                          (expanded.includes(item.id) ? "Ocultar" : "Mostrar") +
                           " saldos por ubicación de " +
                           item.name
                         }
                         onClick={() =>
                           setExpanded((previous) =>
                             previous.includes(item.id)
-                              ? previous.filter(
-                                  (id) => id !== item.id
-                                )
-                              : [...previous, item.id]
+                              ? previous.filter((id) => id !== item.id)
+                              : [...previous, item.id],
                           )
                         }
                       >
@@ -431,9 +421,7 @@ export function InventoryLocationStock({
                           aria-hidden
                           className={
                             "shrink-0 transition-transform motion-reduce:transition-none " +
-                            (expanded.includes(item.id)
-                              ? "rotate-180"
-                              : "")
+                            (expanded.includes(item.id) ? "rotate-180" : "")
                           }
                         />
 
@@ -442,9 +430,7 @@ export function InventoryLocationStock({
                     )}
 
                     {!item.isActive && (
-                      <small className="block text-muted">
-                        Inactivo
-                      </small>
+                      <small className="block text-muted">Inactivo</small>
                     )}
                   </td>
 
@@ -458,16 +444,12 @@ export function InventoryLocationStock({
                   <td>
                     {locationId
                       ? data.locations.find(
-                          (location) => location.id === locationId
+                          (location) => location.id === locationId,
                         )?.name
                       : "Consolidado"}
                   </td>
-                  <td>
-                    {quantity(total.currentStock, item.baseUnit)}
-                  </td>
-                  <td>
-                    {quantity(total.minimumStock, item.baseUnit)}
-                  </td>
+                  <td>{quantity(total.currentStock, item.baseUnit)}</td>
+                  <td>{quantity(total.minimumStock, item.baseUnit)}</td>
                   <td>
                     {total.hasUnvalued
                       ? "Sin valorar"
@@ -476,7 +458,7 @@ export function InventoryLocationStock({
                             ? (rows[0]?.averageUnitCost ?? null)
                             : total.averageUnitCost,
                           item.baseUnit,
-                          currency
+                          currency,
                         )}
                   </td>
                   <td>
@@ -486,7 +468,7 @@ export function InventoryLocationStock({
                         fixed(rows[0].currentStock) !== 0n
                         ? rows[0].inventoryValue
                         : total.inventoryValue,
-                      currency
+                      currency,
                     )}
 
                     {(!total.complete || total.hasUnvalued) && (
@@ -506,8 +488,7 @@ export function InventoryLocationStock({
 
                     {!locationId && total.problems > 0 && (
                       <small className="block text-muted">
-                        {total.problems} ubicaciones requieren
-                        atención
+                        {total.problems} ubicaciones requieren atención
                       </small>
                     )}
                   </td>
@@ -520,14 +501,7 @@ export function InventoryLocationStock({
                           ? "Sin costo vigente"
                           : "Valorado"}
                   </td>
-                  <td>
-                    {actions(
-                      item.id,
-                      item.isActive,
-                      rows,
-                      locationId
-                    )}
-                  </td>
+                  <td>{actions(item.id, item.isActive, rows, locationId)}</td>
                 </tr>
 
                 {!locationId &&
@@ -536,8 +510,7 @@ export function InventoryLocationStock({
                     <tr className="bg-secondary/15">
                       <td colSpan={11}>
                         <Notice>
-                          Este artículo todavía no tiene saldos por
-                          ubicación.
+                          Este artículo todavía no tiene saldos por ubicación.
                         </Notice>
                       </td>
                     </tr>
@@ -546,34 +519,24 @@ export function InventoryLocationStock({
                 {!locationId &&
                   expanded.includes(item.id) &&
                   rows.map((balance) => (
-                    <tr
-                      key={balance.location.id}
-                      className="bg-secondary/15"
-                    >
+                    <tr key={balance.location.id} className="bg-secondary/15">
                       <td className="text-muted">↳ {item.name}</td>
                       <td>{item.sku ?? "—"}</td>
                       <td>{unitLabels[item.baseUnit]}</td>
                       <td>
-                        {balance.location.name} ·{" "}
-                        {balance.location.code}
+                        {balance.location.name} · {balance.location.code}
                       </td>
                       <td>
-                        {quantity(
-                          balance.currentStock,
-                          balance.baseUnit
-                        )}
+                        {quantity(balance.currentStock, balance.baseUnit)}
                       </td>
                       <td>
-                        {quantity(
-                          balance.minimumStock,
-                          balance.baseUnit
-                        )}
+                        {quantity(balance.minimumStock, balance.baseUnit)}
                       </td>
                       <td>
                         {cost(
                           balance.averageUnitCost,
                           balance.baseUnit,
-                          currency
+                          currency,
                         )}
                       </td>
                       <td>
@@ -581,7 +544,7 @@ export function InventoryLocationStock({
                           fixed(balance.currentStock) === 0n
                             ? "0"
                             : balance.inventoryValue,
-                          currency
+                          currency,
                         )}
                       </td>
                       <td>
@@ -599,7 +562,7 @@ export function InventoryLocationStock({
                           item.id,
                           item.isActive,
                           [balance],
-                          balance.location.id
+                          balance.location.id,
                         )}
                       </td>
                     </tr>
@@ -615,7 +578,7 @@ export function InventoryLocationStock({
             const open = expanded.includes(item.id);
 
             const local = data.locations.find(
-              (location) => location.id === locationId
+              (location) => location.id === locationId,
             );
 
             const locationLabel = locationId
@@ -647,39 +610,28 @@ export function InventoryLocationStock({
                   </h3>
 
                   <div className="shrink-0">
-                    {actions(
-                      item.id,
-                      item.isActive,
-                      rows,
-                      locationId
-                    )}
+                    {actions(item.id, item.isActive, rows, locationId)}
                   </div>
                 </div>
 
                 <p className="mt-2 break-words text-[13px] leading-5 text-muted">
-                  {item.sku ?? "Sin SKU"} ·{" "}
-                  {itemTypeLabels[item.itemType]} · {locationLabel}
+                  {item.sku ?? "Sin SKU"} · {itemTypeLabels[item.itemType]} ·{" "}
+                  {locationLabel}
                 </p>
 
                 {!item.isActive && (
-                  <p className="mt-1 text-xs text-muted">
-                    Artículo inactivo
-                  </p>
+                  <p className="mt-1 text-xs text-muted">Artículo inactivo</p>
                 )}
 
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 [&_dt]:text-[13px] [&_dt]:leading-5 [&_dt]:text-muted [&_dd]:mt-1 [&_dd]:break-words [&_dd]:text-[16px] [&_dd]:leading-6">
                   <div className="min-w-0">
                     <dt>Existencia</dt>
-                    <dd>
-                      {quantity(total.currentStock, item.baseUnit)}
-                    </dd>
+                    <dd>{quantity(total.currentStock, item.baseUnit)}</dd>
                   </div>
 
                   <div className="min-w-0">
                     <dt>Stock mínimo local</dt>
-                    <dd>
-                      {quantity(total.minimumStock, item.baseUnit)}
-                    </dd>
+                    <dd>{quantity(total.minimumStock, item.baseUnit)}</dd>
                   </div>
 
                   <div className="min-w-0">
@@ -692,7 +644,7 @@ export function InventoryLocationStock({
                               ? (rows[0]?.averageUnitCost ?? null)
                               : total.averageUnitCost,
                             item.baseUnit,
-                            currency
+                            currency,
                           )}
                     </dd>
                   </div>
@@ -706,7 +658,7 @@ export function InventoryLocationStock({
                           fixed(rows[0].currentStock) !== 0n
                           ? rows[0].inventoryValue
                           : total.inventoryValue,
-                        currency
+                        currency,
                       )}
 
                       {(!total.complete || total.hasUnvalued) && (
@@ -743,7 +695,7 @@ export function InventoryLocationStock({
                         setExpanded((previous) =>
                           previous.includes(item.id)
                             ? previous.filter((id) => id !== item.id)
-                            : [...previous, item.id]
+                            : [...previous, item.id],
                         )
                       }
                     >
@@ -762,16 +714,12 @@ export function InventoryLocationStock({
                       <div className="mt-2 border-t border-outline pt-3">
                         {rows.length === 0 ? (
                           <p className="text-[13px] leading-5 text-muted">
-                            Este artículo todavía no tiene saldos por
-                            ubicación.
+                            Este artículo todavía no tiene saldos por ubicación.
                           </p>
                         ) : (
                           <ul className="grid gap-3">
                             {rows.map((balance) => (
-                              <li
-                                key={balance.location.id}
-                                className="min-w-0"
-                              >
+                              <li key={balance.location.id} className="min-w-0">
                                 <p className="break-words text-[13px] font-medium leading-5">
                                   {balance.location.name} ·{" "}
                                   {balance.location.code}
@@ -780,7 +728,7 @@ export function InventoryLocationStock({
                                 <p className="mt-1 break-words text-[13px] leading-5 text-muted">
                                   {quantity(
                                     balance.currentStock,
-                                    balance.baseUnit
+                                    balance.baseUnit,
                                   )}
                                   {" · "}
                                   {unvalued(balance)
@@ -788,14 +736,14 @@ export function InventoryLocationStock({
                                     : cost(
                                         balance.averageUnitCost,
                                         balance.baseUnit,
-                                        currency
+                                        currency,
                                       )}
                                   {" · "}
                                   {money(
                                     fixed(balance.currentStock) === 0n
                                       ? "0"
                                       : balance.inventoryValue,
-                                    currency
+                                    currency,
                                   )}
                                 </p>
                               </li>
@@ -811,9 +759,7 @@ export function InventoryLocationStock({
           })}
       </div>
       {!groups.length && (
-        <Notice>
-          No hay artículos que coincidan con los filtros.
-        </Notice>
+        <Notice>No hay artículos que coincidan con los filtros.</Notice>
       )}
       <Pagination
         page={current}
