@@ -1,3 +1,5 @@
+import { InventoryImportDialog } from "./InventoryImportDialog";
+import { hasPermission } from "../../auth/utils/permissions";
 import { InventoryCostCorrectionDialog } from "./InventoryCostCorrectionDialog";
 import { useCallback, useState } from "react";
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -30,10 +32,7 @@ import {
   quantity,
   unvalued,
 } from "../utils/inventory-value";
-import {
-  itemTypeLabels,
-  unitLabels,
-} from "../utils/inventory-format";
+import { itemTypeLabels, unitLabels } from "../utils/inventory-format";
 import {
   Choice,
   LocationChoice,
@@ -67,12 +66,24 @@ export function InventoryItemLocationDialog(props: {
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const [importing, setImporting] = useState(false);
+  if (props.action.kind === "create" && importing)
+    return (
+      <InventoryImportDialog
+        workspace={props.workspace}
+        currency={props.currency}
+        locationId={props.action.locationId}
+        onClose={props.onClose}
+        onSaved={props.onSaved}
+        onBack={() => setImporting(false)}
+      />
+    );
   if (props.action.kind === "cost-correction")
     return <InventoryCostCorrectionDialog {...props} />;
   return props.action.kind === "detail" ? (
     <Detail {...props} />
   ) : (
-    <Editor {...props} />
+    <Editor {...props} onImport={() => setImporting(true)} />
   );
 }
 
@@ -84,13 +95,10 @@ function Detail({
   const loader = useCallback(
     (session: AuthSession, signal: AbortSignal) =>
       loadItemDetail(session, signal, action.itemId!),
-    [action.itemId]
+    [action.itemId],
   );
 
-  const query = useInventoryQuery(
-    "location-item:" + action.itemId,
-    loader
-  );
+  const query = useInventoryQuery("location-item:" + action.itemId, loader);
 
   const data = query.data;
 
@@ -140,25 +148,17 @@ function Detail({
                 <td>
                   {balance.location.name} · {balance.location.code}
                 </td>
+                <td>{quantity(balance.currentStock, balance.baseUnit)}</td>
+                <td>{quantity(balance.minimumStock, balance.baseUnit)}</td>
                 <td>
-                  {quantity(balance.currentStock, balance.baseUnit)}
-                </td>
-                <td>
-                  {quantity(balance.minimumStock, balance.baseUnit)}
-                </td>
-                <td>
-                  {cost(
-                    balance.averageUnitCost,
-                    balance.baseUnit,
-                    currency
-                  )}
+                  {cost(balance.averageUnitCost, balance.baseUnit, currency)}
                 </td>
                 <td>
                   {money(
                     fixed(balance.currentStock) === 0n
                       ? "0"
                       : balance.inventoryValue,
-                    currency
+                    currency,
                   )}
                 </td>
                 <td>
@@ -183,22 +183,18 @@ function Detail({
 
           <h3 className="font-semibold">Presentaciones de compra</h3>
 
-          <DataTable
-            headers={["Nombre", "Factor", "Unidad base", "Estado"]}
-          >
+          <DataTable headers={["Nombre", "Factor", "Unidad base", "Estado"]}>
             {data.presentations.map((presentation) => (
               <tr key={presentation.id}>
                 <td>{presentation.name}</td>
                 <td>
                   {quantity(
                     presentation.conversionFactor,
-                    presentation.baseUnit
+                    presentation.baseUnit,
                   )}
                 </td>
                 <td>{unitLabels[presentation.baseUnit]}</td>
-                <td>
-                  {presentation.isActive ? "Activa" : "Inactiva"}
-                </td>
+                <td>{presentation.isActive ? "Activa" : "Inactiva"}</td>
               </tr>
             ))}
           </DataTable>
@@ -214,35 +210,34 @@ function Editor({
   currency,
   onClose,
   onSaved,
-}: Parameters<typeof InventoryItemLocationDialog>[0]) {
+  onImport,
+}: Parameters<typeof InventoryItemLocationDialog>[0] & {
+  onImport?: () => void;
+}) {
   const { session } = useAppShell();
 
-  const item = workspace.items.find(
-    (item) => item.id === action.itemId
-  );
+  const item = workspace.items.find((item) => item.id === action.itemId);
 
   const [locationId, setLocation] = useState(action.locationId);
 
   const balance = workspace.balances.find(
     (balance) =>
       balance.inventoryItemId === item?.id &&
-      balance.location.id === locationId
+      balance.location.id === locationId,
   );
 
   const [name, setName] = useState(item?.name ?? "");
   const [sku, setSku] = useState(item?.sku ?? "");
 
   const [type, setType] = useState<InventoryItem["itemType"]>(
-    item?.itemType ?? "RAW_MATERIAL"
+    item?.itemType ?? "RAW_MATERIAL",
   );
 
   const [base, setBase] = useState<InventoryItem["baseUnit"]>(
-    item?.baseUnit ?? "KILOGRAM"
+    item?.baseUnit ?? "KILOGRAM",
   );
 
-  const [minimum, setMinimum] = useState(
-    balance?.minimumStock ?? "0"
-  );
+  const [minimum, setMinimum] = useState(balance?.minimumStock ?? "0");
 
   const [opening, setOpening] = useState("0");
   const [price, setPrice] = useState("");
@@ -251,18 +246,15 @@ function Editor({
   const [presentation, setPresentation] = useState("");
   const [dirty, setDirty] = useState(false);
 
-  const touch =
-    (setter: (value: string) => void) => (value: string) => {
-      setDirty(true);
-      setter(value);
-    };
+  const touch = (setter: (value: string) => void) => (value: string) => {
+    setDirty(true);
+    setter(value);
+  };
 
   const labels = {
     create: "Nuevo artículo",
     edit: "Editar artículo",
-    status: item?.isActive
-      ? "Desactivar artículo"
-      : "Activar artículo",
+    status: item?.isActive ? "Desactivar artículo" : "Activar artículo",
     presentation: "Agregar presentación de compra",
     valuation: "Valorar existencia inicial",
     "cost-correction": "Corregir costo",
@@ -276,13 +268,11 @@ function Editor({
         (balance) =>
           balance.location.id === location.id &&
           balance.inventoryItemId === item?.id &&
-          canValue(balance)
-      )
+          canValue(balance),
+      ),
   );
 
-  const eligible = locations.some(
-    (location) => location.id === locationId
-  );
+  const eligible = locations.some((location) => location.id === locationId);
 
   const general = action.kind === "create" || action.kind === "edit";
 
@@ -292,7 +282,7 @@ function Editor({
     if (general) {
       if (!eligible) {
         throw new Error(
-          "Selecciona una ubicación activa habilitada para inventario."
+          "Selecciona una ubicación activa habilitada para inventario.",
         );
       }
 
@@ -310,7 +300,7 @@ function Editor({
 
         if (!parsedQuantity.success) {
           throw new Error(
-            "La existencia inicial debe ser cero o un número positivo, con máximo 3 decimales. Usa punto decimal, sin separadores de miles."
+            "La existencia inicial debe ser cero o un número positivo, con máximo 3 decimales. Usa punto decimal, sin separadores de miles.",
           );
         }
 
@@ -321,8 +311,7 @@ function Editor({
           body: itemInputSchema.parse({
             ...body,
             openingQuantity,
-            openingUnitCost:
-              fixed(openingQuantity) === 0n ? null : price,
+            openingUnitCost: fixed(openingQuantity) === 0n ? null : price,
           }),
         };
       } else {
@@ -334,9 +323,7 @@ function Editor({
       }
     } else if (action.kind === "valuation") {
       if (!eligible || !balance || !canValue(balance)) {
-        throw new Error(
-          "Selecciona un saldo heredado positivo sin valorar."
-        );
+        throw new Error("Selecciona un saldo heredado positivo sin valorar.");
       }
 
       positive.parse(price);
@@ -383,12 +370,7 @@ function Editor({
           {(general || action.kind === "valuation") && (
             <p>
               Ubicación:{" "}
-              {
-                locations.find(
-                  (location) => location.id === locationId
-                )?.name
-              }
-              .
+              {locations.find((location) => location.id === locationId)?.name}.
             </p>
           )}
 
@@ -397,33 +379,23 @@ function Editor({
           {action.kind === "create" && (
             <p>
               Existencia inicial: {quantity(opening, base)}. Costo:{" "}
-              {cost(
-                fixed(opening) > 0n ? price : null,
-                base,
-                currency
-              )}
-              .
+              {cost(fixed(opening) > 0n ? price : null, base, currency)}.
             </p>
           )}
 
           {action.kind === "valuation" && balance && (
             <p>
               Valor resultante:{" "}
-              {money(multiply(balance.currentStock, price), currency)}
-              .
+              {money(multiply(balance.currentStock, price), currency)}.
             </p>
           )}
 
           {action.kind === "presentation" && (
-            <p>
-              Una presentación equivale a {quantity(factor, base)}.
-            </p>
+            <p>Una presentación equivale a {quantity(factor, base)}.</p>
           )}
 
           {action.kind === "status" && (
-            <Notice>
-              El historial, los saldos y los costos se conservan.
-            </Notice>
+            <Notice>El historial, los saldos y los costos se conservan.</Notice>
           )}
         </div>
       ),
@@ -442,20 +414,29 @@ function Editor({
       title={labels[action.kind]}
       reviewBeforeSave={action.kind !== "status"}
       submitLabel={
-        action.kind === "status"
-          ? labels.status
-          : "Revisar y confirmar"
+        action.kind === "status" ? labels.status : "Revisar y confirmar"
       }
       submitVariant={
-        action.kind === "status" && item?.isActive
-          ? "danger"
-          : "primary"
+        action.kind === "status" && item?.isActive ? "danger" : "primary"
       }
       dirty={dirty}
       prepare={prepare}
       onClose={onClose}
       onSaved={onSaved}
     >
+      {action.kind === "create" &&
+        hasPermission(session, "inventory.purchases.create") && (
+          <div>
+            <Button variant="soft" disabled={dirty} onClick={onImport}>
+              Importar varios artículos desde Excel
+            </Button>
+            {dirty && (
+              <p className="mt-2 text-sm text-muted">
+                Abre un formulario vacío para cambiar a importación.
+              </p>
+            )}
+          </div>
+        )}
       {item && (
         <p className="text-sm text-muted">
           {item.name} · {item.sku ?? "Sin SKU"}
@@ -477,8 +458,8 @@ function Editor({
               workspace.balances.find(
                 (balance) =>
                   balance.inventoryItemId === item?.id &&
-                  balance.location.id === value
-              )?.minimumStock ?? "0"
+                  balance.location.id === value,
+              )?.minimumStock ?? "0",
             );
           })}
         />
@@ -501,23 +482,21 @@ function Editor({
           <Choice
             label="Tipo"
             value={type}
-            options={Object.entries(itemTypeLabels).map(
-              ([value, label]) => ({ value, label })
-            )}
-            onValueChange={touch((value) =>
-              setType(value as typeof type)
-            )}
+            options={Object.entries(itemTypeLabels).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onValueChange={touch((value) => setType(value as typeof type))}
           />
           <Choice
             label="Unidad base"
             value={base}
             disabled={!!item}
-            options={Object.entries(unitLabels).map(
-              ([value, label]) => ({ value, label })
-            )}
-            onValueChange={touch((value) =>
-              setBase(value as typeof base)
-            )}
+            options={Object.entries(unitLabels).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onValueChange={touch((value) => setBase(value as typeof base))}
           />
 
           {action.kind === "create" && (
@@ -545,8 +524,7 @@ function Editor({
           />
 
           <p className="text-sm text-muted sm:col-span-2">
-            El mínimo pertenece únicamente a la ubicación
-            seleccionada.
+            El mínimo pertenece únicamente a la ubicación seleccionada.
           </p>
         </div>
       )}
@@ -554,8 +532,8 @@ function Editor({
       {action.kind === "presentation" && (
         <>
           <Notice>
-            Las presentaciones existentes se consultan en Ver detalle.
-            La API permite agregar nuevas presentaciones.
+            Las presentaciones existentes se consultan en Ver detalle. La API
+            permite agregar nuevas presentaciones.
           </Notice>
           <Field
             label="Nombre"
@@ -594,16 +572,15 @@ function Editor({
             maxLength={500}
           />
           <Notice>
-            La valoración asigna costo al saldo heredado y conserva su
-            cantidad.
+            La valoración asigna costo al saldo heredado y conserva su cantidad.
           </Notice>
         </>
       )}
 
       {action.kind === "status" && (
         <Notice>
-          El cambio de estado afecta al artículo en todo el negocio.
-          El historial, los saldos y los costos se conservan.
+          El cambio de estado afecta al artículo en todo el negocio. El
+          historial, los saldos y los costos se conservan.
         </Notice>
       )}
     </WriteModal>
