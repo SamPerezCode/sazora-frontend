@@ -136,7 +136,10 @@ export function InventoryLocationPurchases({
         />
       )}
       {canRunInventoryAction(session, "purchase") && (
-        <div>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="soft" onClick={() => setImportOpen(true)}>
+            Registrar compra desde Excel
+          </Button>
           <Button onClick={onCreate}>
             <Plus size={16} />
             Registrar compra

@@ -206,3 +206,28 @@ it("shows template download, file upload and server review using the existing mo
   expect(html).toContain("Revisar archivo");
   expect(html).toContain("costo bruto total");
 });
+
+vi.mock("../src/features/inventory/hooks/useInventoryQuery", () => ({
+  useInventoryQuery: () => ({
+    data: [],
+    pending: false,
+    error: null,
+    refresh: () => {},
+  }),
+}));
+import { InventoryLocationPurchases } from "../src/features/inventory/components/InventoryLocationPurchases";
+it("shows the Excel purchase entry button beside the manual purchase action", () => {
+  const html = renderToStaticMarkup(
+    createElement(InventoryLocationPurchases, {
+      data: workspace,
+      locationId: "2",
+      currency: "COP",
+      timezone: "America/Bogota",
+      revision: 0,
+      onCreate: () => {},
+      onImported: () => {},
+    }),
+  );
+  expect(html).toContain("Registrar compra desde Excel");
+  expect(html).toContain("Registrar compra</button>");
+});
