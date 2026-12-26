@@ -1,10 +1,12 @@
+import { cashActivityRows } from "../utils/cash-activity";
+import { cashSum } from "../utils/cash-count";
+import type { CashPaymentActivity } from "../schemas/cash.schema";
 import type {
   CashMovement,
   CashSession,
   Reconciliation,
 } from "../schemas/cash.schema";
 
-import { movementLabels } from "../schemas/cash.schema";
 import { cashDate, cashMoney } from "../utils/cash-format";
 
 export function CashTotals({
@@ -42,10 +44,7 @@ export function CashBalance({ data }: { data: Reconciliation }) {
         ["Ajustes de entrada", m.adjustmentInAmount],
         ["Ajustes de salida", m.adjustmentOutAmount],
         ["Movimiento neto", m.movementNetAmount],
-        [
-          "Efectivo esperado calculado",
-          m.calculatedExpectedCashAmount,
-        ],
+        ["Efectivo esperado calculado", m.calculatedExpectedCashAmount],
       ]}
     />
   );
@@ -61,41 +60,40 @@ export function CashSummary({
   const s = data.cashSession;
 
   return (
-    <div className="cash-columns">
-      <CashBalance data={data} />
+    <div className="cash-stack">
+      <CashPaymentMethods data={data} title="Resumen por medio de pago" />
+      <div className="cash-columns">
+        <CashBalance data={data} />
 
-      <dl className="cash-metadata">
-        {[
-          ["Caja", s.cashRegister.name],
-          ["Ubicación", s.cashRegister.location.name],
-          ["Responsable", s.openedBy.fullName],
-          ["Moneda", s.currencyCode],
-          ["Apertura", cashDate(s.openedAt, timeZone)],
-          ["Observaciones de apertura", s.openingNotes || "—"],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+        <dl className="cash-metadata">
+          {[
+            ["Caja", s.cashRegister.name],
+            ["Ubicación", s.cashRegister.location.name],
+            ["Responsable", s.openedBy.fullName],
+            ["Moneda", s.currencyCode],
+            ["Apertura", cashDate(s.openedAt, timeZone)],
+            ["Observaciones de apertura", s.openingNotes || "—"],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }
 
-export function CashReconciliation({
-  data,
-}: {
-  data: Reconciliation;
-}) {
+export function CashReconciliation({ data }: { data: Reconciliation }) {
   const c = data.commercial;
   const currency = data.cashSession.currencyCode;
 
   return (
     <div className="cash-stack">
       <p className="cash-muted">
-        Solo el efectivo físico forma parte del efectivo esperado. Los
-        demás medios se concilian por separado.
+        Solo el efectivo físico forma parte del efectivo esperado. Los demás
+        medios se concilian por separado.
       </p>
 
       <div className="cash-columns">
@@ -124,48 +122,7 @@ export function CashReconciliation({
         </section>
       </div>
 
-      <section>
-        <h3>Conciliación por medio de pago</h3>
-
-        <div className="cash-table-wrap">
-          <table className="cash-table">
-            <thead>
-              <tr>
-                {[
-                  "Medio",
-                  "Recibido",
-                  "Anulado",
-                  "Devuelto",
-                  "Neto",
-                ].map((title) => (
-                  <th key={title}>{title}</th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody>
-              {data.paymentMethods.map((payment) => (
-                <tr key={payment.paymentMethodCode}>
-                  <td>{payment.paymentMethodName}</td>
-
-                  {[
-                    payment.receivedAmount,
-                    payment.voidedAmount,
-                    payment.refundedAmount,
-                    payment.netAmount,
-                  ].map((value, index) => (
-                    <td key={index}>{cashMoney(value, currency)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {!data.paymentMethods.length && (
-          <p>No hay medios registrados en este turno.</p>
-        )}
-      </section>
+      <CashPaymentMethods data={data} title="Conciliación por medio de pago" />
     </div>
   );
 }
@@ -174,24 +131,29 @@ export function CashMovements({
   rows,
   currency,
   timeZone,
+  payments = [],
 }: {
+  payments?: CashPaymentActivity[];
   rows: CashMovement[];
   currency: string;
   timeZone: string;
 }) {
   return (
     <div>
-      {!rows.length && <p>No hay movimientos en este turno.</p>}
+      {!cashActivityRows(rows, payments).length && (
+        <p>No hay movimientos en este turno.</p>
+      )}
 
-      {rows.map((row) => (
-        <article className="cash-movement" key={row.id}>
+      {cashActivityRows(rows, payments).map((row) => (
+        <article className="cash-movement" key={row.key}>
           <div>
-            <strong>{movementLabels[row.movementType]}</strong>
+            <strong>
+              {row.label} · {row.paymentMethodName}
+            </strong>
             <p>{row.reason}</p>
 
             <small>
-              {row.recordedBy.fullName} ·{" "}
-              {cashDate(row.occurredAt, timeZone)}
+              {row.recordedBy.fullName} · {cashDate(row.occurredAt, timeZone)}
             </small>
 
             {row.reference && <p>Referencia: {row.reference}</p>}
@@ -203,19 +165,17 @@ export function CashMovements({
             )}
 
             <small className="cash-badge">
-              {["MANUAL_INCOME", "WITHDRAWAL", "EXPENSE"].includes(
-                row.movementType
-              )
-                ? "Manual · Solo lectura"
-                : "Automático · Solo lectura"}
+              {row.automatic
+                ? "Automático · Solo lectura"
+                : "Manual · Solo lectura"}
+              {row.originalPayment &&
+                " · Devolución vinculada al turno del anticipo original"}
             </small>
           </div>
 
           <strong
             className={
-              row.direction === "IN"
-                ? "cash-positive"
-                : "cash-negative"
+              row.direction === "IN" ? "cash-positive" : "cash-negative"
             }
           >
             {row.direction === "IN" ? "+" : "−"}
@@ -235,11 +195,7 @@ export function CashCount({
   timeZone: string;
 }) {
   if (s.status !== "CLOSED") {
-    return (
-      <p>
-        El arqueo definitivo estará disponible al cerrar el turno.
-      </p>
-    );
+    return <p>El arqueo definitivo estará disponible al cerrar el turno.</p>;
   }
 
   return (
@@ -268,5 +224,100 @@ export function CashCount({
         </div>
       </dl>
     </div>
+  );
+}
+
+export function CashPaymentMethods({
+  data,
+  title = "Entradas y salidas por medio de pago",
+  onlyOther = false,
+}: {
+  data: Reconciliation;
+  title?: string;
+  onlyOther?: boolean;
+}) {
+  const payments = data.paymentMethods.filter(
+    (p) => !onlyOther || p.paymentType !== "CASH",
+  );
+  const currency = data.cashSession.currencyCode;
+  return (
+    <section className="cash-stack cash-payment-methods">
+      <h3>{title}</h3>
+      <div className="cash-table-wrap">
+        <table className="cash-table">
+          <thead>
+            <tr>
+              {[
+                "Medio",
+                "Entradas recibidas",
+                "Anulaciones",
+                "Devoluciones",
+                "Neto esperado del turno",
+              ].map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {payments.map((p) => (
+              <tr
+                key={
+                  p.paymentMethodCode +
+                  "|" +
+                  p.paymentType +
+                  "|" +
+                  p.paymentMethodName
+                }
+              >
+                <th scope="row">{p.paymentMethodName}</th>
+                {[
+                  p.receivedAmount,
+                  p.voidedAmount,
+                  p.refundedAmount,
+                  p.netAmount,
+                ].map((v, i) => (
+                  <td key={i}>{cashMoney(v, currency)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">
+                Total {onlyOther ? "otros medios" : "cobrado"}
+              </th>
+              {(
+                [
+                  "receivedAmount",
+                  "voidedAmount",
+                  "refundedAmount",
+                  "netAmount",
+                ] as const
+              ).map((k) => (
+                <td key={k}>
+                  {cashMoney(cashSum(...payments.map((p) => p[k])), currency)}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {!payments.length && <p>No hay pagos registrados en estos medios.</p>}
+      <small className="cash-muted">
+        El neto corresponde a cobros menos anulaciones y devoluciones. La base
+        inicial y los movimientos manuales se incluyen únicamente en el efectivo
+        esperado.
+      </small>
+      {data.paymentActivity.some(
+        (p) => p.sessionAttribution === "ORIGINAL_PAYMENT",
+      ) && (
+        <small className="cash-muted">
+          Las devoluciones de anticipos sin turno de reembolso asignado se
+          muestran vinculadas al turno del pago original.
+        </small>
+      )}
+    </section>
   );
 }

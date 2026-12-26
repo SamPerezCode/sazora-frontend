@@ -20,7 +20,7 @@ import {
   type CashCountDraft,
 } from "../utils/cash-count";
 
-import { CashTotals } from "./CashPanels";
+import { CashTotals, CashPaymentMethods } from "./CashPanels";
 
 import "../cash-close.css";
 
@@ -71,10 +71,7 @@ export function CashCloseTotals({ data }: { data: Reconciliation }) {
         ["Efectivo inicial", m.openingCashAmount],
         ["Ventas netas en efectivo", m.cashSaleAmount],
         ["Entradas manuales de efectivo", m.manualIncomeAmount],
-        [
-          "Salidas de efectivo",
-          cashSum(m.withdrawalAmount, m.expenseAmount),
-        ],
+        ["Salidas de efectivo", cashSum(m.withdrawalAmount, m.expenseAmount)],
         ["Reembolsos en efectivo", m.cashRefundAmount],
         ["Ajustes de entrada", m.adjustmentInAmount],
         ["Ajustes de salida", m.adjustmentOutAmount],
@@ -84,43 +81,12 @@ export function CashCloseTotals({ data }: { data: Reconciliation }) {
   );
 }
 
-export function CashOtherPayments({
-  data,
-}: {
-  data: Reconciliation;
-}) {
-  const payments = data.paymentMethods.filter(
-    (row) => row.paymentType !== "CASH"
-  );
-
+export function CashOtherPayments({ data }: { data: Reconciliation }) {
   return (
     <section className="cash-note cash-other-payments">
-      <h3>Otros medios registrados · solo lectura</h3>
-
-      {!payments.length && (
-        <p className="cash-muted">No hay otros medios registrados.</p>
-      )}
-
-      <CashTotals
-        currency={data.cashSession.currencyCode}
-        rows={[
-          ...payments.map(
-            (row) =>
-              [
-                row.paymentMethodName + " neto",
-                row.netAmount,
-              ] as const
-          ),
-          [
-            "Actividad comercial neta total",
-            data.commercial.netCommercialAmount,
-          ],
-        ]}
-      />
-
+      <CashPaymentMethods data={data} onlyOther title="Otros medios de pago" />
       <small className="cash-muted">
-        Estos medios no se suman al efectivo esperado ni al efectivo
-        contado.
+        Estos medios no se suman al efectivo esperado ni al efectivo contado.
       </small>
     </section>
   );
@@ -179,7 +145,7 @@ export function CashCountPanel({
               ? cashSum(
                   m.cashSaleAmount,
                   m.manualIncomeAmount,
-                  m.adjustmentInAmount
+                  m.adjustmentInAmount,
                 )
               : null,
           ],
@@ -190,7 +156,7 @@ export function CashCountPanel({
                   m.withdrawalAmount,
                   m.expenseAmount,
                   m.cashRefundAmount,
-                  m.adjustmentOutAmount
+                  m.adjustmentOutAmount,
                 )
               : null,
           ],
@@ -240,6 +206,8 @@ export function CashCountPanel({
         )}
       </dl>
 
+      {data && <CashPaymentMethods data={data} />}
+
       {!closed && allowed && (
         <form
           className="cash-stack"
@@ -281,10 +249,7 @@ export function CashCountPanel({
                 currency={row.currencyCode}
               />
 
-              <small className="cash-muted">
-                {" "}
-                Diferencia preliminar.
-              </small>
+              <small className="cash-muted"> Diferencia preliminar.</small>
             </div>
           )}
 

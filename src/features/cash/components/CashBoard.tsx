@@ -1,3 +1,4 @@
+import { cashResourceScope } from "../utils/cash-resource-scope";
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Banknote, Plus, Search } from "lucide-react";
@@ -26,7 +27,10 @@ export function CashBoard() {
     [session],
   );
 
-  const resource = useCashResource(loader);
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: cashResourceScope(session, "board"),
+  });
   const [params, setParams] = useSearchParams();
 
   const selected = params.get("turno");
@@ -222,7 +226,9 @@ export function CashBoard() {
             />
           </div>
 
-          {resource.loading && <p role="status">Consultando cajas y turnos…</p>}
+          {resource.loading && !resource.data && (
+            <p role="status">Consultando cajas y turnos…</p>
+          )}
 
           {resource.error && (
             <p role="alert" className="cash-negative">

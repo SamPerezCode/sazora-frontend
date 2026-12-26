@@ -77,7 +77,24 @@ export const cashMovementSchema = z.object({
   recordedBy: employee,
 });
 
+export const cashPaymentActivitySchema = z.object({
+  id: z.string(),
+  kind: z.enum(["RECEIPT", "VOID", "REFUND"]),
+  paymentMethodCode: z.string(),
+  paymentMethodName: z.string(),
+  paymentType: z.string(),
+  amount: money,
+  reference: z.string().nullable(),
+  reason: z.string(),
+  sourceType: z.string(),
+  sourceId: cashId,
+  occurredAt: date,
+  recordedBy: employee,
+  sessionAttribution: z.enum(["RECORDED", "ORIGINAL_PAYMENT"]),
+});
+export type CashPaymentActivity = z.infer<typeof cashPaymentActivitySchema>;
 export const reconciliationSchema = z.object({
+  paymentActivity: z.array(cashPaymentActivitySchema).default([]),
   cashSession: cashSessionSchema,
 
   movements: z.object({

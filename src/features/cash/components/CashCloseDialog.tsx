@@ -1,3 +1,4 @@
+import { cashResourceScope } from "../utils/cash-resource-scope";
 import { useCallback, useState } from "react";
 
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -46,12 +47,14 @@ export function CashCloseDialog(props: Props) {
   const { session } = useAppShell();
 
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      readCloseReconciliation(props.id, session, signal),
-    [props.id, session]
+    (signal: AbortSignal) => readCloseReconciliation(props.id, session, signal),
+    [props.id, session],
   );
 
-  const resource = useCashResource(loader);
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: cashResourceScope(session, "close:" + props.id),
+  });
 
   if (resource.data) {
     return <CloseForm {...props} data={resource.data} />;
@@ -67,7 +70,7 @@ export function CashCloseDialog(props: Props) {
       onClose={props.close}
     >
       <div className="cash-stack">
-        {resource.loading && (
+        {resource.loading && !resource.data && (
           <p role="status">Consultando conciliación…</p>
         )}
 
@@ -77,9 +80,7 @@ export function CashCloseDialog(props: Props) {
               {resource.error}
             </p>
 
-            <Button onClick={resource.reload}>
-              Reintentar consulta
-            </Button>
+            <Button onClick={resource.reload}>Reintentar consulta</Button>
           </>
         )}
       </div>
@@ -111,7 +112,7 @@ function CloseForm({
   const preview = cashAmountInput.safeParse(counted).success
     ? countPreview(
         counted.trim(),
-        flow.data.movements.calculatedExpectedCashAmount
+        flow.data.movements.calculatedExpectedCashAmount,
       )
     : null;
 
@@ -133,9 +134,7 @@ function CloseForm({
       open
       variant="modal"
       className="cash-dialog cash-close-dialog"
-      title={
-        flow.review ? "Confirmar cierre y arqueo" : "Cerrar turno"
-      }
+      title={flow.review ? "Confirmar cierre y arqueo" : "Cerrar turno"}
       busy={flow.busy}
       onClose={close}
     >
@@ -219,8 +218,8 @@ function CloseForm({
             )}
 
             <p className="cash-muted">
-              El turno cerrado no podrá modificarse. El servidor
-              calculará el arqueo definitivo al confirmar.
+              El turno cerrado no podrá modificarse. El servidor calculará el
+              arqueo definitivo al confirmar.
             </p>
           </>
         ) : (
@@ -255,9 +254,7 @@ function CloseForm({
           <Button
             variant="secondary"
             disabled={flow.busy}
-            onClick={
-              flow.review && !flow.uncertain ? flow.back : close
-            }
+            onClick={flow.review && !flow.uncertain ? flow.back : close}
           >
             {flow.review && !flow.uncertain ? "Atrás" : "Cancelar"}
           </Button>

@@ -1,3 +1,4 @@
+import { cashResourceScope } from "../utils/cash-resource-scope";
 import { useCallback, useState } from "react";
 
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -16,11 +17,7 @@ import type { CashSession } from "../schemas/cash.schema";
 import type { CashCountDraft } from "../utils/cash-count";
 import { cashDate } from "../utils/cash-format";
 
-import {
-  CashSummary,
-  CashMovements,
-  CashReconciliation,
-} from "./CashPanels";
+import { CashSummary, CashMovements, CashReconciliation } from "./CashPanels";
 
 import { CashCountPanel } from "./CashCountPanel";
 import { CashActionDialog } from "./CashActionDialog";
@@ -46,17 +43,17 @@ export function CashSessionDetail({
   const timeZone = settings.data?.timezone ?? "America/Bogota";
 
   const loader = useCallback(
-    (signal: AbortSignal) =>
-      readCloseReconciliation(id, session, signal),
-    [id, session]
+    (signal: AbortSignal) => readCloseReconciliation(id, session, signal),
+    [id, session],
   );
 
-  const resource = useCashResource(loader);
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: cashResourceScope(session, "detail:" + id),
+  });
 
   const [tab, setTab] = useState("summary");
-  const [dialog, setDialog] = useState<"movement" | "close" | null>(
-    null
-  );
+  const [dialog, setDialog] = useState<"movement" | "close" | null>(null);
 
   const [draft, setDraft] = useState<CashCountDraft | undefined>();
 
@@ -66,9 +63,7 @@ export function CashSessionDetail({
   const row = closed ?? resource.data?.cashSession;
 
   const data =
-    resource.data && row
-      ? { ...resource.data, cashSession: row }
-      : undefined;
+    resource.data && row ? { ...resource.data, cashSession: row } : undefined;
 
   function refresh() {
     resource.reload();
@@ -96,7 +91,9 @@ export function CashSessionDetail({
         </p>
       )}
 
-      {resource.loading && <p role="status">Consultando turno…</p>}
+      {resource.loading && !resource.data && (
+        <p role="status">Consultando turno…</p>
+      )}
 
       {resource.error && (
         <div className="cash-stack">
@@ -127,10 +124,7 @@ export function CashSessionDetail({
 
             {row.status === "OPEN" && (
               <div className="cash-actions">
-                {hasPermission(
-                  session,
-                  "cash.transactions.create"
-                ) && (
+                {hasPermission(session, "cash.transactions.create") && (
                   <Button
                     variant="secondary"
                     onClick={() => setDialog("movement")}
@@ -161,9 +155,7 @@ export function CashSessionDetail({
             {tabs.map((option) => (
               <Button
                 key={option.value}
-                variant={
-                  tab === option.value ? "primary" : "secondary"
-                }
+                variant={tab === option.value ? "primary" : "secondary"}
                 aria-pressed={tab === option.value}
                 onClick={() => setTab(option.value)}
               >
@@ -176,9 +168,7 @@ export function CashSessionDetail({
             <CashSummary data={data} timeZone={timeZone} />
           )}
 
-          {tab === "movements" && (
-            <SessionMovements key={row.status} id={id} />
-          )}
+          {tab === "movements" && <SessionMovements key={row.status} id={id} />}
 
           {tab === "reconciliation" && data && (
             <CashReconciliation data={data} />
@@ -224,7 +214,7 @@ export function CashSessionDetail({
             setNotice(
               submitted
                 ? "Turno cerrado correctamente."
-                : "El turno ya está cerrado. Se muestra el arqueo registrado."
+                : "El turno ya está cerrado. Se muestra el arqueo registrado.",
             );
 
             setTab("count");
@@ -241,14 +231,17 @@ function SessionMovements({ id }: { id: string }) {
 
   const loader = useCallback(
     (signal: AbortSignal) => readCashSession(id, session, signal),
-    [id, session]
+    [id, session],
   );
 
-  const resource = useCashResource(loader);
+  const resource = useCashResource(loader, {
+    keepPreviousData: true,
+    scopeKey: cashResourceScope(session, "movements:" + id),
+  });
 
   return (
     <div className="cash-stack">
-      {resource.loading && (
+      {resource.loading && !resource.data && (
         <p role="status">Consultando movimientos…</p>
       )}
 
@@ -267,9 +260,8 @@ function SessionMovements({ id }: { id: string }) {
       {resource.data && (
         <CashMovements
           rows={resource.data.movements}
-          currency={
-            resource.data.reconciliation.cashSession.currencyCode
-          }
+          payments={resource.data.reconciliation.paymentActivity}
+          currency={resource.data.reconciliation.cashSession.currencyCode}
           timeZone={settings.data?.timezone ?? "America/Bogota"}
         />
       )}
