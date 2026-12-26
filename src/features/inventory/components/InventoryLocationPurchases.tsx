@@ -325,7 +325,7 @@ export function InventoryLocationPurchases({
                 };
               })}
           />
-          <div className="hidden min-w-0 md:block">
+          <div className="hidden min-w-0 min-[600px]:block">
             <DataTable
               headers={[
                 "Fecha",

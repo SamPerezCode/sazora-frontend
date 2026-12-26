@@ -18,7 +18,7 @@ export function ProductionReviewRecords({ label, rows }: Props) {
     <div className="min-w-0">
       <ul
         aria-label={label}
-        className="grid list-none gap-3 p-0 md:hidden"
+        className="grid list-none gap-3 p-0 min-[600px]:hidden"
       >
         {rows.map((row) => (
           <li
@@ -48,7 +48,7 @@ export function ProductionReviewRecords({ label, rows }: Props) {
         role="region"
         aria-label={label}
         tabIndex={0}
-        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent md:block"
+        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent min-[600px]:block"
       >
         <table className="w-full min-w-[600px] table-fixed text-left text-xs leading-4">
           <thead className="bg-secondary/40 text-muted">

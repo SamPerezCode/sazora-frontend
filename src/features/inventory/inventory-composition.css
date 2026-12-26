@@ -99,14 +99,14 @@ dialog.inv-composition-dialog {
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 600px) {
   .inv-composition-list-heading,
   .inv-composition-list-row {
     min-width: 47rem;
   }
 }
 
-@media (max-width: 47.999rem) {
+@media (max-width: 599.999px) {
   .inv-composition-list-heading {
     display: none;
   }

@@ -506,7 +506,7 @@ export function InventoryMovementList({
                 };
               })}
           />
-          <div className="hidden min-w-0 md:block [&_table]:bg-surface [&_td]:align-middle">
+          <div className="hidden min-w-0 min-[600px]:block [&_table]:bg-surface [&_td]:align-middle">
             <DataTable
               headers={[
                 "Fecha y hora",

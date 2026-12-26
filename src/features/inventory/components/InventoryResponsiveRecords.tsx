@@ -22,7 +22,7 @@ export function InventoryResponsiveRecords({
 
       <div
         className={
-          "hidden min-w-0 md:block [&_table]:bg-surface " +
+          "hidden min-w-0 min-[600px]:block [&_table]:bg-surface " +
           (verticalAlign === "middle"
             ? "[&_td]:align-middle "
             : "[&_td]:align-top ") +

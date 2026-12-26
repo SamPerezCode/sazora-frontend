@@ -107,7 +107,7 @@ export function RecipeList({
     <div className="min-w-0">
       <ul
         aria-label="Recetas de producción"
-        className="m-0 grid list-none gap-3 p-0 md:hidden"
+        className="m-0 grid list-none gap-3 p-0 min-[600px]:hidden"
       >
         {rows.map((row) => (
           <li
@@ -141,7 +141,7 @@ export function RecipeList({
         role="region"
         aria-label="Recetas de producción"
         tabIndex={0}
-        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent md:block"
+        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent min-[600px]:block"
       >
         <table className="w-full min-w-[1100px] text-left text-xs leading-4">
           <thead className="bg-secondary/40 text-muted">

@@ -59,7 +59,7 @@ function ResponsiveTable({
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded-[14px] border border-outline bg-surface md:block">
+      <div className="hidden overflow-hidden rounded-[14px] border border-outline bg-surface min-[600px]:block">
         <table className="w-full table-fixed border-collapse text-left text-[13px] leading-[18px]">
           <thead className="bg-secondary/50 text-muted">
             <tr>
@@ -94,7 +94,7 @@ function ResponsiveTable({
         </table>
       </div>
 
-      <div className="grid gap-3 md:hidden">
+      <div className="grid gap-3 min-[600px]:hidden">
         {rows.map((row) => (
           <dl
             key={row.id}

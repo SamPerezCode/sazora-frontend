@@ -1,4 +1,4 @@
-﻿import { ProductionCostBreakdown } from "../../../ProductionAdditionalCosts";
+import { ProductionCostBreakdown } from "../../../ProductionAdditionalCosts";
 import { useCallback, useId } from "react";
 
 import { BottomSheet } from "../../../../../../components/layout/BottomSheet";
@@ -68,7 +68,7 @@ function Lines({
 
       <ul
         aria-label={title}
-        className="grid list-none gap-3 p-0 md:hidden"
+        className="grid list-none gap-3 p-0 min-[600px]:hidden"
       >
         {lines.map((line) => (
           <li
@@ -98,7 +98,7 @@ function Lines({
         role="region"
         aria-label={title}
         tabIndex={0}
-        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent md:block"
+        className="hidden min-w-0 overflow-x-auto rounded-xl border border-outline focus-visible:outline-2 focus-visible:outline-accent min-[600px]:block"
       >
         <table className="w-full min-w-[650px] table-fixed text-left text-xs leading-4">
           <thead className="bg-secondary/40 text-muted">

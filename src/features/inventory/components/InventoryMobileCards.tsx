@@ -20,7 +20,7 @@ export function InventoryMobileCards({
   return (
     <ul
       aria-label={label}
-      className="m-0 grid min-w-0 list-none gap-3 p-0 md:hidden"
+      className="m-0 grid min-w-0 list-none gap-3 p-0 min-[600px]:hidden"
     >
       {rows.map((row) => (
         <li

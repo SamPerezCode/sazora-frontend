@@ -142,7 +142,7 @@ function ReportGroups({
     <div className="min-w-0 max-w-full">
       <ul
         aria-label="Resultados agrupados"
-        className="m-0 grid list-none gap-3 p-0 md:hidden"
+        className="m-0 grid list-none gap-3 p-0 min-[600px]:hidden"
       >
         {rows.map((row) => (
           <li
@@ -172,7 +172,7 @@ function ReportGroups({
         role="region"
         aria-label="Tabla de resultados agrupados"
         tabIndex={0}
-        className="hidden max-w-full overflow-x-auto rounded-xl border border-outline bg-surface focus-visible:outline-2 focus-visible:outline-accent md:block"
+        className="hidden max-w-full overflow-x-auto rounded-xl border border-outline bg-surface focus-visible:outline-2 focus-visible:outline-accent min-[600px]:block"
       >
         <table className="w-full min-w-[1100px] text-left text-xs leading-4">
           <caption className="sr-only">

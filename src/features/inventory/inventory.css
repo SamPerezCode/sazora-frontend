@@ -535,7 +535,7 @@
   }
 
   /* Tables on tablet and desktop; cards only on mobile. */
-  @media (min-width: 48rem) {
+  @media (min-width: 600px) {
     .inventory-desktop {
       display: block;
       min-width: 0;

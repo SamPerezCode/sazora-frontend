@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type {
   QuickProduction,
@@ -133,7 +133,7 @@ export function QuickProductionList({
     <div className="min-w-0">
       <ul
         aria-label="Producciones rápidas"
-        className="grid min-w-0 list-none gap-3 p-0 md:hidden"
+        className="grid min-w-0 list-none gap-3 p-0 min-[600px]:hidden"
       >
         {records.map((row) => (
           <li
@@ -167,7 +167,7 @@ export function QuickProductionList({
         role="region"
         aria-label="Tabla de producciones rápidas"
         tabIndex={0}
-        className="hidden min-w-0 max-w-full overflow-x-auto rounded-xl border border-outline bg-surface focus-visible:outline-2 focus-visible:outline-accent md:block"
+        className="hidden min-w-0 max-w-full overflow-x-auto rounded-xl border border-outline bg-surface focus-visible:outline-2 focus-visible:outline-accent min-[600px]:block"
       >
         <table className="w-full min-w-[1120px] table-fixed text-left text-xs leading-4">
           <caption className="sr-only">Producciones rápidas</caption>

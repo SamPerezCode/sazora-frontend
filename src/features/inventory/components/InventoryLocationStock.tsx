@@ -378,7 +378,7 @@ export function InventoryLocationStock({
           saldos y costos por ubicación.
         </Notice>
       )}
-      <div className="hidden min-w-0 md:block [&_table]:min-w-[1180px]">
+      <div className="hidden min-w-0 min-[600px]:block [&_table]:min-w-[1180px]">
         <DataTable
           headers={[
             "Artículo",
@@ -608,7 +608,7 @@ export function InventoryLocationStock({
             ))}
         </DataTable>
       </div>
-      <div className="grid min-w-0 gap-3 md:hidden">
+      <div className="grid min-w-0 gap-3 min-[600px]:hidden">
         {groups
           .slice((current - 1) * pageSize, current * pageSize)
           .map(({ item, rows, total }, index) => {

@@ -68,7 +68,7 @@ export function ProductionOrderRecords({ rows, onOpen }: Props) {
     <div className="min-w-0 max-w-full">
       <ul
         aria-label="Órdenes de producción"
-        className="m-0 grid min-w-0 list-none gap-3 p-0 md:hidden"
+        className="m-0 grid min-w-0 list-none gap-3 p-0 min-[600px]:hidden"
       >
         {rows.map((row) => {
           const fields = [
@@ -125,7 +125,7 @@ export function ProductionOrderRecords({ rows, onOpen }: Props) {
         })}
       </ul>
 
-      <div className="hidden min-w-0 md:block">
+      <div className="hidden min-w-0 min-[600px]:block">
         <div
           role="region"
           aria-label="Tabla de órdenes de producción"
