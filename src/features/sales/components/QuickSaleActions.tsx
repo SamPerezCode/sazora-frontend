@@ -10,7 +10,7 @@ import {
 } from "../../auth/utils/permissions";
 
 import { Link } from "react-router";
-import { ChefHat, CircleCheck } from "lucide-react";
+import { ArrowLeft, ChefHat, CircleCheck } from "lucide-react";
 import { useRemote, message } from "../hooks/usePublicOrders";
 
 import type { SalesResource } from "../hooks/useSales";
@@ -239,7 +239,7 @@ export function QuickSaleActions({
     }
   }
 
-  const actionButtons =
+  const saleActionButtons =
     verified &&
     !!summary &&
     !error &&
@@ -269,6 +269,25 @@ export function QuickSaleActions({
         ) : null}
       </div>
     ) : null;
+
+  const actionButtons = (
+    <>
+      {verified &&
+        manage &&
+        order.status !== "CLOSED" &&
+        order.status !== "CANCELLED" && (
+          <Button
+            variant="secondary"
+            disabled={blocked}
+            onClick={onNew}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            Volver al menú
+          </Button>
+        )}
+      {saleActionButtons}
+    </>
+  );
 
   return (
     <section
