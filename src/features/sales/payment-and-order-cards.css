@@ -2851,6 +2851,7 @@ dialog.pickup-order-detail > .preorder-footer > .sales-form-actions {
 
 /* Evitar que los productos se compriman dentro del modal. */
 
+dialog.quick-order-detail > .preorder-content,
 dialog.pickup-order-detail > .preorder-content {
   display: flex;
   flex-direction: column;
@@ -2863,6 +2864,7 @@ dialog.pickup-order-detail > .preorder-content {
   scrollbar-gutter: stable;
 }
 
+dialog.quick-order-detail > .preorder-content > *,
 dialog.pickup-order-detail > .preorder-content > * {
   flex: 0 0 auto;
 }
