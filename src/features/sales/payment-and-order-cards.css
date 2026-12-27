@@ -2765,6 +2765,11 @@ dialog.quick-closed-detail > .preorder-footer > strong {
   margin: 0;
 }
 
+dialog.quick-closed-detail > .preorder-footer > .quick-back-to-menu {
+  flex: 0 0 auto;
+  margin-right: auto;
+}
+
 dialog.quick-closed-detail > .preorder-footer > .sales-form-actions {
   margin-left: auto;
 }

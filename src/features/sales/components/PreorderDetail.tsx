@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import {
+  ArrowLeft,
   Eye,
   MessageCircle,
   Info,
@@ -796,6 +797,17 @@ export function PreorderDetail({
       </div>
 
       <footer className="preorder-footer">
+        {quick && order.status === "CLOSED" && canManage && (
+          <Button
+            className="quick-back-to-menu"
+            variant="secondary"
+            disabled={blocked}
+            onClick={quick.onNew}
+          >
+            <ArrowLeft size={17} aria-hidden="true" />
+            Volver al menú
+          </Button>
+        )}
         <strong>
           <span>Total</span>{" "}
           <span>
