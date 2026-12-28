@@ -1,3 +1,6 @@
+import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
+import { BottomSheet } from "../../../components/layout/BottomSheet";
+import { readSaleReceiptChoice } from "../../printing/services/sale-auto-print.service";
 import { useRef, useState } from "react";
 import { Receipt } from "lucide-react";
 
@@ -31,13 +34,14 @@ export function PickupSaleFinalizeButton({
   const lock = useRef(false);
 
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [printReceipt, setPrintReceipt] = useState(() =>
+    readSaleReceiptChoice(session, scope.location.id, order.id),
+  );
   const [error, setError] = useState("");
   const [checkOnly, setCheckOnly] = useState(false);
 
-  const allowed = hasEveryPermission(session, [
-    "orders.read",
-    "orders.close",
-  ]);
+  const allowed = hasEveryPermission(session, ["orders.read", "orders.close"]);
 
   if (
     !allowed ||
@@ -61,7 +65,7 @@ export function PickupSaleFinalizeButton({
           session.accessToken,
           order.id,
           scope,
-          new AbortController().signal
+          new AbortController().signal,
         );
 
         if (
@@ -87,20 +91,26 @@ export function PickupSaleFinalizeButton({
         current.paymentStatus !== "VERIFIED"
       ) {
         throw new Error(
-          "El pedido debe estar entregado y tener el pago verificado."
+          "El pedido debe estar entregado y tener el pago verificado.",
         );
       }
 
       if (checkOnly) {
         setCheckOnly(false);
         setError(
-          "El pedido continúa pendiente de cierre. Puedes volver a pulsar Finalizar venta."
+          "El pedido continúa pendiente de cierre. Puedes volver a pulsar Finalizar venta.",
         );
         return;
       }
 
       if (supportsSaleAutoPrint(current)) {
-        await prepareSaleAutoPrint(session, scope.location.id, order.id);
+        await prepareSaleAutoPrint(
+          session,
+          scope.location.id,
+          order.id,
+          undefined,
+          printReceipt,
+        );
       }
 
       try {
@@ -108,7 +118,7 @@ export function PickupSaleFinalizeButton({
           session,
           scope.location.id,
           order.id,
-          new AbortController().signal
+          new AbortController().signal,
         );
         void completeSaleAutoPrint(session, scope.location.id, order.id, sale);
       } catch (cause) {
@@ -125,7 +135,7 @@ export function PickupSaleFinalizeButton({
       setError(
         cause instanceof Error
           ? cause.message
-          : "No se pudo verificar el cierre de la venta."
+          : "No se pudo verificar el cierre de la venta.",
       );
     } finally {
       lock.current = false;
@@ -145,15 +155,49 @@ export function PickupSaleFinalizeButton({
       <Button
         disabled={disabled}
         loading={busy}
-        loadingText={
-          checkOnly ? "Consultando cierre…" : "Finalizando venta…"
-        }
-        onClick={() => void execute()}
+        loadingText={checkOnly ? "Consultando cierre…" : "Finalizando venta…"}
+        onClick={() => (checkOnly ? void execute() : setOpen(true))}
       >
         <Receipt size={17} aria-hidden="true" />
 
         {checkOnly ? "Consultar cierre" : "Finalizar venta"}
       </Button>
+      {open && (
+        <BottomSheet
+          id={"finalize-sale-" + order.id}
+          open
+          variant="modal"
+          className="app-confirm-dialog"
+          title="Finalizar venta"
+          busy={busy}
+          onClose={() => setOpen(false)}
+        >
+          <div className="mp-dialog-content">
+            <p>El pedido está entregado y el pago verificado.</p>
+            <ReceiptPrintChoice
+              checked={printReceipt}
+              onChange={setPrintReceipt}
+              disabled={busy || checkOnly}
+            />
+            <div className="sales-form-actions">
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setOpen(false)}
+              >
+                Volver
+              </Button>
+              <Button loading={busy} onClick={() => void execute()}>
+                {checkOnly
+                  ? "Consultar cierre"
+                  : printReceipt
+                    ? "Finalizar venta"
+                    : "Finalizar venta sin imprimir recibo"}
+              </Button>
+            </div>
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 }

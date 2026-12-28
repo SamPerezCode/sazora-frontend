@@ -27,13 +27,8 @@ const intentionSchema = z.object({
   orderId: z.string(),
   locationId: z.string(),
   createdAt: z.string(),
-  state: z.enum([
-    "WAITING_SALE",
-    "PENDING",
-    "REVIEW",
-    "DONE",
-    "SKIPPED",
-  ]),
+  state: z.enum(["WAITING_SALE", "PENDING", "REVIEW", "DONE", "SKIPPED"]),
+  printReceipt: z.boolean().optional(),
   enabled: z.boolean().nullable(),
   paperWidth: width.nullable(),
   saleId: z.string().optional(),
@@ -103,11 +98,7 @@ function owner(session: AuthSession) {
   ]);
 }
 
-function storageKey(
-  session: AuthSession,
-  locationId: string,
-  orderId: string
-) {
+function storageKey(session: AuthSession, locationId: string, orderId: string) {
   return (
     "sazora.sale-auto-print.v1:" +
     JSON.stringify([
@@ -123,7 +114,7 @@ function storageKey(
 function save(session: AuthSession, intention: Intention) {
   localStorage.setItem(
     storageKey(session, intention.locationId, intention.orderId),
-    JSON.stringify(intentionSchema.parse(intention))
+    JSON.stringify(intentionSchema.parse(intention)),
   );
 
   window.dispatchEvent(new Event(eventName));
@@ -132,11 +123,9 @@ function save(session: AuthSession, intention: Intention) {
 export function readSaleAutoPrint(
   session: AuthSession,
   locationId: string,
-  orderId: string
+  orderId: string,
 ) {
-  const raw = localStorage.getItem(
-    storageKey(session, locationId, orderId)
-  );
+  const raw = localStorage.getItem(storageKey(session, locationId, orderId));
 
   if (!raw) return null;
 
@@ -147,12 +136,24 @@ export function readSaleAutoPrint(
     value.locationId !== locationId ||
     value.orderId !== orderId
   ) {
-    throw new Error(
-      "La solicitud de impresión pertenece a otro contexto."
-    );
+    throw new Error("La solicitud de impresión pertenece a otro contexto.");
   }
 
   return value;
+}
+
+export function readSaleReceiptChoice(
+  session: AuthSession,
+  locationId: string,
+  orderId: string,
+) {
+  try {
+    return (
+      readSaleAutoPrint(session, locationId, orderId)?.printReceipt ?? true
+    );
+  } catch {
+    return true;
+  }
 }
 
 export function subscribeSaleAutoPrint(listener: () => void) {
@@ -192,34 +193,48 @@ export async function prepareSaleAutoPrint(
   session: AuthSession,
   locationId: string,
   orderId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  printReceipt = true,
 ) {
   const existing = readSaleAutoPrint(session, locationId, orderId);
 
   // No reemplazar una identidad pendiente o ya procesada.
-  if (existing) return;
+  if (
+    existing &&
+    (existing.saleId ||
+      existing.jobId ||
+      (existing.state !== "WAITING_SALE" &&
+        !(existing.state === "SKIPPED" && existing.printReceipt === false)))
+  )
+    return;
 
   const intention: Intention = {
     owner: owner(session),
     orderId,
     locationId,
     createdAt: new Date().toISOString(),
-    state: "WAITING_SALE",
-    enabled: null,
+    state: printReceipt ? "WAITING_SALE" : "SKIPPED",
+    printReceipt,
+    enabled: printReceipt ? null : false,
     paperWidth: null,
-    message: "Impresión pendiente de confirmar la venta.",
+    message: printReceipt
+      ? "Impresión pendiente de confirmar la venta."
+      : "Recibo sin impresión por elección al finalizar la venta.",
   };
 
   try {
-    const settings = await getPrintTriggerSettings(
-      session,
-      locationId,
-      signal ?? new AbortController().signal
-    );
+    const settings = printReceipt
+      ? await getPrintTriggerSettings(
+          session,
+          locationId,
+          signal ?? new AbortController().signal,
+        )
+      : null;
 
-    intention.enabled = settings.saleReceiptAutoPrintEnabled;
-
-    intention.paperWidth = settings.saleReceiptPaperWidth;
+    if (settings) {
+      intention.enabled = settings.saleReceiptAutoPrintEnabled;
+      intention.paperWidth = settings.saleReceiptPaperWidth;
+    }
   } catch {
     // La venta mantiene su flujo comercial.
     // No suponer un ancho de impresión.
@@ -231,7 +246,7 @@ export async function prepareSaleAutoPrint(
     throw new ApiError(
       400,
       "SALE_NOT_SENT",
-      "No se pudo guardar la solicitud local. La venta no se envió; revisa el almacenamiento del navegador."
+      "No se pudo guardar la solicitud local. La venta no se envió; revisa el almacenamiento del navegador.",
     );
   }
 }
@@ -240,7 +255,7 @@ export async function completeSaleAutoPrint(
   session: AuthSession,
   locationId: string,
   orderId: string,
-  recordedSale?: RecordedSale
+  recordedSale?: RecordedSale,
 ): Promise<string> {
   const key = storageKey(session, locationId, orderId);
 
@@ -268,9 +283,7 @@ export async function completeSaleAutoPrint(
         recordedSale.locationId !== locationId ||
         recordedSale.orderId !== orderId
       ) {
-        throw new Error(
-          "La venta recibida no corresponde a esta cuenta."
-        );
+        throw new Error("La venta recibida no corresponde a esta cuenta.");
       }
 
       // Guardar saleId antes de iniciar consultas documentales.
@@ -284,7 +297,7 @@ export async function completeSaleAutoPrint(
 
     if (readStoredSession()?.accessToken !== session.accessToken) {
       throw new Error(
-        "La sesión cambió. Consulta la impresión desde la sesión autorizada."
+        "La sesión cambió. Consulta la impresión desde la sesión autorizada.",
       );
     }
 
@@ -301,7 +314,7 @@ export async function completeSaleAutoPrint(
       const response = await request(
         `/print-jobs/${encodeURIComponent(intention.jobId)}`,
         jobResponseSchema,
-        options
+        options,
       );
 
       const job = response.data.job;
@@ -314,9 +327,7 @@ export async function completeSaleAutoPrint(
         job.source.receiptId !== intention.receiptId ||
         job.document.pdfPageWidthMm !== intention.paperWidth
       ) {
-        throw new Error(
-          "El trabajo recibido no corresponde al comprobante."
-        );
+        throw new Error("El trabajo recibido no corresponde al comprobante.");
       }
 
       intention.jobState = job.state;
@@ -331,7 +342,7 @@ export async function completeSaleAutoPrint(
       const settings = await getPrintTriggerSettings(
         session,
         locationId,
-        signal
+        signal,
       );
 
       intention.enabled = settings.saleReceiptAutoPrintEnabled;
@@ -359,14 +370,14 @@ export async function completeSaleAutoPrint(
       ])
     ) {
       throw new Error(
-        "Faltan permisos para emitir o consultar la impresión del comprobante."
+        "Faltan permisos para emitir o consultar la impresión del comprobante.",
       );
     }
 
     const orderResponse = await request(
       `/orders/${encodeURIComponent(orderId)}`,
       orderResponseSchema,
-      options
+      options,
     );
 
     const order = orderResponse.data.order;
@@ -378,16 +389,13 @@ export async function completeSaleAutoPrint(
       !supportsSaleAutoPrint(order)
     ) {
       throw new Error(
-        "La orden no corresponde a un flujo autorizado de impresión de comprobantes."
+        "La orden no corresponde a un flujo autorizado de impresión de comprobantes.",
       );
     }
 
-    if (
-      order.status !== "CLOSED" ||
-      order.paymentStatus !== "CONSUMED"
-    ) {
+    if (order.status !== "CLOSED" || order.paymentStatus !== "CONSUMED") {
       throw new Error(
-        "La venta todavía no está liquidada. No se solicitará impresión ni otro cobro."
+        "La venta todavía no está liquidada. No se solicitará impresión ni otro cobro.",
       );
     }
 
@@ -397,16 +405,11 @@ export async function completeSaleAutoPrint(
       const { findCheckout } =
         await import("../../sales/services/checkout.service");
 
-      const found = await findCheckout(
-        session,
-        orderId,
-        locationId,
-        signal
-      );
+      const found = await findCheckout(session, orderId, locationId, signal);
 
       if (!found) {
         throw new Error(
-          "No se pudo localizar la venta. Requiere revisión; no vuelvas a cobrar."
+          "No se pudo localizar la venta. Requiere revisión; no vuelvas a cobrar.",
         );
       }
 
@@ -420,7 +423,7 @@ export async function completeSaleAutoPrint(
         status: z.literal("success"),
         data: z.object({ sale: checkoutSale }),
       }),
-      options
+      options,
     );
 
     const sale = saleResponse.data.sale;
@@ -433,7 +436,7 @@ export async function completeSaleAutoPrint(
       sale.status !== "COMPLETED"
     ) {
       throw new Error(
-        "La venta no está completada o no corresponde a esta cuenta."
+        "La venta no está completada o no corresponde a esta cuenta.",
       );
     }
 
@@ -445,7 +448,7 @@ export async function completeSaleAutoPrint(
       receiptResponse = await request(
         `${path}?paperWidth=${intention.paperWidth}`,
         receiptResponseSchema,
-        options
+        options,
       );
     } catch (cause) {
       if (
@@ -473,17 +476,12 @@ export async function completeSaleAutoPrint(
       document.receipt.business.id !== session.business.id ||
       document.receipt.paperWidth !== intention.paperWidth
     ) {
-      throw new Error(
-        "El comprobante o el estado actual requieren revisión."
-      );
+      throw new Error("El comprobante o el estado actual requieren revisión.");
     }
 
-    if (
-      intention.receiptId &&
-      intention.receiptId !== document.receipt.id
-    ) {
+    if (intention.receiptId && intention.receiptId !== document.receipt.id) {
       throw new Error(
-        "Cambió la identidad del comprobante. Requiere revisión."
+        "Cambió la identidad del comprobante. Requiere revisión.",
       );
     }
 
@@ -494,9 +492,7 @@ export async function completeSaleAutoPrint(
     save(session, intention);
 
     if (readStoredSession()?.accessToken !== session.accessToken) {
-      throw new Error(
-        "La sesión cambió antes de solicitar impresión."
-      );
+      throw new Error("La sesión cambió antes de solicitar impresión.");
     }
 
     const result = await requestPrintTrigger(
@@ -510,16 +506,20 @@ export async function completeSaleAutoPrint(
         },
         paperWidth: intention.paperWidth,
       },
-      signal
+      signal,
     );
 
     intention.requestKey = result.requestKey;
     intention.jobId = result.job?.jobId;
     intention.jobState = result.job?.state;
 
-    if (result.outcome === "SKIPPED" && result.issue.code === "PRINT_ADVANCE_RECEIPT_ALREADY_REQUESTED") {
+    if (
+      result.outcome === "SKIPPED" &&
+      result.issue.code === "PRINT_ADVANCE_RECEIPT_ALREADY_REQUESTED"
+    ) {
       intention.state = "SKIPPED";
-      intention.message = "El comprobante de pago anticipado ya fue solicitado. No se generó otra impresión al cerrar la venta.";
+      intention.message =
+        "El comprobante de pago anticipado ya fue solicitado. No se generó otra impresión al cerrar la venta.";
       save(session, intention);
       return intention.message;
     }

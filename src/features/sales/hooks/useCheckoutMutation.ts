@@ -4,10 +4,7 @@ import type { AuthSession } from "../../auth/types/auth.types";
 
 import { invalidateRelated } from "../../../lib/operations-sync";
 
-import type {
-  CheckoutInput,
-  CheckoutSale,
-} from "../schemas/checkout.schema";
+import type { CheckoutInput, CheckoutSale } from "../schemas/checkout.schema";
 
 import {
   orderFingerprint,
@@ -27,7 +24,7 @@ import { calculateCheckout } from "../utils/checkout-calculation";
 export function useCheckoutMutation(
   session: AuthSession,
   data: CheckoutData,
-  recorded: () => void
+  recorded: () => void,
 ) {
   const controller = useRef<AbortController | null>(null);
 
@@ -43,7 +40,7 @@ export function useCheckoutMutation(
 
   function accept(
     result: Awaited<ReturnType<typeof recoverTableCheckout>>,
-    detail = ""
+    detail = "",
   ) {
     setSale(result.sale);
     setClosed(result.closed);
@@ -59,7 +56,7 @@ export function useCheckoutMutation(
               ? "No se encontró una venta y la orden sigue entregada. Revisa los datos actualizados antes de intentar cobrar."
               : "La orden está en estado " +
                 result.order.status +
-                ". Actualiza la cuenta; no se enviará ningún cobro.")
+                ". Actualiza la cuenta; no se enviará ningún cobro."),
     );
   }
 
@@ -68,7 +65,7 @@ export function useCheckoutMutation(
       session,
       data.order.id,
       data.order.locationId,
-      signal
+      signal,
     );
 
     if (result.sale) {
@@ -76,7 +73,7 @@ export function useCheckoutMutation(
         session,
         data.order.locationId,
         data.order.id,
-        result.sale
+        result.sale,
       );
     }
 
@@ -86,7 +83,7 @@ export function useCheckoutMutation(
     }
   }
 
-  async function confirm(input: CheckoutInput) {
+  async function confirm(input: CheckoutInput, printReceipt = true) {
     if (controller.current || review || uncertain || sale || closed) {
       return;
     }
@@ -102,16 +99,14 @@ export function useCheckoutMutation(
 
     try {
       if (input.orderId !== data.order.id) {
-        throw new Error(
-          "El cobro no corresponde a la cuenta abierta."
-        );
+        throw new Error("El cobro no corresponde a la cuenta abierta.");
       }
 
       const fresh = await readCheckout(
         session,
         data.order.id,
         data.order.locationId,
-        current.signal
+        current.signal,
       );
 
       if (fresh.order.status === "CLOSED") {
@@ -125,32 +120,24 @@ export function useCheckoutMutation(
         fresh.order.status !== "DELIVERED" ||
         fresh.order.paymentStatus !== "PENDING"
       ) {
-        throw new Error(
-          "La mesa no está disponible para un nuevo cobro."
-        );
+        throw new Error("La mesa no está disponible para un nuevo cobro.");
       }
 
-      if (
-        orderFingerprint(fresh.order) !== orderFingerprint(data.order)
-      ) {
-        throw new Error(
-          "La cuenta cambió. Revisa sus datos antes de cobrar."
-        );
+      if (orderFingerprint(fresh.order) !== orderFingerprint(data.order)) {
+        throw new Error("La cuenta cambió. Revisa sus datos antes de cobrar.");
       }
 
-      if (
-        !fresh.sessions.some((row) => row.id === input.cashSessionId)
-      ) {
+      if (!fresh.sessions.some((row) => row.id === input.cashSessionId)) {
         throw new Error("El turno seleccionado ya no está abierto.");
       }
 
       for (const payment of input.payments) {
         const before = data.methods.find(
-          (row) => row.id === payment.paymentMethodId
+          (row) => row.id === payment.paymentMethodId,
         );
 
         const after = fresh.methods.find(
-          (row) => row.id === payment.paymentMethodId
+          (row) => row.id === payment.paymentMethodId,
         );
 
         if (
@@ -162,7 +149,7 @@ export function useCheckoutMutation(
           before.paymentType !== after.paymentType
         ) {
           throw new Error(
-            "Cambió una forma de pago. Revisa los datos antes de cobrar."
+            "Cambió una forma de pago. Revisa los datos antes de cobrar.",
           );
         }
       }
@@ -177,7 +164,7 @@ export function useCheckoutMutation(
           notes: payment.notes ?? "",
         })),
         fresh.methods,
-        fresh.order.total
+        fresh.order.total,
       );
 
       if (!calculation.valid) {
@@ -188,7 +175,8 @@ export function useCheckoutMutation(
         session,
         data.order.locationId,
         data.order.id,
-        current.signal
+        current.signal,
+        printReceipt,
       );
 
       current.signal.throwIfAborted();
@@ -202,14 +190,14 @@ export function useCheckoutMutation(
           ...input,
           payments: calculation.payments,
         },
-        current.signal
+        current.signal,
       );
 
       void completeSaleAutoPrint(
         session,
         data.order.locationId,
         data.order.id,
-        result
+        result,
       );
 
       if (!current.signal.aborted) {
@@ -242,7 +230,7 @@ export function useCheckoutMutation(
                   (recovery instanceof Error
                     ? recovery.message
                     : "error de consulta") +
-                  ". Usa Verificar venta; no envíes otro cobro."
+                  ". Usa Verificar venta; no envíes otro cobro.",
               );
             }
           }
@@ -281,7 +269,7 @@ export function useCheckoutMutation(
         setError(
           cause instanceof Error
             ? cause.message
-            : "No fue posible verificar la venta."
+            : "No fue posible verificar la venta.",
         );
       }
     } finally {

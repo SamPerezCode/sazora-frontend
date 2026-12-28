@@ -246,3 +246,31 @@ describe("menú público e impresión automática", () => {
     expect(mocks.request.mock.calls.some((call) => call[2]?.method === "POST")).toBe(false);
   });
 });
+
+
+it("opting out of a sale receipt survives recovery without settings, documents or print requests", async () => {
+ await prepareSaleAutoPrint(session, "3", "50", undefined, false);
+ expect(readSaleAutoPrint(session,"3","50")?.state).toBe("SKIPPED");
+ expect(mocks.settings).not.toHaveBeenCalled();
+ await completeSaleAutoPrint(session,"3","50",sale);
+ await completeSaleAutoPrint(session,"3","50");
+ expect(mocks.request).not.toHaveBeenCalled();expect(mocks.trigger).not.toHaveBeenCalled();
+ expect(readSaleAutoPrint(session,"3","50")?.printReceipt).toBe(false);
+ expect(readSaleAutoPrint(session,"3","50")?.saleId).toBe("60");
+ await prepareSaleAutoPrint(session,"3","50",undefined,true);
+ expect(readSaleAutoPrint(session,"3","50")?.state).toBe("SKIPPED");
+});
+it("allows changing the receipt choice before posting, without replacing a recorded sale", async () => {
+ await prepareSaleAutoPrint(session,"3","50");
+ await prepareSaleAutoPrint(session,"3","50",undefined,false);
+ expect(readSaleAutoPrint(session,"3","50")?.printReceipt).toBe(false);
+ await prepareSaleAutoPrint(session,"3","50",undefined,true);
+ expect(readSaleAutoPrint(session,"3","50")?.state).toBe("WAITING_SALE");
+ expect(readSaleAutoPrint(session,"3","50")?.printReceipt).toBe(true);
+ expect(readSaleAutoPrint(session,"3","51")).toBeNull();
+});
+it("does not continue without saving the no-print decision", async () => {
+ vi.stubGlobal("localStorage",{getItem:()=>null,setItem:()=>{throw new Error("storage denied")}});
+ await expect(prepareSaleAutoPrint(session,"3","50",undefined,false)).rejects.toThrow("La venta no se envió");
+ expect(mocks.trigger).not.toHaveBeenCalled();
+});

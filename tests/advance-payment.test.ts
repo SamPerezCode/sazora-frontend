@@ -280,3 +280,30 @@ describe("anticipo coordinado", () => {
     expect(calls("/orders/50/payments/verify-and-confirm")[0][2].body).toEqual(input);
   });
 });
+
+
+it("omits only the customer receipt when no-print is selected and preserves that choice on recovery", async () => {
+ nextFlow.receipt.autoPrintRequested=false;
+ const result=await submitAdvancePayment(context,{...input,printReceipt:false});
+ expect(result.payment.verified).toBe(true);
+ expect(calls("/orders/50/payments/verify-and-confirm")[0][2].body.printReceipt).toBe(false);
+ expect(calls("/print-triggers").map(c=>c[2].body.trigger)).toEqual(["KITCHEN_DOCUMENT","KITCHEN_DOCUMENT"]);
+ await recoverAdvancePayment(context);
+ expect(calls("/print-triggers")).toHaveLength(2);
+ expect(readAdvanceJournal(context)?.body?.printReceipt).toBe(false);
+ expect(readAdvanceJournal(context)?.tasks.some(t=>t.body.trigger==="ADVANCE_PAYMENT")).toBe(false);
+});
+it("a new browser also honors the server's saved no-print choice", async () => {
+ stored=flow();stored.receipt.autoPrintRequested=false;
+ await recoverAdvancePayment(context);
+ expect(calls("/orders/50/payments/verify-and-confirm")).toHaveLength(0);
+ expect(calls("/print-triggers").map(c=>c[2].body.trigger)).toEqual(["KITCHEN_DOCUMENT","KITCHEN_DOCUMENT"]);
+});
+it("does not change a no-print payment request when its response was lost", async () => {
+ nextFlow.receipt.autoPrintRequested=false;lostPayment="after";
+ await expect(submitAdvancePayment(context,{...input,printReceipt:false})).rejects.toThrow();
+ await submitAdvancePayment(context,{...input,printReceipt:true});
+ expect(calls("/orders/50/payments/verify-and-confirm")).toHaveLength(1);
+ expect(readAdvanceJournal(context)?.body?.printReceipt).toBe(false);
+ expect(calls("/print-triggers").every(c=>c[2].body.trigger==="KITCHEN_DOCUMENT")).toBe(true);
+});

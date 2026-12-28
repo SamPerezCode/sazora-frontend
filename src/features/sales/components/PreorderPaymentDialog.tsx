@@ -1,3 +1,4 @@
+import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
 import {
   useCallback,
   useEffect,
@@ -62,6 +63,7 @@ export function PreorderPaymentDialog({
   const [savedAdvance] = useState(() => {
     try { return coordinatedPay ? readAdvanceJournal(advanceContext) : null; } catch { return null; }
   });
+  const [printReceipt, setPrintReceipt] = useState(savedAdvance?.body?.printReceipt ?? true);
   const [deliveryAddress, setDeliveryAddress] = useState(savedAdvance?.body?.deliveryAddress ?? "");
   const [journalError] = useState(() => {
     try { if (coordinatedPay) readAdvanceJournal(advanceContext); return ""; }
@@ -334,6 +336,7 @@ export function PreorderPaymentDialog({
             cashSessionId,
             idempotencyKey: crypto.randomUUID(),
             payments: preview.payments,
+            ...(coordinatedPay ? { printReceipt } : {}),
             ...(coordinatedPay && deliveryAddress.trim() ? { deliveryAddress: deliveryAddress.trim() } : {}),
           },
         };
@@ -890,6 +893,7 @@ export function PreorderPaymentDialog({
           </dl>
         )}
 
+        {coordinatedPay && <ReceiptPrintChoice checked={printReceipt} onChange={setPrintReceipt} disabled={frozen || !!intent} />}
         <div className="sales-form-actions">
           <Button
             variant="secondary"
@@ -946,7 +950,7 @@ export function PreorderPaymentDialog({
             {intent
               ? coordinatedPay ? "Reintentar solicitud" : "Reintentar el mismo pago"
               : mode === "pay"
-                ? "Confirmar pago"
+                ? coordinatedPay && !printReceipt ? "Confirmar pago sin imprimir recibo" : "Confirmar pago"
                 : "Devolver pago completo"}
           </Button>
         </div>

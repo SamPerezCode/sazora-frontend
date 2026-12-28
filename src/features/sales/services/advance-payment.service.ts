@@ -109,7 +109,11 @@ function merge(context: AdvanceContext, flow: AdvanceFlow) {
   journal.paymentSubmitted = true;
   // Guardar el disparador exacto recibido. Un cambio posterior de configuración
   // no sustituye la identidad/ancho de una solicitud ya iniciada.
+  if (flow.receipt.autoPrintRequested === false || journal.body?.printReceipt === false) {
+    journal.tasks = journal.tasks.filter(task => task.body.trigger !== "ADVANCE_PAYMENT" || !!task.jobId);
+  }
   for (const body of flow.printTriggers) {
+    if (body.trigger === "ADVANCE_PAYMENT" && (flow.receipt.autoPrintRequested === false || journal.body?.printReceipt === false)) continue;
     if (!journal.tasks.some((task) => JSON.stringify(task.body.source) === JSON.stringify(body.source))) {
       journal.tasks.push({ body, message: "Pendiente de solicitar impresión." });
     }

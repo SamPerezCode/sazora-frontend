@@ -5,6 +5,7 @@ import { printTriggerInputSchema } from "../../printing/services/print-trigger.s
 const id = z.string().regex(/^[1-9]\d*$/);
 export const advancePaymentInput = z.object({
   cashSessionId: id,
+  printReceipt: z.boolean().optional(),
   idempotencyKey: z.uuid(),
   payments: z.array(z.object({
     paymentMethodId: id,
@@ -37,6 +38,7 @@ export const advanceFlowSchema = z.object({
   }),
   receipt: z.object({
     id: z.uuid(), type: z.literal("ADVANCE_PAYMENT_RECEIPT"),
+    autoPrintRequested: z.boolean().optional(),
     paymentBatchId: id, stateAtIssue: z.literal("VERIFIED"),
     paperWidth: z.union([z.literal(58), z.literal(80)]),
     business: z.object({ id }),

@@ -37,8 +37,7 @@ export function isQuickSale(order: {
   sourceChannel?: string;
 }) {
   return (
-    order.serviceType === "TAKEAWAY" &&
-    order.sourceChannel === "IN_PERSON"
+    order.serviceType === "TAKEAWAY" && order.sourceChannel === "IN_PERSON"
   );
 }
 
@@ -46,7 +45,7 @@ export async function getQuickSales(
   token: string,
   scope: SalesScope,
   page: number,
-  signal: AbortSignal
+  signal: AbortSignal,
 ) {
   const pageSize = 12;
 
@@ -79,7 +78,7 @@ export async function getQuickSales(
             accessToken: token,
             signal,
             cache: "no-store",
-          }
+          },
         );
 
         for (const order of response.data.orders) {
@@ -89,10 +88,7 @@ export async function getQuickSales(
             throw new Error("El listado contiene otra modalidad.");
           }
 
-          if (
-            order.status === status &&
-            order.paymentStatus !== "CONSUMED"
-          ) {
+          if (order.status === status && order.paymentStatus !== "CONSUMED") {
             rows.push(order);
           }
         }
@@ -102,16 +98,13 @@ export async function getQuickSales(
       } while (currentPage <= totalPages);
 
       return rows;
-    })
+    }),
   );
 
   const activeOrders = [
-    ...new Map(
-      groups.flat().map((order) => [order.id, order])
-    ).values(),
+    ...new Map(groups.flat().map((order) => [order.id, order])).values(),
   ].sort((a, b) => {
-    const dateDifference =
-      Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    const dateDifference = Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
     if (dateDifference !== 0) return dateDifference;
 
@@ -125,15 +118,11 @@ export async function getQuickSales(
   const total = activeOrders.length;
   const totalPages = Math.ceil(total / pageSize);
 
-  const requestedPage =
-    Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const requestedPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
 
   // Si desaparece la última orden de una página, regresar
   // a una página válida en lugar de mostrar una vacía.
-  const currentPage = Math.min(
-    requestedPage,
-    Math.max(1, totalPages)
-  );
+  const currentPage = Math.min(requestedPage, Math.max(1, totalPages));
 
   const start = (currentPage - 1) * pageSize;
   const selected = activeOrders.slice(start, start + pageSize);
@@ -148,14 +137,14 @@ export async function getQuickSales(
         ...detail,
         fulfillmentSummary: row.fulfillmentSummary,
       };
-    })
+    }),
   );
 
   return {
     orders: details.filter(
       (order) =>
         ["OPEN", "CONFIRMED", "DELIVERED"].includes(order.status) &&
-        order.paymentStatus !== "CONSUMED"
+        order.paymentStatus !== "CONSUMED",
     ),
     pagination: {
       page: currentPage,
@@ -170,14 +159,9 @@ export async function recoverQuickSale(
   session: AuthSession,
   scope: SalesScope,
   orderId: string,
-  signal: AbortSignal
+  signal: AbortSignal,
 ) {
-  const order = await getOrder(
-    session.accessToken,
-    orderId,
-    scope,
-    signal
-  );
+  const order = await getOrder(session.accessToken, orderId, scope, signal);
 
   if (!isQuickSale(order)) {
     throw new Error("Esta orden no es de Caja rápida.");
@@ -197,7 +181,7 @@ export async function recoverQuickSale(
       scope.location.id,
       orderId,
       batch.saleId,
-      signal
+      signal,
     );
   }
 
@@ -214,21 +198,15 @@ export async function advanceQuickSale(
   orderId: string,
   goal: "prepare" | "finish",
   physicalDelivery: boolean,
-  confirmed: (
-    result: Awaited<ReturnType<typeof confirmSalesOrder>>
-  ) => void,
-  signal: AbortSignal
+  confirmed: (result: Awaited<ReturnType<typeof confirmSalesOrder>>) => void,
+  signal: AbortSignal,
+  printReceipt = true,
 ) {
   if (import.meta.env.DEV) {
     console.debug("[Caja rápida] Consultando orden y pago");
   }
 
-  let { order, sale } = await recoverQuickSale(
-    session,
-    scope,
-    orderId,
-    signal
-  );
+  let { order, sale } = await recoverQuickSale(session, scope, orderId, signal);
 
   if (import.meta.env.DEV) {
     console.debug("[Caja rápida] Consulta validada", {
@@ -253,9 +231,7 @@ export async function advanceQuickSale(
   }
 
   if (!order.fulfillmentSummary) {
-    throw new Error(
-      "La API no devolvió la clasificación de preparación."
-    );
+    throw new Error("La API no devolvió la clasificación de preparación.");
   }
 
   if (goal === "finish" && !hasPermission(session, "orders.close")) {
@@ -266,22 +242,13 @@ export async function advanceQuickSale(
     order.status !== "DELIVERED" &&
     !hasPermission(session, "orders.manage")
   ) {
-    throw new Error(
-      "No tienes permiso para confirmar o entregar órdenes."
-    );
+    throw new Error("No tienes permiso para confirmar o entregar órdenes.");
   }
 
-  const needsPreparation =
-    order.fulfillmentSummary.requiresPreparation;
+  const needsPreparation = order.fulfillmentSummary.requiresPreparation;
 
-  if (
-    goal === "finish" &&
-    order.status === "OPEN" &&
-    needsPreparation
-  ) {
-    throw new Error(
-      "Confirma primero la orden y espera su preparación."
-    );
+  if (goal === "finish" && order.status === "OPEN" && needsPreparation) {
+    throw new Error("Confirma primero la orden y espera su preparación.");
   }
 
   if (order.status === "OPEN") {
@@ -292,7 +259,7 @@ export async function advanceQuickSale(
     const result = await confirmWithInitialKitchenPrint(
       session,
       scope,
-      orderId
+      orderId,
     );
     confirmed(result);
     order = result.order;
@@ -304,54 +271,36 @@ export async function advanceQuickSale(
 
   if (order.status === "CONFIRMED") {
     if (order.kitchenWorkflowMode !== "PRINT_ONLY") {
+      throw new Error("Completa la entrega desde la pantalla de cocina.");
+    }
+
+    if (order.fulfillmentSummary?.requiresPreparation && !physicalDelivery) {
       throw new Error(
-        "Completa la entrega desde la pantalla de cocina."
+        "Confirma que cocina entregó físicamente todos los productos.",
       );
     }
 
-    if (
-      order.fulfillmentSummary?.requiresPreparation &&
-      !physicalDelivery
-    ) {
-      throw new Error(
-        "Confirma que cocina entregó físicamente todos los productos."
-      );
-    }
-
-    order = await deliverPrintOnlyOrder(
-      session.accessToken,
-      orderId,
-      scope
-    );
+    order = await deliverPrintOnlyOrder(session.accessToken, orderId, scope);
   }
 
   if (order.status === "DELIVERED") {
     // Otro puesto puede haber finalizado o devuelto la orden.
-    order = await getOrder(
-      session.accessToken,
-      orderId,
-      scope,
-      signal
-    );
+    order = await getOrder(session.accessToken, orderId, scope, signal);
 
     if (order.status === "CLOSED") {
       return recoverQuickSale(session, scope, orderId, signal);
     }
 
-    if (
-      order.status !== "DELIVERED" ||
-      order.paymentStatus !== "VERIFIED"
-    ) {
-      throw new Error(
-        "La orden cambió. Revisa su estado antes de continuar."
-      );
+    if (order.status !== "DELIVERED" || order.paymentStatus !== "VERIFIED") {
+      throw new Error("La orden cambió. Revisa su estado antes de continuar.");
     }
 
     await prepareSaleAutoPrint(
       session,
       scope.location.id,
       orderId,
-      signal
+      signal,
+      printReceipt,
     );
 
     signal.throwIfAborted();
@@ -361,27 +310,17 @@ export async function advanceQuickSale(
         session,
         scope.location.id,
         orderId,
-        signal
+        signal,
       );
 
-      void completeSaleAutoPrint(
-        session,
-        scope.location.id,
-        orderId,
-        sale
-      );
+      void completeSaleAutoPrint(session, scope.location.id, orderId, sale);
     } finally {
       invalidateRelated(session.accessToken, {
         orderId,
       });
     }
 
-    order = await getOrder(
-      session.accessToken,
-      orderId,
-      scope,
-      signal
-    );
+    order = await getOrder(session.accessToken, orderId, scope, signal);
   }
 
   return { order, sale };

@@ -1,3 +1,5 @@
+import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
+import { readSaleReceiptChoice } from "../../printing/services/sale-auto-print.service";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppShell } from "../../../app/layout/shell-context";
@@ -44,6 +46,9 @@ export function QuickSaleActions({
 
   const [error, setError] = useState("");
   const [physical, setPhysical] = useState(false);
+  const [printReceipt, setPrintReceipt] = useState(() =>
+    readSaleReceiptChoice(session, scope.location.id, order.id),
+  );
   const [checking, setChecking] = useState(false);
 
   const lock = useRef(false);
@@ -62,13 +67,12 @@ export function QuickSaleActions({
       order.status === "CLOSED"
         ? recoverQuickSale(session, scope, order.id, signal)
         : null,
-    [session, scope, order.id, order.status]
+    [session, scope, order.id, order.status],
   );
 
   const closed = useRemote(load);
 
-  const sale =
-    closed.data?.sale ?? cachedPrepaidSale(session, order.id);
+  const sale = closed.data?.sale ?? cachedPrepaidSale(session, order.id);
 
   const summary = order.fulfillmentSummary;
 
@@ -120,8 +124,7 @@ export function QuickSaleActions({
             summary?.requiresPreparation === false))));
 
   const needsPhysical =
-    order.status === "CONFIRMED" &&
-    summary?.requiresPreparation === true;
+    order.status === "CONFIRMED" && summary?.requiresPreparation === true;
 
   async function execute(recoverOnly = false, accepted = false) {
     if (import.meta.env.DEV) {
@@ -160,7 +163,7 @@ export function QuickSaleActions({
               session,
               scope,
               order.id,
-              new AbortController().signal
+              new AbortController().signal,
             );
           } else {
             await advanceQuickSale(
@@ -170,23 +173,20 @@ export function QuickSaleActions({
               prepare ? "prepare" : "finish",
               accepted,
               (result) => {
-                const tickets = result.kitchenTickets.map(
-                  (ticket) => ({
-                    ...ticket,
-                    orderId: result.order.id,
-                    preparationAreaName: "Área de preparación",
-                  })
-                );
+                const tickets = result.kitchenTickets.map((ticket) => ({
+                  ...ticket,
+                  orderId: result.order.id,
+                  preparationAreaName: "Área de preparación",
+                }));
 
                 resource.printing.remember(tickets);
 
                 void Promise.allSettled(
-                  tickets.map((ticket) =>
-                    resource.printing.restore(ticket)
-                  )
+                  tickets.map((ticket) => resource.printing.restore(ticket)),
                 );
               },
-              new AbortController().signal
+              new AbortController().signal,
+              printReceipt,
             );
           }
 
@@ -198,7 +198,7 @@ export function QuickSaleActions({
         } catch (cause) {
           if (import.meta.env.DEV) {
             console.debug(
-              "[Caja rápida] Operación interrumpida; se consultará el estado"
+              "[Caja rápida] Operación interrumpida; se consultará el estado",
             );
           }
 
@@ -209,15 +209,12 @@ export function QuickSaleActions({
               session,
               scope,
               order.id,
-              new AbortController().signal
+              new AbortController().signal,
             );
 
-            text +=
-              " Estado actual: " + quickSaleLabel(actual.order) + ".";
+            text += " Estado actual: " + quickSaleLabel(actual.order) + ".";
           } catch (recovery) {
-            text +=
-              " No pudimos verificar el resultado: " +
-              message(recovery);
+            text += " No pudimos verificar el resultado: " + message(recovery);
           }
 
           if (alive.current) {
@@ -240,10 +237,7 @@ export function QuickSaleActions({
   }
 
   const actionButtons =
-    verified &&
-    !!summary &&
-    !error &&
-    ((prepare && manage) || canFinish) ? (
+    verified && !!summary && !error && ((prepare && manage) || canFinish) ? (
       <div className="sales-form-actions">
         {prepare && manage ? (
           <Button
@@ -255,12 +249,7 @@ export function QuickSaleActions({
             Confirmar y enviar a preparación
           </Button>
         ) : canFinish ? (
-          <Button
-            disabled={blocked}
-            onClick={() =>
-              needsPhysical ? setPhysical(true) : void execute()
-            }
-          >
+          <Button disabled={blocked} onClick={() => setPhysical(true)}>
             <CircleCheck size={17} aria-hidden="true" />
             {order.status === "DELIVERED"
               ? "Finalizar venta"
@@ -292,64 +281,54 @@ export function QuickSaleActions({
           </p>
         </div>
       ) : (
-        <p role="alert">
-          Falta la clasificación de preparación de la API.
-        </p>
+        <p role="alert">Falta la clasificación de preparación de la API.</p>
       )}
       <strong>{quickSaleLabel(order)}</strong>
-      {order.status === "CONFIRMED" &&
-        mode === "PRINT_AND_SCREEN" && (
-          <div className="preorder-banner">
-            <strong>
-              {summary?.requiresPreparation === false
-                ? "Productos listos para servir · pendientes de despacho"
-                : "Pedido confirmado · seguimiento en cocina"}
-            </strong>
+      {order.status === "CONFIRMED" && mode === "PRINT_AND_SCREEN" && (
+        <div className="preorder-banner">
+          <strong>
+            {summary?.requiresPreparation === false
+              ? "Productos listos para servir · pendientes de despacho"
+              : "Pedido confirmado · seguimiento en cocina"}
+          </strong>
 
-            <p>
-              {summary?.requiresPreparation === false
-                ? "La orden ya está confirmada. Registra la entrega desde Cocina; después podrás finalizar la venta aquí."
-                : "Completa la preparación y la entrega desde Cocina; después podrás finalizar la venta aquí."}
-            </p>
+          <p>
+            {summary?.requiresPreparation === false
+              ? "La orden ya está confirmada. Registra la entrega desde Cocina; después podrás finalizar la venta aquí."
+              : "Completa la preparación y la entrega desde Cocina; después podrás finalizar la venta aquí."}
+          </p>
 
-            <div className="quick-sale-dispatch-actions">
-              {canAccessKitchenDashboard(session) &&
-                !resource.busy &&
-                !checking && (
-                  <Link
-                    className="quick-sale-kitchen-link"
-                    to="/cocina"
-                  >
-                    <ChefHat size={16} aria-hidden="true" />
-                    Ir a Cocina para despachar
-                  </Link>
-                )}
+          <div className="quick-sale-dispatch-actions">
+            {canAccessKitchenDashboard(session) &&
+              !resource.busy &&
+              !checking && (
+                <Link className="quick-sale-kitchen-link" to="/cocina">
+                  <ChefHat size={16} aria-hidden="true" />
+                  Ir a Cocina para despachar
+                </Link>
+              )}
 
-              <Button
-                variant="soft"
-                disabled={blocked}
-                onClick={() => resource.retry()}
-              >
-                Consultar entrega
-              </Button>
-            </div>
-
-            <small>
-              Busca la orden #{order.id} en {scope.location.name}.
-            </small>
-
-            {!canAccessKitchenDashboard(session) && (
-              <p>
-                Una persona con acceso a Cocina debe registrar la
-                entrega.
-              </p>
-            )}
+            <Button
+              variant="soft"
+              disabled={blocked}
+              onClick={() => resource.retry()}
+            >
+              Consultar entrega
+            </Button>
           </div>
-        )}
-      {order.status === "CONFIRMED" &&
-        summary?.requiresPreparation && (
-          <p>En preparación. El pago permanece verificado.</p>
-        )}
+
+          <small>
+            Busca la orden #{order.id} en {scope.location.name}.
+          </small>
+
+          {!canAccessKitchenDashboard(session) && (
+            <p>Una persona con acceso a Cocina debe registrar la entrega.</p>
+          )}
+        </div>
+      )}
+      {order.status === "CONFIRMED" && summary?.requiresPreparation && (
+        <p>En preparación. El pago permanece verificado.</p>
+      )}
       {order.status === "CLOSED" && (
         <div className="preorder-banner">
           {sale ? (
@@ -364,7 +343,7 @@ export function QuickSaleActions({
                     (payment) =>
                       payment.paymentMethodName +
                       " " +
-                      money(cents(payment.amount))
+                      money(cents(payment.amount)),
                   )
                   .join(" · ")}
               </p>
@@ -398,29 +377,21 @@ export function QuickSaleActions({
         <div role="alert">
           <p>{error}</p>
 
-          <Button
-            disabled={resource.busy}
-            onClick={() => void execute(true)}
-          >
+          <Button disabled={resource.busy} onClick={() => void execute(true)}>
             Reintentar consulta
           </Button>
         </div>
       )}
       {blockingMessage && (
         <div aria-live="polite">
-          <p role={resource.error ? "alert" : "status"}>
-            {blockingMessage}
-          </p>
+          <p role={resource.error ? "alert" : "status"}>{blockingMessage}</p>
 
           {!resource.accessLost &&
             !resource.busy &&
             !resource.loading &&
             !checking &&
             (resource.uncertain || !!resource.error) && (
-              <Button
-                variant="secondary"
-                onClick={() => resource.retry()}
-              >
+              <Button variant="secondary" onClick={() => resource.retry()}>
                 Consultar estado de la orden
               </Button>
             )}
@@ -443,16 +414,22 @@ export function QuickSaleActions({
           open
           variant="modal"
           className="app-confirm-dialog"
-          title="Confirmar entrega física"
+          title={needsPhysical ? "Confirmar entrega física" : "Finalizar venta"}
           busy={resource.busy}
           onClose={() => setPhysical(false)}
         >
           <div className="mp-dialog-content">
             <p>
-              ¿Confirmas que cocina ya entregó físicamente todos los
-              productos?
+              {needsPhysical
+                ? "¿Confirmas que cocina ya entregó físicamente todos los productos?"
+                : "Confirma la finalización de esta venta y elige si necesitas imprimir el recibo."}
             </p>
 
+            <ReceiptPrintChoice
+              checked={printReceipt}
+              onChange={setPrintReceipt}
+              disabled={blocked}
+            />
             <div className="sales-form-actions">
               <Button
                 variant="secondary"
@@ -466,7 +443,13 @@ export function QuickSaleActions({
                 disabled={blocked}
                 onClick={() => void execute(false, true)}
               >
-                Sí, entregar y finalizar venta
+                {order.status === "DELIVERED"
+                  ? printReceipt
+                    ? "Finalizar venta"
+                    : "Finalizar venta sin imprimir recibo"
+                  : printReceipt
+                    ? "Entregar y finalizar venta"
+                    : "Entregar y finalizar sin imprimir recibo"}
               </Button>
             </div>
           </div>

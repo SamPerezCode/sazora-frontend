@@ -113,6 +113,7 @@ export function AdvancePaymentStatus({ order, scope, onChanged, legacyConfirm }:
     <strong>Pago anticipado e impresión</strong>
     {current && <>
       <p role="status">{advanceMessage(current)}</p>
+      {current.receipt.autoPrintRequested === false && <p className="text-sm text-muted">Recibo sin impresión por elección al verificar el pago.</p>}
       <p className="text-sm text-muted">Estado al emitir: pago verificado. Estado actual: {{ VERIFIED: "Verificado", CONSUMED: "Aplicado a la venta", REFUNDED: "Devuelto" }[current.currentDocumentStatus]}.</p>
       {current.finalSaleId && <p>Aplicado a la venta #{current.finalSaleId}.</p>}
     </>}

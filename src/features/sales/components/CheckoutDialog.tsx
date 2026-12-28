@@ -1,3 +1,5 @@
+import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
+import { readSaleReceiptChoice } from "../../printing/services/sale-auto-print.service";
 import { useCallback, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { Link } from "react-router";
@@ -13,10 +15,7 @@ import { saleLabels } from "../schemas/financial-sales.schema";
 import { preciseOrderMoney } from "../schemas/sales.schema";
 import { SaleReceiptButton } from "./SaleReceiptButton";
 import { SaleAutoPrintStatus } from "../../printing/components/SaleAutoPrintStatus";
-import {
-  readCheckout,
-  type CheckoutData,
-} from "../services/checkout.service";
+import { readCheckout, type CheckoutData } from "../services/checkout.service";
 import {
   calculateCheckout,
   decimal,
@@ -38,7 +37,7 @@ export function CheckoutDialog(props: Props) {
   const loader = useCallback(
     (signal: AbortSignal) =>
       readCheckout(session, props.orderId, props.locationId, signal),
-    [session, props.orderId, props.locationId]
+    [session, props.orderId, props.locationId],
   );
 
   const resource = useCashResource(loader, {
@@ -75,9 +74,7 @@ export function CheckoutDialog(props: Props) {
     >
       <div className="checkout-body">
         {resource.loading && (
-          <p role="status">
-            Consultando cuenta, turnos y formas de pago…
-          </p>
+          <p role="status">Consultando cuenta, turnos y formas de pago…</p>
         )}
 
         {resource.error && (
@@ -108,9 +105,12 @@ function CheckoutForm({
 }) {
   const { session, settings } = useAppShell();
   const mutation = useCheckoutMutation(session, data, onRecorded);
+  const [printReceipt, setPrintReceipt] = useState(() =>
+    readSaleReceiptChoice(session, data.order.locationId, data.order.id),
+  );
 
   const [cashSessionId, setCashSessionId] = useState(
-    data.sessions.length === 1 ? data.sessions[0].id : ""
+    data.sessions.length === 1 ? data.sessions[0].id : "",
   );
 
   const [payments, setPayments] = useState(() => [
@@ -120,18 +120,12 @@ function CheckoutForm({
     },
   ]);
 
-  const selected = data.sessions.find(
-    (row) => row.id === cashSessionId
-  );
+  const selected = data.sessions.find((row) => row.id === cashSessionId);
 
   const currency =
     selected?.currencyCode ?? settings.data?.currencyCode ?? "COP";
 
-  const result = calculateCheckout(
-    payments,
-    data.methods,
-    data.order.total
-  );
+  const result = calculateCheckout(payments, data.methods, data.order.total);
 
   const order = data.order;
   const sale = mutation.sale;
@@ -156,9 +150,7 @@ function CheckoutForm({
       open
       variant="modal"
       className={`checkout-dialog${
-        sale?.status === "COMPLETED"
-          ? " checkout-completed-dialog"
-          : ""
+        sale?.status === "COMPLETED" ? " checkout-completed-dialog" : ""
       }`}
       title={
         sale
@@ -204,9 +196,7 @@ function CheckoutForm({
             </div>
             <p>
               Cambio entregado:{" "}
-              <strong>
-                {cashMoney(sale.changeTotal, sale.currencyCode)}
-              </strong>
+              <strong>{cashMoney(sale.changeTotal, sale.currencyCode)}</strong>
             </p>
             <small>La cuenta quedó cerrada.</small>
             <SaleAutoPrintStatus
@@ -215,10 +205,7 @@ function CheckoutForm({
               orderId={sale.orderId}
             />
 
-            <Link
-              to={"/historial-ventas?venta=" + sale.id}
-              onClick={onClose}
-            >
+            <Link to={"/historial-ventas?venta=" + sale.id} onClick={onClose}>
               Ver detalle de venta
             </Link>
           </div>
@@ -260,11 +247,14 @@ function CheckoutForm({
             event.preventDefault();
 
             if (canSubmit) {
-              void mutation.confirm({
-                orderId: order.id,
-                cashSessionId,
-                payments: result.payments,
-              });
+              void mutation.confirm(
+                {
+                  orderId: order.id,
+                  cashSessionId,
+                  payments: result.payments,
+                },
+                printReceipt,
+              );
             }
           }}
         >
@@ -291,9 +281,7 @@ function CheckoutForm({
                     <span>
                       {item.quantity} × {item.productName}
                     </span>
-                    <strong>
-                      {cashMoney(item.lineTotal, currency)}
-                    </strong>
+                    <strong>{cashMoney(item.lineTotal, currency)}</strong>
                   </div>
                 ))}
             </div>
@@ -344,8 +332,8 @@ function CheckoutForm({
 
             {order.status !== "DELIVERED" && (
               <p role="alert" className="checkout-error">
-                La orden ya no está entregada y disponible para
-                cobrar. Estado: {order.status}.
+                La orden ya no está entregada y disponible para cobrar. Estado:{" "}
+                {order.status}.
                 <Button
                   variant="secondary"
                   disabled={mutation.busy}
@@ -358,16 +346,14 @@ function CheckoutForm({
 
             {cashCents(order.total) === 0n && (
               <p role="alert">
-                El total es cero. La API actual requiere pagos
-                positivos para registrar una venta.
+                El total es cero. La API actual requiere pagos positivos para
+                registrar una venta.
               </p>
             )}
 
             {!data.sessions.length && (
               <div className="checkout-error" role="alert">
-                <p>
-                  No hay un turno de caja abierto en esta ubicación.
-                </p>
+                <p>No hay un turno de caja abierto en esta ubicación.</p>
 
                 {hasPermission(session, "cash.sessions.open") && (
                   <Link to="/cajas" onClick={onClose}>
@@ -381,9 +367,7 @@ function CheckoutForm({
               <p role="alert">No hay formas de pago activas.</p>
             )}
 
-            <fieldset
-              disabled={blocked || order.status !== "DELIVERED"}
-            >
+            <fieldset disabled={blocked || order.status !== "DELIVERED"}>
               <SelectField
                 label="Turno de caja abierto"
                 placeholder="Seleccionar turno"
@@ -408,15 +392,13 @@ function CheckoutForm({
                   change={(next) =>
                     setPayments((previous) =>
                       previous.map((row) =>
-                        row.key === next.key ? next : row
-                      )
+                        row.key === next.key ? next : row,
+                      ),
                     )
                   }
                   remove={() =>
                     setPayments((previous) =>
-                      previous.filter(
-                        (row) => row.key !== payment.key
-                      )
+                      previous.filter((row) => row.key !== payment.key),
                     )
                   }
                 />
@@ -431,9 +413,7 @@ function CheckoutForm({
                     {
                       ...newPayment(),
                       amount:
-                        result.remaining > 0n
-                          ? decimal(result.remaining)
-                          : "",
+                        result.remaining > 0n ? decimal(result.remaining) : "",
                     },
                   ])
                 }
@@ -444,8 +424,7 @@ function CheckoutForm({
             </fieldset>
 
             <small>
-              Valores sin separadores de miles; usa punto para los
-              decimales.
+              Valores sin separadores de miles; usa punto para los decimales.
             </small>
 
             {result.error && !mutation.error && (
@@ -508,7 +487,7 @@ function CheckoutForm({
                 <dd>
                   {cashMoney(
                     result.remaining > 0n ? result.remaining : 0n,
-                    currency
+                    currency,
                   )}
                 </dd>
               </div>
@@ -522,13 +501,17 @@ function CheckoutForm({
             {result.remaining < 0n && (
               <p className="checkout-payment-warning" role="alert">
                 Los valores aplicados exceden la cuenta en{" "}
-                {cashMoney(-result.remaining, currency)}. Si
-                corresponde a efectivo recibido, coloca ese valor en
-                «Valor entregado» y aplica únicamente el saldo que
-                falta.
+                {cashMoney(-result.remaining, currency)}. Si corresponde a
+                efectivo recibido, coloca ese valor en «Valor entregado» y
+                aplica únicamente el saldo que falta.
               </p>
             )}
 
+            <ReceiptPrintChoice
+              checked={printReceipt}
+              onChange={setPrintReceipt}
+              disabled={blocked}
+            />
             <div className="checkout-payment-actions">
               <Button
                 variant="secondary"
@@ -544,7 +527,9 @@ function CheckoutForm({
                 loadingText="Procesando cobro…"
                 disabled={!canSubmit}
               >
-                Confirmar cobro y cerrar
+                {printReceipt
+                  ? "Confirmar cobro y cerrar"
+                  : "Confirmar cobro y cerrar sin imprimir"}
               </Button>
             </div>
           </footer>
