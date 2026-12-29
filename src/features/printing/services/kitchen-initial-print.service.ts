@@ -1,3 +1,7 @@
+import {
+  readKitchenPrintChoice,
+  resetKitchenPrintChoice,
+} from "./kitchen-print-choice.service";
 import { z } from "zod";
 
 import type { AuthSession } from "../../auth/types/auth.types";
@@ -38,6 +42,7 @@ const intentionSchema = z.object({
   locationId: z.string(),
   orderId: z.string(),
   action: z.literal("INITIAL_CONFIRMATION"),
+  printKitchen: z.boolean().optional(),
   enabled: z.boolean().nullable(),
   paperWidth: z.union([z.literal(58), z.literal(80)]).nullable(),
   state: z.enum(["PENDING", "DONE", "REVIEW"]),
@@ -49,11 +54,7 @@ type Intention = z.infer<typeof intentionSchema>;
 
 const locks = new Set<string>();
 
-function storageKey(
-  session: AuthSession,
-  locationId: string,
-  orderId: string
-) {
+function storageKey(session: AuthSession, locationId: string, orderId: string) {
   return (
     "sazora.kitchen-initial-print.v1:" +
     JSON.stringify([
@@ -67,10 +68,7 @@ function storageKey(
 }
 
 function save(key: string, intention: Intention) {
-  localStorage.setItem(
-    key,
-    JSON.stringify(intentionSchema.parse(intention))
-  );
+  localStorage.setItem(key, JSON.stringify(intentionSchema.parse(intention)));
 
   window.dispatchEvent(new Event(changedEvent));
 }
@@ -78,11 +76,9 @@ function save(key: string, intention: Intention) {
 export function readInitialKitchenPrint(
   session: AuthSession,
   locationId: string,
-  orderId: string
+  orderId: string,
 ): Intention | null {
-  const raw = localStorage.getItem(
-    storageKey(session, locationId, orderId)
-  );
+  const raw = localStorage.getItem(storageKey(session, locationId, orderId));
 
   if (!raw) return null;
 
@@ -95,9 +91,7 @@ export function readInitialKitchenPrint(
     value.locationId !== locationId ||
     value.orderId !== orderId
   ) {
-    throw new Error(
-      "La solicitud no corresponde a la sesión actual."
-    );
+    throw new Error("La solicitud no corresponde a la sesión actual.");
   }
 
   return value;
@@ -116,12 +110,13 @@ export function subscribeInitialKitchenPrint(listener: () => void) {
 async function processIntention(
   session: AuthSession,
   scope: SalesScope,
-  intention: Intention
+  intention: Intention,
 ): Promise<string> {
+  if (intention.printKitchen === false) return intention.message;
   const widthCorrection = readKitchenWidthCorrection(
     session,
     intention.locationId,
-    intention.orderId
+    intention.orderId,
   );
 
   if (widthCorrection) {
@@ -131,11 +126,7 @@ async function processIntention(
       "autorización; no se ha enviado a impresión."
     );
   }
-  const key = storageKey(
-    session,
-    intention.locationId,
-    intention.orderId
-  );
+  const key = storageKey(session, intention.locationId, intention.orderId);
 
   if (locks.has(key)) {
     return "La solicitud de impresión ya se está procesando.";
@@ -157,7 +148,7 @@ async function processIntention(
       ])
     ) {
       throw new Error(
-        "El pedido está guardado. Faltan permisos para consultar la configuración o solicitar la impresión."
+        "El pedido está guardado. Faltan permisos para consultar la configuración o solicitar la impresión.",
       );
     }
 
@@ -169,7 +160,7 @@ async function processIntention(
       const settings = await getPrintTriggerSettings(
         session,
         scope.location.id,
-        signal
+        signal,
       );
 
       intention.enabled = settings.kitchenAutoPrintEnabled;
@@ -189,15 +180,12 @@ async function processIntention(
       session.accessToken,
       intention.orderId,
       scope,
-      signal
+      signal,
     );
 
-    if (
-      order.status !== "CONFIRMED" &&
-      order.status !== "DELIVERED"
-    ) {
+    if (order.status !== "CONFIRMED" && order.status !== "DELIVERED") {
       throw new Error(
-        "La orden no está confirmada o entregada. Revisa su estado; no se repetirá la confirmación."
+        "La orden no está confirmada o entregada. Revisa su estado; no se repetirá la confirmación.",
       );
     }
 
@@ -206,7 +194,7 @@ async function processIntention(
       order.kitchenWorkflowMode !== "PRINT_AND_SCREEN"
     ) {
       throw new Error(
-        "El modo persistido de la orden no permite esta impresión."
+        "El modo persistido de la orden no permite esta impresión.",
       );
     }
 
@@ -214,18 +202,16 @@ async function processIntention(
       session.accessToken,
       scope,
       intention.orderId,
-      signal
+      signal,
     );
 
     // Si se perdió la respuesta comercial, solo recuperamos
     // la primera versión. Nunca imprimimos versiones nuevas
     // atribuyéndolas a la confirmación original.
     if (intention.tickets.length === 0) {
-      if (
-        history.tickets.some((ticket) => ticket.currentVersion !== 1)
-      ) {
+      if (history.tickets.some((ticket) => ticket.currentVersion !== 1)) {
         throw new Error(
-          "La orden ya tiene modificaciones. La impresión inicial requiere revisión para no imprimir una versión equivocada."
+          "La orden ya tiene modificaciones. La impresión inicial requiere revisión para no imprimir una versión equivocada.",
         );
       }
 
@@ -242,16 +228,11 @@ async function processIntention(
     for (const selected of intention.tickets) {
       // Un trabajo ya recuperado o encolado no se solicita
       // nuevamente desde esta recuperación.
-      if (
-        selected.outcome === "QUEUED" ||
-        selected.outcome === "EXISTING"
-      ) {
+      if (selected.outcome === "QUEUED" || selected.outcome === "EXISTING") {
         continue;
       }
 
-      const ticket = history.tickets.find(
-        (entry) => entry.id === selected.id
-      );
+      const ticket = history.tickets.find((entry) => entry.id === selected.id);
 
       if (
         !ticket ||
@@ -259,7 +240,7 @@ async function processIntention(
         ticket.currentVersion !== selected.version
       ) {
         throw new Error(
-          "La comanda cambió de versión. Requiere revisión; no se imprimirá automáticamente otra versión."
+          "La comanda cambió de versión. Requiere revisión; no se imprimirá automáticamente otra versión.",
         );
       }
 
@@ -277,7 +258,7 @@ async function processIntention(
         let document = records.find(
           (record) =>
             record.ticketVersion === selected.version &&
-            record.printType === "INITIAL"
+            record.printType === "INITIAL",
         );
 
         if (!document) {
@@ -291,7 +272,7 @@ async function processIntention(
             document = records.find(
               (record) =>
                 record.ticketVersion === selected.version &&
-                record.printType === "INITIAL"
+                record.printType === "INITIAL",
             );
 
             if (!document) throw cause;
@@ -303,9 +284,7 @@ async function processIntention(
           document.ticketVersion !== selected.version ||
           document.printType !== "INITIAL"
         ) {
-          throw new Error(
-            "El documento no corresponde a la versión inicial."
-          );
+          throw new Error("El documento no corresponde a la versión inicial.");
         }
 
         selected.printId = document.id;
@@ -325,7 +304,7 @@ async function processIntention(
           },
           paperWidth: intention.paperWidth,
         },
-        signal
+        signal,
       );
 
       selected.requestKey = result.requestKey;
@@ -337,8 +316,7 @@ async function processIntention(
     }
 
     const blocked = intention.tickets.some(
-      (ticket) =>
-        ticket.outcome === "BLOCKED" || ticket.outcome === "SKIPPED"
+      (ticket) => ticket.outcome === "BLOCKED" || ticket.outcome === "SKIPPED",
     );
 
     intention.state = blocked ? "REVIEW" : "DONE";
@@ -349,7 +327,7 @@ async function processIntention(
         : intention.tickets
             .map(
               (ticket) =>
-                `Comanda #${ticket.id}: ${ticket.message ?? "pendiente de revisión"}`
+                `Comanda #${ticket.id}: ${ticket.message ?? "pendiente de revisión"}`,
             )
             .join(" ");
 
@@ -367,10 +345,7 @@ async function processIntention(
     try {
       save(key, intention);
     } catch {
-      return (
-        intention.message +
-        " No pudimos actualizar el registro local."
-      );
+      return intention.message + " No pudimos actualizar el registro local.";
     }
 
     return intention.message;
@@ -382,12 +357,12 @@ async function processIntention(
 export async function resumeInitialKitchenPrint(
   session: AuthSession,
   scope: SalesScope,
-  orderId: string
+  orderId: string,
 ) {
   const intention = readInitialKitchenPrint(
     session,
     scope.location.id,
-    orderId
+    orderId,
   );
 
   if (!intention) {
@@ -400,7 +375,8 @@ export async function resumeInitialKitchenPrint(
 export async function confirmWithInitialKitchenPrint(
   session: AuthSession,
   scope: SalesScope,
-  orderId: string
+  orderId: string,
+  printKitchen = readKitchenPrintChoice(session, scope.location.id, orderId),
 ) {
   const key = storageKey(session, scope.location.id, orderId);
 
@@ -411,42 +387,44 @@ export async function confirmWithInitialKitchenPrint(
     locationId: scope.location.id,
     orderId,
     action: "INITIAL_CONFIRMATION",
-    enabled: null,
+    printKitchen,
+    enabled: printKitchen ? null : false,
     paperWidth: null,
-    state: "PENDING",
+    state: printKitchen ? "PENDING" : "DONE",
     tickets: [],
-    message: "Confirmación iniciada; impresión pendiente.",
+    message: printKitchen
+      ? "Confirmación iniciada; impresión pendiente."
+      : "Impresión de comanda omitida por elección.",
   };
 
   // Antes de la operación comercial. Si falla este guardado,
   // la confirmación todavía no se ha enviado.
   save(key, intention);
 
-  try {
-    const settings = await getPrintTriggerSettings(
-      session,
-      scope.location.id,
-      new AbortController().signal
-    );
+  if (printKitchen) {
+    try {
+      const settings = await getPrintTriggerSettings(
+        session,
+        scope.location.id,
+        new AbortController().signal,
+      );
 
-    intention.enabled = settings.kitchenAutoPrintEnabled;
-    intention.paperWidth = settings.kitchenPaperWidth;
-    save(key, intention);
-  } catch {
-    // Una falla de configuración no se presenta como
-    // una confirmación comercial fallida.
-    intention.message =
-      "Configuración de impresión pendiente de consultar.";
-    save(key, intention);
+      intention.enabled = settings.kitchenAutoPrintEnabled;
+      intention.paperWidth = settings.kitchenPaperWidth;
+      save(key, intention);
+    } catch {
+      // Una falla de configuración no se presenta como
+      // una confirmación comercial fallida.
+      intention.message = "Configuración de impresión pendiente de consultar.";
+      save(key, intention);
+    }
   }
 
   // Esta operación se ejecuta una sola vez.
   // Si su respuesta se pierde, la intención permanece guardada.
-  const result = await confirmSalesOrder(
-    session.accessToken,
-    orderId,
-    scope
-  );
+  const result = await confirmSalesOrder(session.accessToken, orderId, scope);
+
+  resetKitchenPrintChoice(session, scope.location.id, orderId);
 
   intention.tickets = result.kitchenTickets.map((ticket) => ({
     id: ticket.id,
@@ -459,11 +437,7 @@ export async function confirmWithInitialKitchenPrint(
 
   try {
     save(key, intention);
-    printingNotice = await processIntention(
-      session,
-      scope,
-      intention
-    );
+    printingNotice = await processIntention(session, scope, intention);
   } catch {
     printingNotice =
       "Pedido confirmado. No pudimos completar el registro de impresión; requiere revisión.";

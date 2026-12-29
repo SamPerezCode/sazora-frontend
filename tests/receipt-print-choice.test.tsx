@@ -167,6 +167,7 @@ const resource = {
   printing: { remember: vi.fn(), restore: vi.fn() },
 } as unknown as SalesResource;
 beforeEach(() => {
+  localStorage.clear();
   vi.clearAllMocks();
   m.journal.mockReturnValue(null);
   m.getOrder.mockResolvedValue(order);
@@ -204,7 +205,7 @@ async function click(text: string) {
 }
 async function uncheck() {
   const checkbox = host.querySelector<HTMLInputElement>(
-    'input[type="checkbox"]',
+    'label.receipt-print-choice input[type="checkbox"]',
   );
   expect(checkbox?.checked).toBe(true);
   await act(async () => checkbox!.click());
@@ -302,5 +303,72 @@ it.each(["TAKEAWAY", "DELIVERY"] as const)(
     );
     expect(m.checkout).toHaveBeenCalledOnce();
     expect(m.complete).toHaveBeenCalledOnce();
+  },
+);
+
+it("quick checkout shows a checked kitchen choice beside preparation, without a new modal", async () => {
+  const current = {
+    ...order,
+    sourceChannel: "IN_PERSON",
+    status: "OPEN",
+    fulfillmentSummary: {
+      requiresPreparation: true,
+      readyToServeUnitCount: 0,
+      prepareToOrderUnitCount: 1,
+    },
+  } as Order;
+  await render(
+    <QuickSaleActions
+      order={current}
+      scope={scope}
+      resource={resource}
+      onNew={() => {}}
+    />,
+  );
+  const checkbox = host.querySelector<HTMLInputElement>(
+    "label.kitchen-print-choice input",
+  );
+  expect(checkbox?.checked).toBe(true);
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+  await act(async () => checkbox!.click());
+  expect(checkbox?.checked).toBe(false);
+  await click("Enviar a preparación sin imprimir comanda");
+  expect(m.quick.mock.calls[0][3]).toBe("prepare");
+  expect(host.querySelector('[role="dialog"]')).toBeNull();
+});
+it.each(["TAKEAWAY", "DELIVERY"] as const)(
+  "%s payment keeps the two print choices independent",
+  async (serviceType) => {
+    const pending = {
+      ...order,
+      serviceType,
+      status: "OPEN",
+      paymentStatus: "PENDING",
+    } as Order;
+    m.getOrder.mockResolvedValue(pending);
+    await render(
+      <PreorderPaymentDialog
+        mode="pay"
+        order={pending}
+        scope={scope}
+        resource={resource}
+        onClose={() => {}}
+      />,
+    );
+    const kitchen = host.querySelector<HTMLInputElement>(
+      "label.kitchen-print-choice input",
+    );
+    const receipt = host.querySelector<HTMLInputElement>(
+      "label.receipt-print-choice input",
+    );
+    expect(kitchen?.checked).toBe(true);
+    expect(receipt?.checked).toBe(true);
+    await act(async () => kitchen!.click());
+    expect(receipt?.checked).toBe(true);
+    await click("Confirmar pago");
+    expect(m.advance).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ printKitchen: false, printReceipt: true }),
+    );
   },
 );

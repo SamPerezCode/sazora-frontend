@@ -1,11 +1,7 @@
+import { KitchenPrintChoice } from "./KitchenPrintChoice";
+import { useKitchenPrintChoice } from "../hooks/useKitchenPrintChoice";
 import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAppShell } from "../../../app/layout/shell-context";
 import { ApiError } from "../../../lib/http/client";
 
@@ -18,10 +14,7 @@ import { useCashResource } from "../../cash/hooks/useCashResource";
 import { cashCents, cashMoney } from "../../cash/utils/cash-format";
 import { LockKeyhole, Plus } from "lucide-react";
 import { PreorderPaymentFields } from "./PreorderPaymentFields";
-import {
-  calculateCheckout,
-  newPayment,
-} from "../utils/checkout-calculation";
+import { calculateCheckout, newPayment } from "../utils/checkout-calculation";
 
 import type { Order } from "../schemas/sales.schema";
 import type { SalesResource } from "../hooks/useSales";
@@ -36,7 +29,12 @@ import {
 
 import "../checkout.css";
 import {
-  advanceMessage, discardRejectedAdvance, readAdvanceJournal, recoverAdvancePayment, submitAdvancePayment, usesCoordinatedAdvance,
+  advanceMessage,
+  discardRejectedAdvance,
+  readAdvanceJournal,
+  recoverAdvancePayment,
+  submitAdvancePayment,
+  usesCoordinatedAdvance,
 } from "../services/advance-payment.service";
 
 export function PreorderPaymentDialog({
@@ -57,38 +55,54 @@ export function PreorderPaymentDialog({
   onClose: () => void;
 }) {
   const { session } = useAppShell();
+  const kitchenChoice = useKitchenPrintChoice(
+    session,
+    scope.location.id,
+    order.id,
+  );
   const id = useId();
-  const coordinatedPay = mode === "pay" && usesCoordinatedAdvance(order, quickSale);
+  const coordinatedPay =
+    mode === "pay" && usesCoordinatedAdvance(order, quickSale);
   const advanceContext = { session, scope, orderId: order.id };
   const [savedAdvance] = useState(() => {
-    try { return coordinatedPay ? readAdvanceJournal(advanceContext) : null; } catch { return null; }
+    try {
+      return coordinatedPay ? readAdvanceJournal(advanceContext) : null;
+    } catch {
+      return null;
+    }
   });
-  const [printReceipt, setPrintReceipt] = useState(savedAdvance?.body?.printReceipt ?? true);
-  const [deliveryAddress, setDeliveryAddress] = useState(savedAdvance?.body?.deliveryAddress ?? "");
+  const [printReceipt, setPrintReceipt] = useState(
+    savedAdvance?.body?.printReceipt ?? true,
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState(
+    savedAdvance?.body?.deliveryAddress ?? "",
+  );
   const [journalError] = useState(() => {
-    try { if (coordinatedPay) readAdvanceJournal(advanceContext); return ""; }
-    catch { return "No se pudo leer el pago guardado. Requiere revisión antes de registrar otro pago."; }
+    try {
+      if (coordinatedPay) readAdvanceJournal(advanceContext);
+      return "";
+    } catch {
+      return "No se pudo leer el pago guardado. Requiere revisión antes de registrar otro pago.";
+    }
   });
   const [canCorrect, setCanCorrect] = useState(() => {
-    try { return coordinatedPay && !!readAdvanceJournal(advanceContext)?.rejected; } catch { return false; }
+    try {
+      return coordinatedPay && !!readAdvanceJournal(advanceContext)?.rejected;
+    } catch {
+      return false;
+    }
   });
 
   const styledPay =
     mode === "pay" &&
-    (order.serviceType === "TAKEAWAY" ||
-      order.serviceType === "DELIVERY");
+    (order.serviceType === "TAKEAWAY" || order.serviceType === "DELIVERY");
 
   const pickupPay = styledPay && order.sourceChannel !== "IN_PERSON";
 
   const load = useCallback(
     async (signal: AbortSignal) => {
       const [options, batch] = await Promise.all([
-        readPreorderPaymentOptions(
-          session,
-          scope,
-          signal,
-          mode === "pay"
-        ),
+        readPreorderPaymentOptions(session, scope, signal, mode === "pay"),
         mode === "refund"
           ? readPreorderPayment(session, order.id, signal)
           : null,
@@ -96,7 +110,7 @@ export function PreorderPaymentDialog({
 
       return { ...options, batch };
     },
-    [session, scope, mode, order.id]
+    [session, scope, mode, order.id],
   );
 
   const result = useCashResource(load, {
@@ -112,36 +126,39 @@ export function PreorderPaymentDialog({
       mode,
     ]),
   });
-  const [payments, setPayments] = useState(() => savedAdvance?.body?.payments.map((payment) => ({
-    ...newPayment(),
-    paymentMethodId: payment.paymentMethodId,
-    amount: payment.amount,
-    tenderedAmount: payment.tenderedAmount ?? "",
-    reference: payment.reference ?? "",
-    notes: payment.notes ?? "",
-  })) ?? [
-    {
-      ...newPayment(),
-      amount: order.total ?? "",
-    },
-  ]);
+  const [payments, setPayments] = useState(
+    () =>
+      savedAdvance?.body?.payments.map((payment) => ({
+        ...newPayment(),
+        paymentMethodId: payment.paymentMethodId,
+        amount: payment.amount,
+        tenderedAmount: payment.tenderedAmount ?? "",
+        reference: payment.reference ?? "",
+        notes: payment.notes ?? "",
+      })) ?? [
+        {
+          ...newPayment(),
+          amount: order.total ?? "",
+        },
+      ],
+  );
 
-  const [observations, setObservations] = useState(savedAdvance?.body?.payments[0]?.notes ?? "");
+  const [observations, setObservations] = useState(
+    savedAdvance?.body?.payments[0]?.notes ?? "",
+  );
 
-  const [refundNotes, setRefundNotes] = useState<
-    Record<string, string>
-  >({});
+  const [refundNotes, setRefundNotes] = useState<Record<string, string>>({});
 
   const [confirmedRefund, setConfirmedRefund] = useState(false);
 
   const [selectedCashSessionId, setCashSessionId] = useState(
-    mode === "pay" ? savedAdvance?.body?.cashSessionId ?? initialCashSessionId : ""
+    mode === "pay"
+      ? (savedAdvance?.body?.cashSessionId ?? initialCashSessionId)
+      : "",
   );
   const [reason, setReason] = useState("");
 
-  const [references, setReferences] = useState<
-    Record<string, string>
-  >({});
+  const [references, setReferences] = useState<Record<string, string>>({});
 
   const [error, setErrorState] = useState("");
   const [intent, setIntentState] = useState<{
@@ -152,8 +169,11 @@ export function PreorderPaymentDialog({
     try {
       const saved = readAdvanceJournal(advanceContext);
       return saved?.body && saved.paymentSubmitted !== false
-        ? { body: saved.body, total: order.total ?? "" } : null;
-    } catch { return null; }
+        ? { body: saved.body, total: order.total ?? "" }
+        : null;
+    } catch {
+      return null;
+    }
   });
 
   const mounted = useRef(false);
@@ -202,7 +222,7 @@ export function PreorderPaymentDialog({
       notes: observations,
     })),
     data?.methods ?? [],
-    order.total ?? "0"
+    order.total ?? "0",
   );
 
   const cashRequired =
@@ -220,15 +240,27 @@ export function PreorderPaymentDialog({
         await resource.paymentOperation(async () => {
           try {
             const flow = await recoverAdvancePayment(advanceContext);
-            if (!flow) { setError("El pago todavía no figura registrado. Puedes recuperar la misma solicitud, sin cambiar sus datos."); return "Resultado consultado. No se registró otro cobro."; }
-            setIntent(null); onClose();
+            if (!flow) {
+              setError(
+                "El pago todavía no figura registrado. Puedes recuperar la misma solicitud, sin cambiar sus datos.",
+              );
+              return "Resultado consultado. No se registró otro cobro.";
+            }
+            setIntent(null);
+            onClose();
             return advanceMessage(flow);
           } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "No se pudo consultar el anticipo.");
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "No se pudo consultar el anticipo.",
+            );
             return "Pago pendiente de consultar. No vuelvas a cobrar.";
           }
         });
-      } finally { lock.current = false; }
+      } finally {
+        lock.current = false;
+      }
       return;
     }
 
@@ -237,36 +269,25 @@ export function PreorderPaymentDialog({
     try {
       await resource.paymentOperation(async () => {
         try {
-          const current = await getOrder(
-            session.accessToken,
-            order.id,
-            scope
-          );
+          const current = await getOrder(session.accessToken, order.id, scope);
 
           const complete =
             mode === "pay"
-              ? ["VERIFIED", "CONSUMED"].includes(
-                  current.paymentStatus ?? ""
-                )
+              ? ["VERIFIED", "CONSUMED"].includes(current.paymentStatus ?? "")
               : current.paymentStatus === "REFUNDED";
 
           if (complete) {
             setIntent(null);
             onClose();
 
-            return mode === "pay"
-              ? "Pago verificado."
-              : "Pago devuelto.";
+            return mode === "pay" ? "Pago verificado." : "Pago devuelto.";
           }
 
-          if (
-            mode === "refund" &&
-            current.paymentStatus === "VERIFIED"
-          ) {
+          if (mode === "refund" && current.paymentStatus === "VERIFIED") {
             const batch = await readPreorderPayment(
               session,
               order.id,
-              new AbortController().signal
+              new AbortController().signal,
             );
 
             if (batch?.status === "VERIFIED") {
@@ -275,7 +296,7 @@ export function PreorderPaymentDialog({
           }
 
           setError(
-            "La operación todavía no figura aplicada. Revisa el estado antes de volver a intentarla."
+            "La operación todavía no figura aplicada. Revisa el estado antes de volver a intentarla.",
           );
 
           return "Estado del pago consultado.";
@@ -283,7 +304,7 @@ export function PreorderPaymentDialog({
           setError(
             cause instanceof Error
               ? cause.message
-              : "No se pudo consultar el pago."
+              : "No se pudo consultar el pago.",
           );
 
           return "No se pudo verificar la operación.";
@@ -295,7 +316,10 @@ export function PreorderPaymentDialog({
   }
 
   async function submit() {
-    if (journalError) { setError(journalError); return; }
+    if (journalError) {
+      setError(journalError);
+      return;
+    }
     if (
       !data ||
       lock.current ||
@@ -324,9 +348,15 @@ export function PreorderPaymentDialog({
           return;
         }
 
-        if (coordinatedPay && order.serviceType === "DELIVERY" &&
-            order.sourceChannel !== "PUBLIC_MENU" && !deliveryAddress.trim()) {
-          setError("Escribe la dirección del domicilio antes de verificar el pago.");
+        if (
+          coordinatedPay &&
+          order.serviceType === "DELIVERY" &&
+          order.sourceChannel !== "PUBLIC_MENU" &&
+          !deliveryAddress.trim()
+        ) {
+          setError(
+            "Escribe la dirección del domicilio antes de verificar el pago.",
+          );
           return;
         }
 
@@ -336,8 +366,12 @@ export function PreorderPaymentDialog({
             cashSessionId,
             idempotencyKey: crypto.randomUUID(),
             payments: preview.payments,
-            ...(coordinatedPay ? { printReceipt } : {}),
-            ...(coordinatedPay && deliveryAddress.trim() ? { deliveryAddress: deliveryAddress.trim() } : {}),
+            ...(coordinatedPay
+              ? { printReceipt, printKitchen: kitchenChoice.checked }
+              : {}),
+            ...(coordinatedPay && deliveryAddress.trim()
+              ? { deliveryAddress: deliveryAddress.trim() }
+              : {}),
           },
         };
       } else {
@@ -346,16 +380,14 @@ export function PreorderPaymentDialog({
           data.batch.status !== "VERIFIED" ||
           !data.batch.payments.length
         ) {
-          setError(
-            "No se encontró un pago verificado para devolver."
-          );
+          setError("No se encontró un pago verificado para devolver.");
 
           return;
         }
 
         if (!confirmedRefund) {
           setError(
-            "Confirma que verificaste los medios y valores que serán devueltos."
+            "Confirma que verificaste los medios y valores que serán devueltos.",
           );
           return;
         }
@@ -369,13 +401,10 @@ export function PreorderPaymentDialog({
         if (
           data.batch.payments.some(
             (payment) =>
-              payment.requiresReference &&
-              !references[payment.id]?.trim()
+              payment.requiresReference && !references[payment.id]?.trim(),
           )
         ) {
-          setError(
-            "Completa las referencias obligatorias de devolución."
-          );
+          setError("Completa las referencias obligatorias de devolución.");
 
           return;
         }
@@ -400,21 +429,39 @@ export function PreorderPaymentDialog({
     const pending = attempt;
 
     if (coordinatedPay) {
-      lock.current = true; setError("");
+      lock.current = true;
+      setError("");
       try {
         await resource.paymentOperation(async () => {
           try {
             if (!readAdvanceJournal(advanceContext)?.body) {
-              const current = await getOrder(session.accessToken, order.id, scope);
-              if (!current.total || cashCents(current.total) !== cashCents(pending.total)) {
-                throw new Error("El total cambió. Actualiza el pedido antes de verificar el pago.");
+              const current = await getOrder(
+                session.accessToken,
+                order.id,
+                scope,
+              );
+              if (
+                !current.total ||
+                cashCents(current.total) !== cashCents(pending.total)
+              ) {
+                throw new Error(
+                  "El total cambió. Actualiza el pedido antes de verificar el pago.",
+                );
               }
             }
-            const flow = await submitAdvancePayment(advanceContext, pending.body);
-            setIntent(null); onClose();
+            const flow = await submitAdvancePayment(
+              advanceContext,
+              pending.body,
+            );
+            setIntent(null);
+            onClose();
             return advanceMessage(flow);
           } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "No se pudo confirmar la operación.");
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : "No se pudo confirmar la operación.",
+            );
             try {
               const saved = readAdvanceJournal(advanceContext);
               setCanCorrect(!!saved?.rejected);
@@ -422,11 +469,15 @@ export function PreorderPaymentDialog({
                 setIntent(null);
                 return "El pago no se envió. La API de anticipos debe estar disponible para continuar.";
               }
-            } catch { /* Conservar el resultado incierto. */ }
+            } catch {
+              /* Conservar el resultado incierto. */
+            }
             return "Consulta el resultado del anticipo antes de continuar.";
           }
         });
-      } finally { lock.current = false; }
+      } finally {
+        lock.current = false;
+      }
       return;
     }
 
@@ -436,17 +487,11 @@ export function PreorderPaymentDialog({
     try {
       await resource.paymentOperation(async () => {
         try {
-          const current = await getOrder(
-            session.accessToken,
-            order.id,
-            scope
-          );
+          const current = await getOrder(session.accessToken, order.id, scope);
 
           const alreadyDone =
             mode === "pay"
-              ? ["VERIFIED", "CONSUMED"].includes(
-                  current.paymentStatus ?? ""
-                )
+              ? ["VERIFIED", "CONSUMED"].includes(current.paymentStatus ?? "")
               : current.paymentStatus === "REFUNDED";
 
           if (!alreadyDone) {
@@ -457,7 +502,7 @@ export function PreorderPaymentDialog({
               setIntent(null);
 
               throw new Error(
-                "El total cambió. Revisa la orden y los valores antes de pagar."
+                "El total cambió. Revisa la orden y los valores antes de pagar.",
               );
             }
 
@@ -466,24 +511,24 @@ export function PreorderPaymentDialog({
               scope,
               order.id,
               mode,
-              pending.body
+              pending.body,
             );
 
             const updated = await getOrder(
               session.accessToken,
               order.id,
-              scope
+              scope,
             );
 
             if (
               mode === "refund"
                 ? updated.paymentStatus !== "REFUNDED"
                 : !["VERIFIED", "CONSUMED"].includes(
-                    updated.paymentStatus ?? ""
+                    updated.paymentStatus ?? "",
                   )
             ) {
               throw new Error(
-                "La operación fue recibida. Falta verificar el estado actualizado del pago."
+                "La operación fue recibida. Falta verificar el estado actualizado del pago.",
               );
             }
           }
@@ -491,9 +536,7 @@ export function PreorderPaymentDialog({
           setIntent(null);
           onClose();
 
-          return mode === "pay"
-            ? "Pago verificado."
-            : "Pago devuelto.";
+          return mode === "pay" ? "Pago verificado." : "Pago devuelto.";
         } catch (cause) {
           if (
             cause instanceof ApiError &&
@@ -503,13 +546,11 @@ export function PreorderPaymentDialog({
               const current = await getOrder(
                 session.accessToken,
                 order.id,
-                scope
+                scope,
               );
 
               if (
-                ["VERIFIED", "CONSUMED"].includes(
-                  current.paymentStatus ?? ""
-                )
+                ["VERIFIED", "CONSUMED"].includes(current.paymentStatus ?? "")
               ) {
                 setIntent(null);
                 onClose();
@@ -525,10 +566,9 @@ export function PreorderPaymentDialog({
             !(cause instanceof ApiError) ||
             cause.status === 0 ||
             cause.status >= 500 ||
-            [
-              "ORDER_ALREADY_PAID",
-              "IDEMPOTENCY_KEY_CONFLICT",
-            ].includes(cause.code);
+            ["ORDER_ALREADY_PAID", "IDEMPOTENCY_KEY_CONFLICT"].includes(
+              cause.code,
+            );
 
           if (!uncertain) {
             setIntent(null);
@@ -537,7 +577,7 @@ export function PreorderPaymentDialog({
           setError(
             cause instanceof Error
               ? cause.message
-              : "No se pudo completar la operación."
+              : "No se pudo completar la operación.",
           );
 
           return "Revisa el resultado del pago antes de continuar.";
@@ -557,11 +597,7 @@ export function PreorderPaymentDialog({
         styledPay
           ? `preorder-dialog pp-operation-dialog pp-quick-pay pp-lovable-pay${
               pickupPay ? " pp-pickup-pay" : ""
-            }${
-              order.sourceChannel === "PUBLIC_MENU"
-                ? " pp-request-pay"
-                : ""
-            }`
+            }${order.sourceChannel === "PUBLIC_MENU" ? " pp-request-pay" : ""}`
           : mode === "refund"
             ? "preorder-dialog pp-operation-dialog pp-refund-dialog"
             : "preorder-dialog pp-operation-dialog"
@@ -588,9 +624,17 @@ export function PreorderPaymentDialog({
       <div className="pp-content">
         {journalError && <p role="alert">{journalError}</p>}
         {coordinatedPay && order.serviceType === "DELIVERY" && (
-          <TextField label={order.sourceChannel === "PUBLIC_MENU" ? "Dirección del domicilio (opcional si ya está en la solicitud)" : "Dirección del domicilio"}
-            value={deliveryAddress} maxLength={300} disabled={frozen}
-            onChange={(event) => setDeliveryAddress(event.target.value)} />
+          <TextField
+            label={
+              order.sourceChannel === "PUBLIC_MENU"
+                ? "Dirección del domicilio (opcional si ya está en la solicitud)"
+                : "Dirección del domicilio"
+            }
+            value={deliveryAddress}
+            maxLength={300}
+            disabled={frozen}
+            onChange={(event) => setDeliveryAddress(event.target.value)}
+          />
         )}
         <p className="pp-subtitle">
           Orden #{order.id} ·{" "}
@@ -618,8 +662,8 @@ export function PreorderPaymentDialog({
             {mode === "refund" && (
               <p className="pp-warning">
                 <LockKeyhole size={16} aria-hidden="true" />
-                Después de devolver el pago, la orden no podrá
-                editarse y deberá cancelarse completamente.
+                Después de devolver el pago, la orden no podrá editarse y deberá
+                cancelarse completamente.
               </p>
             )}
 
@@ -636,7 +680,7 @@ export function PreorderPaymentDialog({
                     mode === "refund"
                       ? (data.batch?.paidTotal ?? null)
                       : (order.total ?? null),
-                    "COP"
+                    "COP",
                   )}
                 </strong>
               </div>
@@ -657,13 +701,12 @@ export function PreorderPaymentDialog({
                     </span>
 
                     {mode === "refund" &&
-                      singleCashSession.expectedCashAmount !==
-                        null && (
+                      singleCashSession.expectedCashAmount !== null && (
                         <small>
                           Efectivo esperado:{" "}
                           {cashMoney(
                             singleCashSession.expectedCashAmount,
-                            singleCashSession.currencyCode
+                            singleCashSession.currencyCode,
                           )}
                         </small>
                       )}
@@ -684,13 +727,9 @@ export function PreorderPaymentDialog({
                         row.cashRegister.name +
                         " · Turno #" +
                         row.id +
-                        (mode === "refund" &&
-                        row.expectedCashAmount !== null
+                        (mode === "refund" && row.expectedCashAmount !== null
                           ? " · efectivo esperado " +
-                            cashMoney(
-                              row.expectedCashAmount,
-                              row.currencyCode
-                            )
+                            cashMoney(row.expectedCashAmount, row.currencyCode)
                           : ""),
                     }))}
                     onValueChange={setCashSessionId}
@@ -701,8 +740,7 @@ export function PreorderPaymentDialog({
 
             {cashRequired && !data.sessions.length && (
               <p role="alert">
-                Necesitas un turno abierto accesible en esta
-                ubicación.
+                Necesitas un turno abierto accesible en esta ubicación.
               </p>
             )}
 
@@ -713,21 +751,17 @@ export function PreorderPaymentDialog({
                     key={payment.key}
                     payment={payment}
                     index={index}
-                    methods={data.methods.filter(
-                      (method) => method.isActive
-                    )}
+                    methods={data.methods.filter((method) => method.isActive)}
                     disabled={frozen}
                     removable={payments.length > 1}
                     onChange={(next) =>
                       setPayments((rows) =>
-                        rows.map((row) =>
-                          row.key === next.key ? next : row
-                        )
+                        rows.map((row) => (row.key === next.key ? next : row)),
                       )
                     }
                     onRemove={() =>
                       setPayments((rows) =>
-                        rows.filter((row) => row.key !== payment.key)
+                        rows.filter((row) => row.key !== payment.key),
                       )
                     }
                   />
@@ -737,9 +771,7 @@ export function PreorderPaymentDialog({
                   variant="soft"
                   size="compact"
                   disabled={frozen || payments.length >= 20}
-                  onClick={() =>
-                    setPayments((rows) => [...rows, newPayment()])
-                  }
+                  onClick={() => setPayments((rows) => [...rows, newPayment()])}
                 >
                   <Plus size={16} aria-hidden="true" />
                   Agregar otra forma de pago
@@ -752,18 +784,14 @@ export function PreorderPaymentDialog({
                     maxLength={500}
                     disabled={frozen}
                     value={observations}
-                    onChange={(event) =>
-                      setObservations(event.target.value)
-                    }
+                    onChange={(event) => setObservations(event.target.value)}
                   />
                 </label>
               </>
             ) : (
               <>
                 {!data.batch && (
-                  <p role="alert">
-                    No hay un lote de pago disponible.
-                  </p>
+                  <p role="alert">No hay un lote de pago disponible.</p>
                 )}
 
                 {data.batch?.payments.map((payment) => {
@@ -774,9 +802,7 @@ export function PreorderPaymentDialog({
                       <div className="pp-line">
                         <strong>{payment.paymentMethodName}</strong>
 
-                        <strong>
-                          {cashMoney(payment.amount, "COP")}
-                        </strong>
+                        <strong>{cashMoney(payment.amount, "COP")}</strong>
                       </div>
 
                       {required && (
@@ -820,9 +846,7 @@ export function PreorderPaymentDialog({
                     maxLength={500}
                     disabled={frozen}
                     value={reason}
-                    onChange={(event) =>
-                      setReason(event.target.value)
-                    }
+                    onChange={(event) => setReason(event.target.value)}
                   />
                 </label>
 
@@ -837,8 +861,7 @@ export function PreorderPaymentDialog({
                   />
 
                   <span>
-                    He verificado los medios y valores que serán
-                    devueltos.
+                    He verificado los medios y valores que serán devueltos.
                   </span>
                 </label>
               </>
@@ -871,9 +894,7 @@ export function PreorderPaymentDialog({
 
             <div>
               <dt>
-                {preview.remaining < 0n
-                  ? "Exceso aplicado"
-                  : "Saldo pendiente"}
+                {preview.remaining < 0n ? "Exceso aplicado" : "Saldo pendiente"}
               </dt>
 
               <dd>
@@ -881,7 +902,7 @@ export function PreorderPaymentDialog({
                   preview.remaining < 0n
                     ? -preview.remaining
                     : preview.remaining,
-                  "COP"
+                  "COP",
                 )}
               </dd>
             </div>
@@ -893,7 +914,25 @@ export function PreorderPaymentDialog({
           </dl>
         )}
 
-        {coordinatedPay && <ReceiptPrintChoice checked={printReceipt} onChange={setPrintReceipt} disabled={frozen || !!intent} />}
+        {coordinatedPay && (
+          <KitchenPrintChoice
+            {...kitchenChoice}
+            checked={
+              intent
+                ? (intent.body as { printKitchen?: boolean }).printKitchen !==
+                  false
+                : kitchenChoice.checked
+            }
+            disabled={frozen || !!intent}
+          />
+        )}
+        {coordinatedPay && (
+          <ReceiptPrintChoice
+            checked={printReceipt}
+            onChange={setPrintReceipt}
+            disabled={frozen || !!intent}
+          />
+        )}
         <div className="sales-form-actions">
           <Button
             variant="secondary"
@@ -912,21 +951,36 @@ export function PreorderPaymentDialog({
               Consultar resultado
             </Button>
           )}
-          {coordinatedPay && canCorrect && <Button variant="secondary" disabled={resource.busy}
-            onClick={() => {
-              if (lock.current) return;
-              lock.current = true;
-              void resource.paymentOperation(async () => {
-                try {
-                  await discardRejectedAdvance(advanceContext);
-                  setIntent(null); setCanCorrect(false); setError("");
-                  return "La solicitud fue rechazada sin registrar el pago. Puedes corregir sus datos.";
-                } catch (cause) {
-                  setError(cause instanceof Error ? cause.message : "No se pudo verificar el rechazo.");
-                  return "Consulta el estado antes de cambiar datos del pago.";
-                } finally { lock.current = false; }
-              });
-            }}>Corregir datos del pago</Button>}
+          {coordinatedPay && canCorrect && (
+            <Button
+              variant="secondary"
+              disabled={resource.busy}
+              onClick={() => {
+                if (lock.current) return;
+                lock.current = true;
+                void resource.paymentOperation(async () => {
+                  try {
+                    await discardRejectedAdvance(advanceContext);
+                    setIntent(null);
+                    setCanCorrect(false);
+                    setError("");
+                    return "La solicitud fue rechazada sin registrar el pago. Puedes corregir sus datos.";
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error
+                        ? cause.message
+                        : "No se pudo verificar el rechazo.",
+                    );
+                    return "Consulta el estado antes de cambiar datos del pago.";
+                  } finally {
+                    lock.current = false;
+                  }
+                });
+              }}
+            >
+              Corregir datos del pago
+            </Button>
+          )}
 
           <Button
             variant={mode === "refund" ? "danger" : "primary"}
@@ -948,9 +1002,13 @@ export function PreorderPaymentDialog({
             onClick={() => void submit()}
           >
             {intent
-              ? coordinatedPay ? "Reintentar solicitud" : "Reintentar el mismo pago"
+              ? coordinatedPay
+                ? "Reintentar solicitud"
+                : "Reintentar el mismo pago"
               : mode === "pay"
-                ? coordinatedPay && !printReceipt ? "Confirmar pago sin imprimir recibo" : "Confirmar pago"
+                ? coordinatedPay && !printReceipt
+                  ? "Confirmar pago sin imprimir recibo"
+                  : "Confirmar pago"
                 : "Devolver pago completo"}
           </Button>
         </div>

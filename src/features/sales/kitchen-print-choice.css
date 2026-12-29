@@ -1,0 +1,117 @@
+label.kitchen-print-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 10px;
+  background: var(--sazora-surface);
+  color: var(--sazora-heading);
+  text-align: left;
+  cursor: pointer;
+  flex: 0 1 auto;
+}
+label.kitchen-print-choice > input[type="checkbox"] {
+  appearance: auto;
+  flex: 0 0 19px;
+  width: 19px;
+  min-width: 19px;
+  max-width: 19px;
+  height: 19px;
+  min-height: 19px;
+  max-height: 19px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--sazora-accent);
+  cursor: pointer;
+}
+label.kitchen-print-choice > span {
+  min-width: 0;
+}
+label.kitchen-print-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+label.kitchen-print-choice small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sazora-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+label.kitchen-print-choice:has(input:disabled) {
+  opacity: 0.7;
+  cursor: default;
+}
+label.kitchen-print-choice:focus-within {
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 2px;
+}
+.kitchen-send-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .sales-footer-actions > label.kitchen-print-choice,
+  .sales-form-actions > label.kitchen-print-choice,
+  .por-dialog-footer > label.kitchen-print-choice,
+  .kitchen-send-controls > label.kitchen-print-choice {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+  .kitchen-send-controls {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  dialog.table-sale-dialog.mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice),
+  .mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice)
+    > .sales-total,
+  .mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice)
+    > .sales-total {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  dialog.table-sale-dialog.mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice)
+    > .sales-footer-actions,
+  .mp-workspace
+    .sales-compact-order
+    > .sales-order-footer:has(.kitchen-print-choice)
+    > .sales-footer-actions {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+  }
+  .mp-workspace
+    .sales-compact-order
+    .sales-footer-actions
+    > label.kitchen-print-choice {
+    flex: 1 0 100%;
+  }
+}

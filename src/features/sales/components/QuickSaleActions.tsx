@@ -1,3 +1,5 @@
+import { KitchenPrintChoice } from "./KitchenPrintChoice";
+import { useKitchenPrintChoice } from "../hooks/useKitchenPrintChoice";
 import { ReceiptPrintChoice } from "./ReceiptPrintChoice";
 import { readSaleReceiptChoice } from "../../printing/services/sale-auto-print.service";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,6 +45,11 @@ export function QuickSaleActions({
   actionsTarget?: HTMLElement | null;
 }) {
   const { session } = useAppShell();
+  const kitchenChoice = useKitchenPrintChoice(
+    session,
+    scope.location.id,
+    order.id,
+  );
 
   const [error, setError] = useState("");
   const [physical, setPhysical] = useState(false);
@@ -239,6 +246,9 @@ export function QuickSaleActions({
   const actionButtons =
     verified && !!summary && !error && ((prepare && manage) || canFinish) ? (
       <div className="sales-form-actions">
+        {order.status === "OPEN" && manage && (
+          <KitchenPrintChoice {...kitchenChoice} disabled={blocked} />
+        )}
         {prepare && manage ? (
           <Button
             disabled={blocked}
@@ -246,7 +256,9 @@ export function QuickSaleActions({
             loadingText="Verificando y confirmando…"
             onClick={() => void execute()}
           >
-            Confirmar y enviar a preparación
+            {kitchenChoice.checked
+              ? "Confirmar y enviar a preparación"
+              : "Enviar a preparación sin imprimir comanda"}
           </Button>
         ) : canFinish ? (
           <Button disabled={blocked} onClick={() => setPhysical(true)}>

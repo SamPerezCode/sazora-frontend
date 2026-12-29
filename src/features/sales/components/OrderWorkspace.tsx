@@ -1,3 +1,5 @@
+import { KitchenPrintChoice } from "./KitchenPrintChoice";
+import { useKitchenPrintChoice } from "../hooks/useKitchenPrintChoice";
 import { useId, useState, type ReactNode } from "react";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 import { useQuickSaleCatalog } from "../hooks/useQuickSaleCatalog";
@@ -116,11 +118,16 @@ export function OrderWorkspace({
   data: SalesData;
 }) {
   const { session } = useAppShell();
+  const kitchenChoice = useKitchenPrintChoice(
+    session,
+    data.location.id,
+    order.id,
+  );
 
   const tableOrder = order.serviceType === "TABLE";
   const pickupOrder = !quickSale && order.serviceType === "TAKEAWAY";
   const tabletLayout = useMediaQuery(
-    "(min-width: 48rem) and (max-width: 63.999rem)"
+    "(min-width: 48rem) and (max-width: 63.999rem)",
   );
   const quickTabletFooter = quickSale && tabletLayout && !summary;
 
@@ -139,30 +146,23 @@ export function OrderWorkspace({
   const [showDetails, setShowDetails] = useState(false);
   const [confirmDelivery, setConfirmDelivery] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [partialItemId, setPartialItemId] = useState<string | null>(
-    null
-  );
+  const [partialItemId, setPartialItemId] = useState<string | null>(null);
 
   const accountId = useId();
   const searchId = useId();
 
-  const needsConfirmation =
-    !!order.id && !!resource.confirmationIds[order.id];
+  const needsConfirmation = !!order.id && !!resource.confirmationIds[order.id];
 
   const cancellationPending =
     !!order.id && !!resource.cancellationIds[order.id];
 
   const awaitingConfirmation =
-    !!order.id &&
-    order.serviceType === "TABLE" &&
-    order.status === "OPEN";
+    !!order.id && order.serviceType === "TABLE" && order.status === "OPEN";
 
   const hasDelivered = data.tickets.some(
     (ticket) =>
       ticket.orderId === order.id &&
-      ticket.items.some(
-        (item) => item.preparationStatus === "DELIVERED"
-      )
+      ticket.items.some((item) => item.preparationStatus === "DELIVERED"),
   );
 
   const blocked =
@@ -179,22 +179,19 @@ export function OrderWorkspace({
   const editable =
     !summary &&
     canManage &&
-    (prepaid
-      ? !order.id || canEditPreorder(order)
-      : order.status === "OPEN");
+    (prepaid ? !order.id || canEditPreorder(order) : order.status === "OPEN");
 
   const canAdd =
-    editable ||
-    (!prepaid && canManage && order.status === "CONFIRMED");
+    editable || (!prepaid && canManage && order.status === "CONFIRMED");
   const availability = useQuickSaleCatalog(
     canAdd || tableOrder,
     data.location.id,
     blocked,
-    tableOrder || quickSale || pickupOrder
+    tableOrder || quickSale || pickupOrder,
   );
   const workflowMode = resolveKitchenMode(
     order,
-    resource.kitchenSettings.data?.workflowMode ?? null
+    resource.kitchenSettings.data?.workflowMode ?? null,
   );
 
   const screenWorkflow = workflowMode === "PRINT_AND_SCREEN";
@@ -218,26 +215,21 @@ export function OrderWorkspace({
       ? data.orders.find(
           (entry) =>
             entry.serviceType === "TABLE" &&
-            entry.restaurantTableId === order.restaurantTableId
+            entry.restaurantTableId === order.restaurantTableId,
         )
       : undefined;
 
-  const items = order.items.filter(
-    (item) => item.status === "ACTIVE"
-  );
+  const items = order.items.filter((item) => item.status === "ACTIVE");
 
   const cancelledItems = order.items.filter(
-    (item) => item.status === "CANCELLED"
+    (item) => item.status === "CANCELLED",
   );
 
   const catalog = quickSale ? data.catalogProducts : data.products;
 
   const categories = [
     ...new Map(
-      catalog.map((product) => [
-        product.categoryId,
-        product.categoryName,
-      ])
+      catalog.map((product) => [product.categoryId, product.categoryName]),
     ).entries(),
   ];
 
@@ -251,23 +243,22 @@ export function OrderWorkspace({
     (product) =>
       (!category || category === product.categoryId) &&
       normalized(
-        [product.name, product.sku, product.description].join(" ")
-      ).includes(normalized(query.trim()))
+        [product.name, product.sku, product.description].join(" "),
+      ).includes(normalized(query.trim())),
   );
 
   const draftEntries = Object.entries(draft);
 
   const pendingCount = draftEntries.reduce(
     (sum, [, item]) => sum + item.quantity,
-    0
+    0,
   );
 
   const total =
     cents(order.subtotal) +
     draftEntries.reduce(
-      (sum, [, item]) =>
-        sum + cents(item.price) * BigInt(item.quantity),
-      0n
+      (sum, [, item]) => sum + cents(item.price) * BigInt(item.quantity),
+      0n,
     );
 
   const quickQuantities = new Map<string, number>();
@@ -276,41 +267,34 @@ export function OrderWorkspace({
     for (const item of items) {
       quickQuantities.set(
         item.productId,
-        (quickQuantities.get(item.productId) ?? 0) + item.quantity
+        (quickQuantities.get(item.productId) ?? 0) + item.quantity,
       );
     }
 
     for (const [id, item] of draftEntries) {
-      quickQuantities.set(
-        id,
-        (quickQuantities.get(id) ?? 0) + item.quantity
-      );
+      quickQuantities.set(id, (quickQuantities.get(id) ?? 0) + item.quantity);
     }
   }
 
   function quickQuantityIssue(
     productId: string,
     quantity: number,
-    displayCached = false
+    displayCached = false,
   ) {
     if (!quickSale || !canAdd) return "";
 
     if (availability.error) return availability.error;
 
-    if (
-      (availability.loading && !displayCached) ||
-      !availability.data
-    ) {
+    if ((availability.loading && !displayCached) || !availability.data) {
       return "Consultando disponibilidad.";
     }
 
     const product = data.products.find((row) => row.id === productId);
     const row = availability.data.find(
-      (entry) => entry.productId === productId
+      (entry) => entry.productId === productId,
     );
 
-    if (!product)
-      return "El producto ya no está disponible en el catálogo.";
+    if (!product) return "El producto ya no está disponible en el catálogo.";
     if (!row) return "No se pudo verificar este producto.";
 
     if (!row.isAvailable) {
@@ -335,9 +319,7 @@ export function OrderWorkspace({
   }
 
   function tableStock(productId: string) {
-    const product = data.products.find(
-      (entry) => entry.id === productId
-    );
+    const product = data.products.find((entry) => entry.id === productId);
 
     if (product?.isAvailable === false) {
       return {
@@ -358,15 +340,13 @@ export function OrderWorkspace({
     if (!availability.data) {
       return {
         available: false,
-        label: availability.loading
-          ? "Consultando…"
-          : "Sin verificar",
+        label: availability.loading ? "Consultando…" : "Sin verificar",
         maximum: 0,
       };
     }
 
     const row = availability.data.find(
-      (entry) => entry.productId === productId
+      (entry) => entry.productId === productId,
     );
 
     if (!row) {
@@ -431,7 +411,7 @@ export function OrderWorkspace({
 
     return !quickQuantityIssue(
       productId,
-      (quickQuantities.get(productId) ?? 0) + 1
+      (quickQuantities.get(productId) ?? 0) + 1,
     );
   }
 
@@ -445,8 +425,7 @@ export function OrderWorkspace({
           const issue = quickQuantityIssue(id, quantity);
           const name =
             catalog.find((product) => product.id === id)?.name ??
-            items.find((item) => item.productId === id)
-              ?.productName ??
+            items.find((item) => item.productId === id)?.productName ??
             draft[id]?.name ??
             "Producto";
 
@@ -454,9 +433,7 @@ export function OrderWorkspace({
         })
       : [];
 
-  const quickCustomerErrors = quickSale
-    ? quickSaleCustomerErrors(order)
-    : {};
+  const quickCustomerErrors = quickSale ? quickSaleCustomerErrors(order) : {};
 
   const quickNotesInvalid =
     quickSale &&
@@ -471,8 +448,7 @@ export function OrderWorkspace({
         Object.keys(quickCustomerErrors).length > 0 ||
         quickNotesInvalid)
     : draftEntries.some(([id, item]) => {
-        if (!data.products.some((product) => product.id === id))
-          return true;
+        if (!data.products.some((product) => product.id === id)) return true;
         if (!prepaid) return false;
         const stock = tableStock(id);
         const savedQuantity = items
@@ -492,21 +468,16 @@ export function OrderWorkspace({
       .flatMap((ticket) =>
         ticket.items.map(
           (item) =>
-            [
-              item.orderItemId,
-              { ...item, ticketId: ticket.id },
-            ] as const
-        )
-      )
+            [item.orderItemId, { ...item, ticketId: ticket.id }] as const,
+        ),
+      ),
   );
 
   const freeTables = data.tables.filter(
     (table) =>
       table.id === order.restaurantTableId ||
       (table.isActive &&
-        !data.orders.some(
-          (other) => other.restaurantTableId === table.id
-        ))
+        !data.orders.some((other) => other.restaurantTableId === table.id)),
   );
 
   function removeDraftItem(productId: string) {
@@ -526,9 +497,7 @@ export function OrderWorkspace({
     }
     const next = { ...draft };
 
-    const product = data.products.find(
-      (entry) => entry.id === productId
-    );
+    const product = data.products.find((entry) => entry.id === productId);
 
     const previous = next[productId];
     const quantity = (previous?.quantity ?? 0) + delta;
@@ -557,12 +526,8 @@ export function OrderWorkspace({
 
               <span className="quick-payment-total-hint">
                 {" · "}
-                <span className="quick-payment-show">
-                  ver desglose
-                </span>
-                <span className="quick-payment-hide">
-                  ocultar desglose
-                </span>
+                <span className="quick-payment-show">ver desglose</span>
+                <span className="quick-payment-hide">ocultar desglose</span>
               </span>
             </span>
 
@@ -595,10 +560,7 @@ export function OrderWorkspace({
             </dl>
 
             {(!order.id || pendingCount > 0) && (
-              <p>
-                Los importes definitivos se confirman al guardar la
-                orden.
-              </p>
+              <p>Los importes definitivos se confirman al guardar la orden.</p>
             )}
           </div>
         </details>
@@ -636,9 +598,8 @@ export function OrderWorkspace({
 
       {invalidDraft && !quickSale && (
         <p role="alert">
-          Revisa la disponibilidad y las cantidades del borrador.
-          Puedes actualizar el catálogo, reducir o retirar productos
-          antes de guardar.
+          Revisa la disponibilidad y las cantidades del borrador. Puedes
+          actualizar el catálogo, reducir o retirar productos antes de guardar.
         </p>
       )}
 
@@ -656,22 +617,18 @@ export function OrderWorkspace({
 
       {quickSale &&
         canAdd &&
-        (Object.keys(quickCustomerErrors).length > 0 ||
-          quickNotesInvalid) && (
+        (Object.keys(quickCustomerErrors).length > 0 || quickNotesInvalid) && (
           <div role="alert" className="text-sm text-danger">
             <p>Revisa los datos antes de continuar:</p>
 
             <ul className="list-disc pl-5">
-              {Object.entries(quickCustomerErrors).map(
-                ([field, message]) => (
-                  <li key={field}>{message}</li>
-                )
-              )}
+              {Object.entries(quickCustomerErrors).map(([field, message]) => (
+                <li key={field}>{message}</li>
+              ))}
 
               {quickNotesInvalid && (
                 <li>
-                  Las notas de cada producto admiten máximo 500
-                  caracteres.
+                  Las notas de cada producto admiten máximo 500 caracteres.
                 </li>
               )}
             </ul>
@@ -686,12 +643,14 @@ export function OrderWorkspace({
 
       {quickSale && canAdd && !quickPayment?.ready && (
         <p role="status" className="text-sm text-muted">
-          {quickPayment?.message ||
-            "Verifica caja y turno antes de continuar."}
+          {quickPayment?.message || "Verifica caja y turno antes de continuar."}
         </p>
       )}
 
       <div className="sales-footer-actions">
+        {canAdd && (prepaid || !order.id || pendingCount > 0) && (
+          <KitchenPrintChoice {...kitchenChoice} disabled={blocked} />
+        )}
         {tableOrder && (
           <OrderCancellationActions
             resource={resource}
@@ -736,10 +695,7 @@ export function OrderWorkspace({
                   return;
                 }
 
-                if (
-                  prepaid &&
-                  Object.keys(customerErrors(order)).length
-                ) {
+                if (prepaid && Object.keys(customerErrors(order)).length) {
                   setShowDetails(true);
                   return;
                 }
@@ -748,9 +704,8 @@ export function OrderWorkspace({
 
                 if (
                   await resource.send(
-                    quickSale
-                      ? quickPayment?.cashSessionId
-                      : undefined
+                    quickSale ? quickPayment?.cashSessionId : undefined,
+                    kitchenChoice.checked,
                   )
                 ) {
                   onSaved?.();
@@ -764,8 +719,12 @@ export function OrderWorkspace({
                 : prepaid
                   ? "Guardar pedido"
                   : order.status === "CONFIRMED"
-                    ? "Enviar adiciones"
-                    : "Enviar pedido"}
+                    ? kitchenChoice.checked
+                      ? "Enviar adiciones"
+                      : "Enviar adiciones sin imprimir comanda"
+                    : kitchenChoice.checked
+                      ? "Enviar pedido"
+                      : "Enviar sin imprimir comanda"}
             </Button>
           )
         ) : order.status === "DELIVERED" && onCheckout ? (
@@ -783,9 +742,7 @@ export function OrderWorkspace({
       {!tableOrder &&
         (!prepaid ||
           !order.id ||
-          ["PENDING", "REFUNDED"].includes(
-            order.paymentStatus ?? ""
-          )) && (
+          ["PENDING", "REFUNDED"].includes(order.paymentStatus ?? "")) && (
           <OrderCancellationActions
             resource={resource}
             orderId={order.id}
@@ -819,8 +776,8 @@ export function OrderWorkspace({
         >
           <div className="mp-dialog-content">
             <p>
-              Se marcarán como entregados todos los productos activos
-              de la orden.
+              Se marcarán como entregados todos los productos activos de la
+              orden.
             </p>
 
             <div className="sales-form-actions">
@@ -867,9 +824,7 @@ export function OrderWorkspace({
               <OrderCustomerForm
                 initial={order}
                 existing={!!order.id}
-                channels={
-                  quickSale ? ["IN_PERSON"] : ["WHATSAPP", "PHONE"]
-                }
+                channels={quickSale ? ["IN_PERSON"] : ["WHATSAPP", "PHONE"]}
                 busy={blocked}
                 onCancel={() => setShowDetails(false)}
                 onSave={async (input) => {
@@ -877,7 +832,7 @@ export function OrderWorkspace({
                     ? await resource.action(
                         `/orders/${order.id}`,
                         "PATCH",
-                        customerFields(input)
+                        customerFields(input),
                       )
                     : resource.updateLocal(input);
 
@@ -895,8 +850,7 @@ export function OrderWorkspace({
                   order.id
                     ? freeTables
                     : freeTables.filter(
-                        (table) =>
-                          table.id === order.restaurantTableId
+                        (table) => table.id === order.restaurantTableId,
                       )
                 }
                 busy={blocked}
@@ -906,7 +860,7 @@ export function OrderWorkspace({
                     ? await resource.action(
                         `/orders/${order.id}`,
                         "PATCH",
-                        input
+                        input,
                       )
                     : resource.updateLocal(input);
 
@@ -928,9 +882,7 @@ export function OrderWorkspace({
           resource={resource}
           orderId={order.id}
           item={order.items.find((item) => item.id === partialItemId)}
-          preparationStatus={
-            ticketItems.get(partialItemId)?.preparationStatus
-          }
+          preparationStatus={ticketItems.get(partialItemId)?.preparationStatus}
           onClose={() => setPartialItemId(null)}
         />
       )}
@@ -948,9 +900,7 @@ export function OrderWorkspace({
           </div>
 
           <div className="sales-account-context-status">
-            <strong>
-              {order.id ? `Orden #${order.id}` : "Borrador"}
-            </strong>
+            <strong>{order.id ? `Orden #${order.id}` : "Borrador"}</strong>
 
             <OrderStatusBadge status={order.status} />
 
@@ -1015,9 +965,7 @@ export function OrderWorkspace({
           onClick={() => setShowAccount(true)}
         >
           Cuenta
-          {pendingCount > 0
-            ? " · " + pendingCount + " por enviar"
-            : ""}
+          {pendingCount > 0 ? " · " + pendingCount + " por enviar" : ""}
         </button>
       </div>
 
@@ -1060,9 +1008,7 @@ export function OrderWorkspace({
                   size="sm"
                   variant="secondary"
                   disabled={
-                    resource.busy ||
-                    resource.uncertain ||
-                    pendingCount > 0
+                    resource.busy || resource.uncertain || pendingCount > 0
                   }
                   onClick={() => void resource.retryConfirmation()}
                 >
@@ -1086,8 +1032,7 @@ export function OrderWorkspace({
                 {!order.id && (
                   <>
                     <p>
-                      Revisa las cuentas activas antes de volver a
-                      enviar.
+                      Revisa las cuentas activas antes de volver a enviar.
                       {possibleCreatedOrder
                         ? ` Hay una orden #${possibleCreatedOrder.id} en esta mesa; comprueba si corresponde a este pedido.`
                         : ""}
@@ -1129,9 +1074,7 @@ export function OrderWorkspace({
                       size="sm"
                       variant="secondary"
                       disabled={resource.busy}
-                      onClick={() =>
-                        void resource.reconcile("applied")
-                      }
+                      onClick={() => void resource.reconcile("applied")}
                     >
                       Ya aparecen guardadas: descartar copia local
                     </Button>
@@ -1140,9 +1083,7 @@ export function OrderWorkspace({
                       size="sm"
                       variant="secondary"
                       disabled={resource.busy}
-                      onClick={() =>
-                        void resource.reconcile("not-applied")
-                      }
+                      onClick={() => void resource.reconcile("not-applied")}
                     >
                       Verifiqué que faltan: conservar para reintentar
                     </Button>
@@ -1191,19 +1132,12 @@ export function OrderWorkspace({
               </label>
 
               {quickSale && query.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="soft"
-                  onClick={() => setQuery("")}
-                >
+                <Button size="sm" variant="soft" onClick={() => setQuery("")}>
                   Limpiar búsqueda
                 </Button>
               )}
 
-              <div
-                className="sales-chips"
-                aria-label="Filtrar por categoría"
-              >
+              <div className="sales-chips" aria-label="Filtrar por categoría">
                 <button
                   type="button"
                   aria-pressed={!category}
@@ -1230,9 +1164,7 @@ export function OrderWorkspace({
                 <div className="quick-availability-feedback">
                   {availability.error ? (
                     <div role="alert">
-                      <p>
-                        {availability.error} Conservamos tu cuenta.
-                      </p>
+                      <p>{availability.error} Conservamos tu cuenta.</p>
                       <Button
                         size="sm"
                         variant="soft"
@@ -1267,9 +1199,8 @@ export function OrderWorkspace({
                 </div>
                 {availability.error && (
                   <p role="alert" className="mt-2 text-danger">
-                    {availability.error} Conservamos tu cuenta. Puedes
-                    reducir o quitar productos; actualiza para
-                    continuar.
+                    {availability.error} Conservamos tu cuenta. Puedes reducir o
+                    quitar productos; actualiza para continuar.
                   </p>
                 )}
               </div>
@@ -1332,9 +1263,7 @@ export function OrderWorkspace({
                   <div
                     className="sales-product-content"
                     title={
-                      !quickSale
-                        ? product.description || undefined
-                        : undefined
+                      !quickSale ? product.description || undefined : undefined
                     }
                   >
                     <h3>{product.name}</h3>
@@ -1347,8 +1276,7 @@ export function OrderWorkspace({
                     {quickSale && (
                       <small>
                         {product.isAvailable &&
-                        (!canAdd ||
-                          !quickQuantityIssue(product.id, 1, true))
+                        (!canAdd || !quickQuantityIssue(product.id, 1, true))
                           ? "Disponible"
                           : "No disponible"}
                       </small>
@@ -1373,9 +1301,7 @@ export function OrderWorkspace({
                                 className="sales-icon"
                                 disabled={blocked}
                                 aria-label={`Quitar uno de ${product.name} del borrador`}
-                                onClick={() =>
-                                  changeQuantity(product.id, -1)
-                                }
+                                onClick={() => changeQuantity(product.id, -1)}
                               >
                                 <Minus size={15} />
                               </button>
@@ -1395,9 +1321,7 @@ export function OrderWorkspace({
                               !canIncrease(product.id)
                             }
                             aria-label={`Agregar ${product.name}`}
-                            onClick={() =>
-                              changeQuantity(product.id, 1)
-                            }
+                            onClick={() => changeQuantity(product.id, 1)}
                           >
                             <Plus size={17} />
                           </button>
@@ -1442,16 +1366,12 @@ export function OrderWorkspace({
             {quickSale && (
               <div className="quick-order-state">
                 <strong>
-                  {order.id
-                    ? `Orden #${order.id}`
-                    : "Armando la venta"}
+                  {order.id ? `Orden #${order.id}` : "Armando la venta"}
                 </strong>
 
                 <OrderStatusBadge status={order.status} />
 
-                {workflowMode && (
-                  <small>{WORKFLOW_LABELS[workflowMode]}</small>
-                )}
+                {workflowMode && <small>{WORKFLOW_LABELS[workflowMode]}</small>}
               </div>
             )}
 
@@ -1460,10 +1380,9 @@ export function OrderWorkspace({
                 {unsentAdditions.length > 0 && (
                   <div className="sales-order-notice" role="status">
                     <p>
-                      Esta cuenta está por cerrar, pero conserva
-                      adiciones locales sin enviar. No están incluidas
-                      en el subtotal. Revísalas y descártalas antes de
-                      cerrar.
+                      Esta cuenta está por cerrar, pero conserva adiciones
+                      locales sin enviar. No están incluidas en el subtotal.
+                      Revísalas y descártalas antes de cerrar.
                     </p>
 
                     <ul>
@@ -1504,9 +1423,7 @@ export function OrderWorkspace({
                 )}
 
                 {order.status === "CONFIRMED" && items.length > 0 && (
-                  <h4 className="sales-eyebrow">
-                    Productos confirmados
-                  </h4>
+                  <h4 className="sales-eyebrow">Productos confirmados</h4>
                 )}
 
                 {items.map((item) => {
@@ -1517,23 +1434,19 @@ export function OrderWorkspace({
                       <strong>{item.productName}</strong>
 
                       <p>
-                        {item.quantity} ×{" "}
-                        {money(cents(item.unitPrice))}
+                        {item.quantity} × {money(cents(item.unitPrice))}
                         {" · "}
                         {money(cents(item.lineTotal))}
                       </p>
 
                       {item.notes && <p>{item.notes}</p>}
 
-                      {(order.status === "OPEN" ||
-                        screenWorkflow) && (
+                      {(order.status === "OPEN" || screenWorkflow) && (
                         <span className="sales-line-status">
                           {order.status === "OPEN"
                             ? "Sin enviar"
                             : ticket
-                              ? PREPARATION_LABELS[
-                                  ticket.preparationStatus
-                                ]
+                              ? PREPARATION_LABELS[ticket.preparationStatus]
                               : "Preparación no disponible"}
                         </span>
                       )}
@@ -1547,9 +1460,7 @@ export function OrderWorkspace({
                               disabled={blocked}
                               aria-label={`Editar ${item.productName}`}
                               onClick={() =>
-                                setEditing(
-                                  editing === item.id ? null : item.id
-                                )
+                                setEditing(editing === item.id ? null : item.id)
                               }
                             >
                               <Pencil size={15} />
@@ -1563,7 +1474,7 @@ export function OrderWorkspace({
                               onClick={() =>
                                 void resource.action(
                                   `/orders/${order.id}/items/${item.id}`,
-                                  "DELETE"
+                                  "DELETE",
                                 )
                               }
                             >
@@ -1596,10 +1507,7 @@ export function OrderWorkspace({
                                     setPartialItemId(item.id);
                                   }}
                                 >
-                                  <Minus
-                                    size={15}
-                                    aria-hidden="true"
-                                  />
+                                  <Minus size={15} aria-hidden="true" />
                                   Cancelar unidades
                                 </button>
                               )}
@@ -1610,16 +1518,11 @@ export function OrderWorkspace({
                                 disabled={blocked}
                                 onClick={() =>
                                   setEditing(
-                                    editing === item.id
-                                      ? null
-                                      : item.id
+                                    editing === item.id ? null : item.id,
                                   )
                                 }
                               >
-                                <Trash2
-                                  size={15}
-                                  aria-hidden="true"
-                                />
+                                <Trash2 size={15} aria-hidden="true" />
                                 Cancelar producto completo
                               </button>
                             </>
@@ -1635,7 +1538,7 @@ export function OrderWorkspace({
                                 void resource.action(
                                   `/kitchen-tickets/${ticket.ticketId}/items/${ticket.id}/status`,
                                   "PATCH",
-                                  { status: "DELIVERED" }
+                                  { status: "DELIVERED" },
                                 )
                               }
                             >
@@ -1655,9 +1558,7 @@ export function OrderWorkspace({
                             open
                             variant="modal"
                             title={
-                              editable
-                                ? "Editar producto"
-                                : "Cancelar producto"
+                              editable ? "Editar producto" : "Cancelar producto"
                             }
                             className="app-confirm-dialog"
                             busy={resource.busy}
@@ -1676,7 +1577,7 @@ export function OrderWorkspace({
                                       editable ? "" : "/cancel"
                                     }`,
                                     editable ? "PATCH" : "POST",
-                                    body
+                                    body,
                                   );
 
                                   if (ok) {
@@ -1692,16 +1593,11 @@ export function OrderWorkspace({
                 })}
 
                 {canAdd && pendingCount > 0 && (
-                  <h4 className="sales-eyebrow">
-                    Productos por enviar
-                  </h4>
+                  <h4 className="sales-eyebrow">Productos por enviar</h4>
                 )}
 
                 {draftEntries.map(([id, item]) => (
-                  <article
-                    key={id}
-                    className="sales-line sales-draft-line"
-                  >
+                  <article key={id} className="sales-line sales-draft-line">
                     <div className="sales-line-heading">
                       <strong>{item.name}</strong>
 
@@ -1755,9 +1651,7 @@ export function OrderWorkspace({
                       <button
                         type="button"
                         className="sales-icon"
-                        disabled={
-                          blocked || !canAdd || !canIncrease(id)
-                        }
+                        disabled={blocked || !canAdd || !canIncrease(id)}
                         aria-label={`Agregar uno de ${item.name}`}
                         onClick={() => changeQuantity(id, 1)}
                       >
@@ -1774,7 +1668,7 @@ export function OrderWorkspace({
                       <span className="sales-cancelled-count">
                         {cancelledItems.reduce(
                           (sum, item) => sum + item.quantity,
-                          0
+                          0,
                         )}
                       </span>
                     </summary>
@@ -1784,18 +1678,14 @@ export function OrderWorkspace({
                     </p>
 
                     {cancelledItems.map((item) => (
-                      <article
-                        key={item.id}
-                        className="sales-cancelled-item"
-                      >
+                      <article key={item.id} className="sales-cancelled-item">
                         <strong>
                           {item.quantity} × {item.productName}
                         </strong>
 
                         <p>
                           Motivo:{" "}
-                          {item.cancellationReason ||
-                            "Sin motivo registrado."}
+                          {item.cancellationReason || "Sin motivo registrado."}
                         </p>
                       </article>
                     ))}
@@ -1833,8 +1723,7 @@ export function OrderWorkspace({
                         serviceType: order.serviceType,
                         restaurantTableId: order.restaurantTableId,
                         customerCount: order.customerCount,
-                        sourceChannel:
-                          order.sourceChannel ?? "IN_PERSON",
+                        sourceChannel: order.sourceChannel ?? "IN_PERSON",
                         customerName: order.customerName ?? null,
                         customerPhone: order.customerPhone ?? null,
                         customerEmail: order.customerEmail ?? null,
@@ -1846,27 +1735,20 @@ export function OrderWorkspace({
                 )}
 
                 {prepaid && !(quickSale && !order.id && editable) && (
-                  <details
-                    className="quick-disclosure"
-                    open={!quickSale}
-                  >
+                  <details className="quick-disclosure" open={!quickSale}>
                     <summary>
                       Cliente y notas ·{" "}
-                      {order.customerName?.trim() ||
-                        "Cliente ocasional"}
+                      {order.customerName?.trim() || "Cliente ocasional"}
                     </summary>
 
                     <section className="preorder-customer">
                       <small>CLIENTE</small>
 
                       <strong>
-                        {order.customerName?.trim() ||
-                          "Cliente ocasional"}
+                        {order.customerName?.trim() || "Cliente ocasional"}
                       </strong>
 
-                      {order.customerPhone && (
-                        <p>{order.customerPhone}</p>
-                      )}
+                      {order.customerPhone && <p>{order.customerPhone}</p>}
 
                       <p>
                         Origen:{" "}
@@ -1875,9 +1757,7 @@ export function OrderWorkspace({
                           : "Presencial"}
                       </p>
 
-                      {order.customerEmail && (
-                        <p>{order.customerEmail}</p>
-                      )}
+                      {order.customerEmail && <p>{order.customerEmail}</p>}
 
                       {quickSale && editable && (
                         <Button
@@ -1890,9 +1770,7 @@ export function OrderWorkspace({
                         </Button>
                       )}
 
-                      {quickSale && order.notes && (
-                        <p>{order.notes}</p>
-                      )}
+                      {quickSale && order.notes && <p>{order.notes}</p>}
                     </section>
                   </details>
                 )}
@@ -1907,9 +1785,7 @@ export function OrderWorkspace({
                       quickSale ||
                       order.sourceChannel === "PUBLIC_MENU"
                     }
-                    agentCopies={
-                      order.sourceChannel === "PUBLIC_MENU"
-                    }
+                    agentCopies={order.sourceChannel === "PUBLIC_MENU"}
                     scope={{
                       businessId: session.business.id,
                       location: data.location,
@@ -1927,10 +1803,7 @@ export function OrderWorkspace({
       {quickSale && summary && !showAccount && (
         <div className="quick-mobile-total">
           <strong>
-            Total{" "}
-            {order.total
-              ? money(cents(order.total))
-              : "por consultar"}
+            Total {order.total ? money(cents(order.total)) : "por consultar"}
           </strong>
 
           <Button size="sm" onClick={() => setShowAccount(true)}>
@@ -1987,11 +1860,9 @@ function ItemEditor({
         if (
           busy ||
           (cancel &&
-            (reason.trim().length < 3 ||
-              reason.trim().length > 500)) ||
+            (reason.trim().length < 3 || reason.trim().length > 500)) ||
           (!cancel &&
-            (!Number.isSafeInteger(Number(quantity)) ||
-              Number(quantity) < 1))
+            (!Number.isSafeInteger(Number(quantity)) || Number(quantity) < 1))
         ) {
           return;
         }
@@ -2001,7 +1872,7 @@ function ItemEditor({
             : {
                 quantity: Number(quantity),
                 notes: notes.trim() || null,
-              }
+              },
         );
       }}
     >
@@ -2046,12 +1917,7 @@ function ItemEditor({
       )}
 
       <div className="sales-form-actions">
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={onClose}
-        >
+        <Button size="sm" variant="secondary" disabled={busy} onClick={onClose}>
           Volver
         </Button>
 

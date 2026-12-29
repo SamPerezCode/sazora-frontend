@@ -1,10 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { setKitchenPrintChoice } from "../../printing/services/kitchen-print-choice.service";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   canEditPreorder,
@@ -63,10 +58,7 @@ import {
 
 import { locationErrorCodes } from "../services/sales.service";
 
-import type {
-  SalesData,
-  SalesScope,
-} from "../services/sales.service";
+import type { SalesData, SalesScope } from "../services/sales.service";
 
 import { useTimedMessage } from "../../../hooks/useTimedMessage";
 
@@ -129,13 +121,10 @@ const messageOf = (cause: unknown) => {
 };
 
 const isUnknown = (cause: unknown) =>
-  !(cause instanceof ApiError) ||
-  cause.status === 0 ||
-  cause.status >= 500;
+  !(cause instanceof ApiError) || cause.status === 0 || cause.status >= 500;
 
 const confirmationMessages: Record<string, string> = {
-  ORDER_HAS_NO_ITEMS:
-    "La orden no contiene productos y no puede confirmarse.",
+  ORDER_HAS_NO_ITEMS: "La orden no contiene productos y no puede confirmarse.",
   PREPARATION_AREA_INACTIVE:
     "Uno de los productos pertenece a un área de preparación desactivada. Revisa la configuración antes de reintentar.",
   INVENTORY_ITEM_NOT_AVAILABLE:
@@ -146,7 +135,7 @@ export function useSales(
   token: string,
   scope: SalesScope,
   onLocationLost: (message: string) => void,
-  initialOrderId: string | null = null
+  initialOrderId: string | null = null,
 ) {
   const { session } = useAppShell();
   const { logout } = useAuth();
@@ -154,8 +143,7 @@ export function useSales(
   const businessId = session.business.id;
   const membershipId = session.membership.id;
   const userId = session.user.id;
-  const canReadInventory =
-    session.authorization.roles.includes("ADMIN");
+  const canReadInventory = session.authorization.roles.includes("ADMIN");
 
   const inventoryRefreshRequired = useRef(false);
 
@@ -163,9 +151,7 @@ export function useSales(
   const knownOrders = useRef(new Set<string>());
   const [data, setData] = useState<SalesData | null>(null);
 
-  const [selectedId, setSelectedId] = useState<string | null>(
-    initialOrderId
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(initialOrderId);
 
   const selected = useRef<string | null>(initialOrderId);
 
@@ -178,17 +164,15 @@ export function useSales(
   const [localKey, setLocalKey] = useState<string | null>(null);
   const currentLocal = useRef<string | null>(null);
 
-  const [confirmationIds, setConfirmationIds] = useState<
-    Record<string, true>
-  >({});
+  const [confirmationIds, setConfirmationIds] = useState<Record<string, true>>(
+    {},
+  );
 
-  const [cancellationIds, setCancellationIds] = useState<
-    Record<string, true>
-  >({});
+  const [cancellationIds, setCancellationIds] = useState<Record<string, true>>(
+    {},
+  );
 
-  const [deliveredIds, setDeliveredIds] = useState<
-    Record<string, true>
-  >({});
+  const [deliveredIds, setDeliveredIds] = useState<Record<string, true>>({});
 
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
@@ -198,25 +182,18 @@ export function useSales(
   const [accessLost, setAccessLost] = useState(false);
   const [uncertainAdditions, setUncertainAdditions] = useState(false);
   const [uncertain, setUncertain] = useState(false);
-  const [needsWriteVerification, setNeedsWriteVerification] =
-    useState(false);
+  const [needsWriteVerification, setNeedsWriteVerification] = useState(false);
 
   const locked = useRef(false);
   const uncertainBatch = useRef<string | null>(null);
   const [creationUncertain, setCreationUncertain] = useState(false);
-  const pendingRecovery = useRef<(() => Promise<string>) | null>(
-    null
-  );
+  const pendingRecovery = useRef<(() => Promise<string>) | null>(null);
   const alive = useRef(false);
   const reader = useRef<AbortController | null>(null);
 
   const forgetOrder = useCallback(
     (id: string, keepDetail = false) => {
-      if (
-        !keepDetail &&
-        selected.current === id &&
-        id !== initialOrderId
-      ) {
+      if (!keepDetail && selected.current === id && id !== initialOrderId) {
         selected.current = null;
         setSelectedId(null);
       }
@@ -249,17 +226,15 @@ export function useSales(
                 id !== initialOrderId
                   ? null
                   : previous.order,
-              orders: previous.orders.filter(
-                (order) => order.id !== id
-              ),
+              orders: previous.orders.filter((order) => order.id !== id),
               tickets: previous.tickets.filter(
-                (ticket) => ticket.orderId !== id
+                (ticket) => ticket.orderId !== id,
               ),
             }
-          : previous
+          : previous,
       );
     },
-    [initialOrderId]
+    [initialOrderId],
   );
   function clearConfirmation(id: string) {
     setConfirmationIds((previous) => {
@@ -280,15 +255,12 @@ export function useSales(
   function acceptOrder(order: Order) {
     if (!isOperationalOrder(order)) {
       const keepDetail =
-        order.serviceType !== "TABLE" &&
-        selected.current === order.id;
+        order.serviceType !== "TABLE" && selected.current === order.id;
 
       forgetOrder(order.id, keepDetail);
 
       if (keepDetail) {
-        setData((previous) =>
-          previous ? { ...previous, order } : previous
-        );
+        setData((previous) => (previous ? { ...previous, order } : previous));
       }
 
       return;
@@ -302,13 +274,12 @@ export function useSales(
       previous
         ? {
             ...previous,
-            order:
-              selected.current === order.id ? order : previous.order,
+            order: selected.current === order.id ? order : previous.order,
             orders: previous.orders.map((entry) =>
-              entry.id === order.id ? { ...entry, ...order } : entry
+              entry.id === order.id ? { ...entry, ...order } : entry,
             ),
           }
-        : previous
+        : previous,
     );
   }
 
@@ -316,10 +287,7 @@ export function useSales(
     (cause: unknown) => {
       if (!(cause instanceof ApiError)) return false;
 
-      if (
-        cause.status === 401 ||
-        cause.code === "AUTHENTICATION_REQUIRED"
-      ) {
+      if (cause.status === 401 || cause.code === "AUTHENTICATION_REQUIRED") {
         logout();
         return true;
       }
@@ -332,18 +300,14 @@ export function useSales(
 
       return false;
     },
-    [logout, onLocationLost]
+    [logout, onLocationLost],
   );
 
-  const kitchenSettings = useKitchenSettings(
-    token,
-    scope,
-    onLocationLost
-  );
+  const kitchenSettings = useKitchenSettings(token, scope, onLocationLost);
 
   const printing = useMemo(
     () => createKitchenPrintStore(token, scope, reportAccessError),
-    [token, scope, reportAccessError]
+    [token, scope, reportAccessError],
   );
 
   const refresh = useCallback(async () => {
@@ -370,9 +334,7 @@ export function useSales(
 
       inventoryRefreshRequired.current = false;
 
-      knownOrders.current = new Set(
-        next.orders.map((order) => order.id)
-      );
+      knownOrders.current = new Set(next.orders.map((order) => order.id));
 
       const detail = next.order;
       printing.remember(next.tickets);
@@ -396,18 +358,16 @@ export function useSales(
         setData({
           ...next,
           order: null,
-          orders: next.orders.filter(
-            (order) => order.id !== detail.id
-          ),
+          orders: next.orders.filter((order) => order.id !== detail.id),
           tickets: next.tickets.filter(
-            (ticket) => ticket.orderId !== detail.id
+            (ticket) => ticket.orderId !== detail.id,
           ),
         });
 
         setNotice(
           detail.status === "CANCELLED"
             ? "Orden cancelada correctamente."
-            : "La cuenta ya no está activa."
+            : "La cuenta ya no está activa.",
         );
       } else {
         setData(next);
@@ -453,30 +413,24 @@ export function useSales(
   useEffect(() => {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const unsubscribe = subscribeInventoryInvalidation(
-      businessId,
-      () => {
-        inventoryRefreshRequired.current = true;
+    const unsubscribe = subscribeInventoryInvalidation(businessId, () => {
+      inventoryRefreshRequired.current = true;
 
-        clearTimeout(retryTimer);
+      clearTimeout(retryTimer);
 
-        const update = () => {
-          if (!alive.current) return;
+      const update = () => {
+        if (!alive.current) return;
 
-          if (
-            locked.current ||
-            document.visibilityState !== "visible"
-          ) {
-            retryTimer = setTimeout(update, 500);
-            return;
-          }
+        if (locked.current || document.visibilityState !== "visible") {
+          retryTimer = setTimeout(update, 500);
+          return;
+        }
 
-          void refresh();
-        };
+        void refresh();
+      };
 
-        retryTimer = setTimeout(update, 0);
-      }
-    );
+      retryTimer = setTimeout(update, 0);
+    });
 
     return () => {
       clearTimeout(retryTimer);
@@ -530,7 +484,7 @@ export function useSales(
       }
 
       const external = [...queue.entries()].filter(
-        ([key]) => !ownQuantityChanges.current.has(key)
+        ([key]) => !ownQuantityChanges.current.has(key),
       );
 
       queue.clear();
@@ -539,7 +493,7 @@ export function useSales(
         setNotice(
           external.length === 1
             ? `Cantidad modificada · Orden #${external[0][1].orderId}.`
-            : `Se modificaron cantidades en ${external.length} productos.`
+            : `Se modificaron cantidades en ${external.length} productos.`,
         );
       }
     }
@@ -603,22 +557,14 @@ export function useSales(
     };
   }, [token, businessId, membershipId, userId, logout, setNotice]);
 
-  useOperationsSync(
-    token,
-    [keys.orders],
-    refresh,
-    busy || accessLost
-  );
+  useOperationsSync(token, [keys.orders], refresh, busy || accessLost);
 
   function closeLocal() {
     const key = currentLocal.current;
 
     if (key) {
       setLocalDrafts((previous) => {
-        if (
-          previous[key] &&
-          hasQuickSaleDraftContent(previous[key])
-        ) {
+        if (previous[key] && hasQuickSaleDraftContent(previous[key])) {
           return previous;
         }
 
@@ -669,9 +615,7 @@ export function useSales(
       [id]: {},
     }));
 
-    setNotice(
-      "Adiciones descartadas. Los productos confirmados no cambiaron."
-    );
+    setNotice("Adiciones descartadas. Los productos confirmados no cambiaron.");
   }
 
   function select(id: string | null) {
@@ -715,7 +659,7 @@ export function useSales(
       const existing = data.orders.find(
         (order) =>
           order.serviceType === "TABLE" &&
-          order.restaurantTableId === input.restaurantTableId
+          order.restaurantTableId === input.restaurantTableId,
       );
 
       if (existing) {
@@ -723,8 +667,7 @@ export function useSales(
       }
 
       const available = data.tables.some(
-        (table) =>
-          table.id === input.restaurantTableId && table.isActive
+        (table) => table.id === input.restaurantTableId && table.isActive,
       );
 
       if (!available) {
@@ -747,9 +690,7 @@ export function useSales(
         ...input,
         locationId: scope.location.id,
         restaurantTableId:
-          input.serviceType === "TABLE"
-            ? input.restaurantTableId
-            : null,
+          input.serviceType === "TABLE" ? input.restaurantTableId : null,
         customerCount:
           input.serviceType === "TABLE" ? input.customerCount : null,
         items: {},
@@ -824,8 +765,7 @@ export function useSales(
       !cancellationIds[id] &&
       data?.order?.id === id &&
       ["OPEN", "CONFIRMED"].includes(data.order.status) &&
-      (data.order.serviceType === "TABLE" ||
-        canEditPreorder(data.order))
+      (data.order.serviceType === "TABLE" || canEditPreorder(data.order))
     ) {
       setDrafts((previous) => ({
         ...previous,
@@ -871,7 +811,7 @@ export function useSales(
     work: () => Promise<string | void>,
     success: string,
     sendOperation = false,
-    recovery?: () => Promise<string>
+    recovery?: () => Promise<string>,
   ) {
     if (locked.current || uncertain || accessLost) {
       return false;
@@ -893,11 +833,7 @@ export function useSales(
     } catch (cause) {
       reportAccessError(cause);
 
-      if (
-        recovery &&
-        !(cause instanceof RecoveryError) &&
-        isUnknown(cause)
-      ) {
+      if (recovery && !(cause instanceof RecoveryError) && isUnknown(cause)) {
         const recovered = await recoverWrite(recovery);
 
         ok = recovered.ok;
@@ -915,12 +851,9 @@ export function useSales(
 
     if (alive.current) {
       setNotice(
-        [
-          message,
-          ok && !updated ? "Falta actualizar la pantalla." : "",
-        ]
+        [message, ok && !updated ? "Falta actualizar la pantalla." : ""]
           .filter(Boolean)
-          .join(" ")
+          .join(" "),
       );
 
       setBusy(false);
@@ -942,14 +875,11 @@ export function useSales(
     } catch (cause) {
       reportAccessError(cause);
 
-      if (
-        cause instanceof ApiError &&
-        cause.code === "ORDER_NOT_FOUND"
-      ) {
+      if (cause instanceof ApiError && cause.code === "ORDER_NOT_FOUND") {
         forgetOrder(id);
 
         throw new RecoveryError(
-          "La orden ya no existe o no pertenece a este negocio."
+          "La orden ya no existe o no pertenece a este negocio.",
         );
       }
 
@@ -957,24 +887,17 @@ export function useSales(
     }
   }
 
-  async function recoverPrints(
-    orderId: string,
-    addedItemIds?: string[]
-  ) {
+  async function recoverPrints(orderId: string, addedItemIds?: string[]) {
     try {
-      const tickets = await getOrderKitchenTickets(
-        token,
-        scope,
-        orderId
-      );
+      const tickets = await getOrderKitchenTickets(token, scope, orderId);
 
       printing.remember(tickets);
 
       const affected = addedItemIds
         ? tickets.filter((ticket) =>
             ticket.items.some((item) =>
-              addedItemIds.includes(item.orderItemId)
-            )
+              addedItemIds.includes(item.orderItemId),
+            ),
           )
         : tickets;
 
@@ -985,7 +908,7 @@ export function useSales(
       if (alive.current) {
         setNotice(
           "El pedido está guardado. No pudimos recuperar sus comandas para enviarlas a impresión. Actualiza la cuenta; no vuelvas a enviar el pedido. " +
-            kitchenErrorMessage(cause)
+            kitchenErrorMessage(cause),
         );
       }
     }
@@ -995,18 +918,15 @@ export function useSales(
     const current = await readOrder(id);
 
     if (!hasPermission(session, "orders.manage")) {
-      throw new RecoveryError(
-        "No tienes permiso para confirmar pedidos."
-      );
+      throw new RecoveryError("No tienes permiso para confirmar pedidos.");
     }
 
     if (
       current.serviceType !== "TABLE" &&
-      (current.status !== "OPEN" ||
-        current.paymentStatus !== "VERIFIED")
+      (current.status !== "OPEN" || current.paymentStatus !== "VERIFIED")
     ) {
       throw new RecoveryError(
-        "El pedido debe estar abierto y tener el pago verificado antes de enviarse a cocina."
+        "El pedido debe estar abierto y tener el pago verificado antes de enviarse a cocina.",
       );
     }
     if (
@@ -1016,7 +936,7 @@ export function useSales(
       const batch = await readPreorderPayment(
         session,
         id,
-        new AbortController().signal
+        new AbortController().signal,
       );
 
       if (
@@ -1026,7 +946,7 @@ export function useSales(
         cents(batch.paidTotal) !== cents(current.total)
       ) {
         throw new RecoveryError(
-          "El pago verificado no coincide con el total actual. Actualiza la orden."
+          "El pago verificado no coincide con el total actual. Actualiza la orden.",
         );
       }
     }
@@ -1039,11 +959,7 @@ export function useSales(
     let result;
 
     try {
-      result = await confirmWithInitialKitchenPrint(
-        session,
-        scope,
-        id
-      );
+      result = await confirmWithInitialKitchenPrint(session, scope, id);
     } catch (cause) {
       reportAccessError(cause);
 
@@ -1057,7 +973,7 @@ export function useSales(
         }
 
         throw new RecoveryError(
-          "No fue posible verificar el estado de la orden. No la crees nuevamente. Actualiza la información o intenta verificarla otra vez."
+          "No fue posible verificar el estado de la orden. No la crees nuevamente. Actualiza la información o intenta verificarla otra vez.",
         );
       }
 
@@ -1091,13 +1007,13 @@ export function useSales(
         throw new RecoveryError(
           "La orden está guardada y sigue sin enviar. " +
             detail +
-            " Puedes quitar el producto o ajustar su cantidad y después reintentar la confirmación."
+            " Puedes quitar el producto o ajustar su cantidad y después reintentar la confirmación.",
         );
       }
 
       throw new RecoveryError(
         "La orden fue guardada, pero no pudo confirmarse. Puedes intentar enviarla nuevamente o cancelar la orden pendiente. " +
-          detail
+          detail,
       );
     }
 
@@ -1116,13 +1032,9 @@ export function useSales(
     printing.remember(tickets);
 
     // Recuperar documentos para el panel no solicita trabajos.
-    void Promise.allSettled(
-      tickets.map((ticket) => printing.restore(ticket))
-    );
+    void Promise.allSettled(tickets.map((ticket) => printing.restore(ticket)));
 
-    return (
-      "Pedido confirmado correctamente. " + result.printingNotice
-    );
+    return "Pedido confirmado correctamente. " + result.printingNotice;
   }
 
   function retryConfirmation() {
@@ -1149,7 +1061,7 @@ export function useSales(
           throw new RecoveryError(
             cause instanceof RecoveryError
               ? cause.message
-              : "No fue posible verificar el estado de la orden. No la crees nuevamente; vuelve a verificar."
+              : "No fue posible verificar el estado de la orden. No la crees nuevamente; vuelve a verificar.",
           );
         }
 
@@ -1166,7 +1078,7 @@ export function useSales(
           : "El pedido ya había sido confirmado correctamente.";
       },
       "Estado actualizado.",
-      true
+      true,
     );
   }
 
@@ -1188,7 +1100,7 @@ export function useSales(
       }));
 
       throw new RecoveryError(
-        "No fue posible verificar la cancelación. Consulta nuevamente la orden antes de repetir la operación."
+        "No fue posible verificar la cancelación. Consulta nuevamente la orden antes de repetir la operación.",
       );
     }
   }
@@ -1210,7 +1122,7 @@ export function useSales(
   async function cancelOrder(
     id: string,
     reason: string,
-    expectedStatus: "OPEN" | "CONFIRMED"
+    expectedStatus: "OPEN" | "CONFIRMED",
   ): Promise<CancellationResult> {
     const clean = reason.trim();
 
@@ -1231,9 +1143,7 @@ export function useSales(
       const current = await checkCancellation(id);
 
       if (!hasPermission(session, "orders.cancel")) {
-        throw new RecoveryError(
-          "No tienes permiso para cancelar pedidos."
-        );
+        throw new RecoveryError("No tienes permiso para cancelar pedidos.");
       }
 
       if (current.status === "CANCELLED") {
@@ -1246,7 +1156,7 @@ export function useSales(
         !["PENDING", "REFUNDED"].includes(current.paymentStatus ?? "")
       ) {
         throw new RecoveryError(
-          "Para cancelar esta orden debes devolver primero el pago."
+          "Para cancelar esta orden debes devolver primero el pago.",
         );
       }
 
@@ -1271,12 +1181,9 @@ export function useSales(
           .filter(Boolean)
           .join(" ");
       } catch (cause) {
-        if (
-          cause instanceof ApiError &&
-          cause.code === "VALIDATION_ERROR"
-        ) {
+        if (cause instanceof ApiError && cause.code === "VALIDATION_ERROR") {
           const reasonError = cause.errors.find(
-            (entry) => entry.field === "reason"
+            (entry) => entry.field === "reason",
           )?.message;
 
           result = {
@@ -1287,14 +1194,11 @@ export function useSales(
           throw new RecoveryError(cause.message);
         }
 
-        if (
-          cause instanceof ApiError &&
-          cause.code === "ORDER_NOT_FOUND"
-        ) {
+        if (cause instanceof ApiError && cause.code === "ORDER_NOT_FOUND") {
           forgetOrder(id);
 
           throw new RecoveryError(
-            "La orden ya no existe o no pertenece a este negocio."
+            "La orden ya no existe o no pertenece a este negocio.",
           );
         }
 
@@ -1308,7 +1212,7 @@ export function useSales(
           }));
 
           throw new RecoveryError(
-            "No se puede cancelar toda la orden porque ya tiene productos entregados. Cancela individualmente los productos que todavía estén pendientes."
+            "No se puede cancelar toda la orden porque ya tiene productos entregados. Cancela individualmente los productos que todavía estén pendientes.",
           );
         }
 
@@ -1318,8 +1222,7 @@ export function useSales(
 
         if (
           isUnknown(cause) ||
-          (cause instanceof ApiError &&
-            cause.code === "ORDER_NOT_CANCELLABLE")
+          (cause instanceof ApiError && cause.code === "ORDER_NOT_CANCELLABLE")
         ) {
           const order = await checkCancellation(id);
 
@@ -1331,7 +1234,7 @@ export function useSales(
           throw new RecoveryError(
             ["OPEN", "CONFIRMED"].includes(order.status)
               ? "La orden continúa activa. Puedes revisar el motivo y volver a intentar la cancelación."
-              : "La orden cambió de estado y ya no puede cancelarse."
+              : "La orden cambió de estado y ya no puede cancelarse.",
           );
         }
 
@@ -1345,7 +1248,7 @@ export function useSales(
   function action(
     path: string,
     method: "POST" | "PATCH" | "DELETE",
-    body?: unknown
+    body?: unknown,
   ) {
     const id = selected.current;
 
@@ -1355,11 +1258,7 @@ export function useSales(
 
     const order = data?.order;
 
-    if (
-      !order ||
-      order.id !== id ||
-      order.locationId !== scope.location.id
-    ) {
+    if (!order || order.id !== id || order.locationId !== scope.location.id) {
       return Promise.resolve(false);
     }
 
@@ -1382,17 +1281,14 @@ export function useSales(
     if (
       order.serviceType !== "TABLE" &&
       path.startsWith("/orders/") &&
-      (!canEditPreorder(order) ||
-        !hasPermission(session, "orders.manage"))
+      (!canEditPreorder(order) || !hasPermission(session, "orders.manage"))
     ) {
       return Promise.resolve(false);
     }
 
     if (order.serviceType === "TABLE") {
       if (path === `/orders/${id}/close`) {
-        setNotice(
-          "Cobra la cuenta mediante la creación de la venta."
-        );
+        setNotice("Cobra la cuenta mediante la creación de la venta.");
         return Promise.resolve(false);
       }
 
@@ -1425,9 +1321,8 @@ export function useSales(
           table.id === tableId &&
           table.isActive &&
           !data.orders.some(
-            (other) =>
-              other.id !== id && other.restaurantTableId === tableId
-          )
+            (other) => other.id !== id && other.restaurantTableId === tableId,
+          ),
       );
 
       if (tableId !== order.restaurantTableId && !allowedTable) {
@@ -1435,8 +1330,7 @@ export function useSales(
       }
     }
 
-    const closing =
-      method === "POST" && path === `/orders/${id}/close`;
+    const closing = method === "POST" && path === `/orders/${id}/close`;
 
     if (closing && order.status !== "DELIVERED") {
       return Promise.resolve(false);
@@ -1444,7 +1338,7 @@ export function useSales(
 
     if (closing && Object.keys(drafts[id] ?? {}).length > 0) {
       setNotice(
-        "Hay adiciones locales sin enviar. Revísalas y descártalas antes de cerrar la cuenta."
+        "Hay adiciones locales sin enviar. Revísalas y descártalas antes de cerrar la cuenta.",
       );
 
       return Promise.resolve(false);
@@ -1452,9 +1346,7 @@ export function useSales(
 
     const itemCancellation =
       method === "POST"
-        ? path.match(
-            /^\/orders\/([1-9]\d*)\/items\/([1-9]\d*)\/cancel$/
-          )
+        ? path.match(/^\/orders\/([1-9]\d*)\/items\/([1-9]\d*)\/cancel$/)
         : null;
 
     if (itemCancellation && itemCancellation[1] !== id) {
@@ -1476,7 +1368,7 @@ export function useSales(
               }
 
               throw new RecoveryError(
-                "La cuenta todavía no está cerrada. Revisa su estado antes de volver a intentar el cierre."
+                "La cuenta todavía no está cerrada. Revisa su estado antes de volver a intentar el cierre.",
               );
             }
 
@@ -1485,7 +1377,7 @@ export function useSales(
             }
 
             const item = current.items.find(
-              (entry) => entry.id === itemCancellation![2]
+              (entry) => entry.id === itemCancellation![2],
             );
 
             if (item?.status === "CANCELLED") {
@@ -1497,14 +1389,14 @@ export function useSales(
 
             if (current.status === "CLOSED") {
               throw new RecoveryError(
-                "La cuenta ya está cerrada y no puede modificarse."
+                "La cuenta ya está cerrada y no puede modificarse.",
               );
             }
 
             throw new RecoveryError(
               item
                 ? "El producto sigue activo. Revisa su estado antes de volver a intentar la cancelación."
-                : "El producto no aparece en el detalle actualizado. Revisa la cuenta antes de continuar."
+                : "El producto no aparece en el detalle actualizado. Revisa la cuenta antes de continuar.",
             );
           }
         : undefined;
@@ -1518,9 +1410,7 @@ export function useSales(
               : null;
 
           if (typeof reason !== "string") {
-            throw new RecoveryError(
-              "Escribe el motivo de cancelación."
-            );
+            throw new RecoveryError("Escribe el motivo de cancelación.");
           }
 
           const { value: cancellation, printingMessage } =
@@ -1529,7 +1419,7 @@ export function useSales(
               scope,
               id,
               itemCancellation[2],
-              reason
+              reason,
             );
           if (cancellation.orderStatus === "CANCELLED") {
             forgetOrder(id);
@@ -1547,10 +1437,9 @@ export function useSales(
                 ? {
                     ...item,
                     status: "CANCELLED",
-                    cancellationReason:
-                      cancellation.cancellationReason,
+                    cancellationReason: cancellation.cancellationReason,
                   }
-                : item
+                : item,
             ),
           });
 
@@ -1572,14 +1461,14 @@ export function useSales(
       },
       closing ? "Cuenta cerrada." : "Cambios guardados.",
       false,
-      recovery
+      recovery,
     );
   }
 
   async function cancelUnits(
     itemId: string,
     quantity: number,
-    reason: string
+    reason: string,
   ): Promise<QuantityCancellationResult> {
     const order = data?.order;
     const id = selected.current;
@@ -1614,7 +1503,7 @@ export function useSales(
       item?.status !== "ACTIVE" ||
       !preparation ||
       !["PENDING", "PREPARING", "IN_PREPARATION", "READY"].includes(
-        preparation.preparationStatus
+        preparation.preparationStatus,
       )
     ) {
       await refresh();
@@ -1669,15 +1558,9 @@ export function useSales(
     const recovery = async (): Promise<string> => {
       const current = await readOrder(id);
 
-      const currentItem = current.items.find(
-        (entry) => entry.id === itemId
-      );
+      const currentItem = current.items.find((entry) => entry.id === itemId);
 
-      const outcome = quantityRecovery(
-        currentItem,
-        previousQuantity,
-        quantity
-      );
+      const outcome = quantityRecovery(currentItem, previousQuantity, quantity);
 
       if (outcome === "applied") {
         return success;
@@ -1689,8 +1572,7 @@ export function useSales(
         return "El producto fue cancelado completamente. La cuenta se actualizó.";
       }
 
-      result.close =
-        outcome === "missing" || current.status !== "CONFIRMED";
+      result.close = outcome === "missing" || current.status !== "CONFIRMED";
 
       result.message =
         outcome === "unchanged"
@@ -1710,7 +1592,7 @@ export function useSales(
               id,
               itemId,
               quantity,
-              parsed.data.reason
+              parsed.data.reason,
             );
 
           if (
@@ -1720,7 +1602,7 @@ export function useSales(
             throw new ApiError(
               502,
               "INVALID_RESPONSE",
-              "No pudimos verificar la cancelación."
+              "No pudimos verificar la cancelación.",
             );
           }
 
@@ -1728,12 +1610,12 @@ export function useSales(
             quantityChangeKey({
               ...adjustment,
               orderId: id,
-            })
+            }),
           );
 
           if (ownQuantityChanges.current.size > 500) {
             ownQuantityChanges.current.delete(
-              ownQuantityChanges.current.values().next().value!
+              ownQuantityChanges.current.values().next().value!,
             );
           }
 
@@ -1752,8 +1634,7 @@ export function useSales(
               }
             }
 
-            result.offerFull =
-              cause.code === "FULL_CANCELLATION_REQUIRED";
+            result.offerFull = cause.code === "FULL_CANCELLATION_REQUIRED";
 
             result.close = [
               "ORDER_NOT_FOUND",
@@ -1772,7 +1653,7 @@ export function useSales(
       },
       success,
       false,
-      recovery
+      recovery,
     );
 
     return {
@@ -1782,7 +1663,7 @@ export function useSales(
     };
   }
 
-  async function send(cashSessionId = "") {
+  async function send(cashSessionId = "", printKitchen = true) {
     if (locked.current || uncertain || error || !data || accessLost) {
       setNotice(
         locked.current
@@ -1792,7 +1673,7 @@ export function useSales(
             : accessLost
               ? "El acceso al punto de venta cambió. Actualiza la cuenta."
               : error ||
-                "No se pudo consultar la cuenta. Actualiza antes de enviar."
+                "No se pudo consultar la cuenta. Actualiza antes de enviar.",
       );
 
       return false;
@@ -1801,8 +1682,7 @@ export function useSales(
     const key = currentLocal.current;
     const local = key ? localDrafts[key] : null;
 
-    const order =
-      data.order?.id === selected.current ? data.order : null;
+    const order = data.order?.id === selected.current ? data.order : null;
 
     const target = local ?? order;
 
@@ -1815,12 +1695,9 @@ export function useSales(
       return false;
     }
 
-    if (
-      !local &&
-      (!order || !["OPEN", "CONFIRMED"].includes(order.status))
-    ) {
+    if (!local && (!order || !["OPEN", "CONFIRMED"].includes(order.status))) {
       setNotice(
-        "No se pudo verificar una orden abierta o confirmada para enviar. Actualiza su detalle."
+        "No se pudo verificar una orden abierta o confirmada para enviar. Actualiza su detalle.",
       );
 
       return false;
@@ -1831,9 +1708,7 @@ export function useSales(
       (local.sourceChannel === "PUBLIC_MENU" ||
         Object.keys(customerErrors(local)).length)
     ) {
-      setNotice(
-        "Completa los datos del cliente antes de guardar el pedido."
-      );
+      setNotice("Completa los datos del cliente antes de guardar el pedido.");
 
       return false;
     }
@@ -1857,8 +1732,7 @@ export function useSales(
       return retryConfirmation();
     }
 
-    const draft =
-      local?.items ?? (order ? (drafts[order.id] ?? {}) : {});
+    const draft = local?.items ?? (order ? (drafts[order.id] ?? {}) : {});
 
     const items = Object.entries(draft).map(([productId, item]) => ({
       productId,
@@ -1882,13 +1756,11 @@ export function useSales(
         (item) =>
           !Number.isSafeInteger(item.quantity) ||
           item.quantity < 1 ||
-          !data.products.some(
-            (product) => product.id === item.productId
-          )
+          !data.products.some((product) => product.id === item.productId),
       )
     ) {
       setNotice(
-        "Revisa los productos y cantidades. Máximo 50 productos diferentes por envío."
+        "Revisa los productos y cantidades. Máximo 50 productos diferentes por envío.",
       );
 
       return false;
@@ -1899,20 +1771,36 @@ export function useSales(
         if (!quick && target?.serviceType !== "TABLE" && items.length > 0) {
           const quantities = new Map<string, number>();
           for (const row of order?.items ?? []) {
-            if (row.status === "ACTIVE") quantities.set(row.productId,
-              (quantities.get(row.productId) ?? 0) + row.quantity);
+            if (row.status === "ACTIVE")
+              quantities.set(
+                row.productId,
+                (quantities.get(row.productId) ?? 0) + row.quantity,
+              );
           }
-          for (const row of items) quantities.set(row.productId,
-            (quantities.get(row.productId) ?? 0) + row.quantity);
+          for (const row of items)
+            quantities.set(
+              row.productId,
+              (quantities.get(row.productId) ?? 0) + row.quantity,
+            );
           let stock;
           try {
-            stock = await readQuickSaleAvailability(token, scope.location.id, new AbortController().signal);
+            stock = await readQuickSaleAvailability(
+              token,
+              scope.location.id,
+              new AbortController().signal,
+            );
           } catch (cause) {
             reportAccessError(cause);
-            throw new RecoveryError("No se pudo comprobar la disponibilidad. No se creó ni modificó el pedido. " + messageOf(cause));
+            throw new RecoveryError(
+              "No se pudo comprobar la disponibilidad. No se creó ni modificó el pedido. " +
+                messageOf(cause),
+            );
           }
           const issue = preorderStockIssue(stock, quantities);
-          if (issue) throw new RecoveryError(issue + " No se creó ni modificó el pedido.");
+          if (issue)
+            throw new RecoveryError(
+              issue + " No se creó ni modificó el pedido.",
+            );
         }
         if (quick) {
           try {
@@ -1920,13 +1808,13 @@ export function useSales(
               session,
               scope,
               cashSessionId,
-              new AbortController().signal
+              new AbortController().signal,
             );
           } catch (cause) {
             reportAccessError(cause);
 
             throw new RecoveryError(
-              messageOf(cause) + " No se creó ni modificó la orden."
+              messageOf(cause) + " No se creó ni modificó la orden.",
             );
           }
         }
@@ -1956,7 +1844,7 @@ export function useSales(
                 token,
                 null,
                 new AbortController().signal,
-                scope
+                scope,
               );
 
               if (!alive.current) return;
@@ -1964,8 +1852,7 @@ export function useSales(
               setData(snapshot);
 
               const existing = snapshot.orders.find(
-                (entry) =>
-                  entry.restaurantTableId === local.restaurantTableId
+                (entry) => entry.restaurantTableId === local.restaurantTableId,
               );
 
               if (existing) {
@@ -1987,7 +1874,7 @@ export function useSales(
                 setSelectedId(existing.id);
 
                 throw new RecoveryError(
-                  "La mesa ya tiene una cuenta. La abrimos y conservamos tus productos como adiciones por revisar."
+                  "La mesa ya tiene una cuenta. La abrimos y conservamos tus productos como adiciones por revisar.",
                 );
               }
             }
@@ -2001,13 +1888,13 @@ export function useSales(
               setUncertain(true);
 
               throw new RecoveryError(
-                "No pudimos verificar si la orden fue creada. No vuelvas a enviarla todavía. Actualiza las cuentas para comprobar que no se haya creado una orden duplicada."
+                "No pudimos verificar si la orden fue creada. No vuelvas a enviarla todavía. Actualiza las cuentas para comprobar que no se haya creado una orden duplicada.",
               );
             }
 
             throw new RecoveryError(
               messageOf(cause) +
-                " El borrador continúa guardado en esta pantalla. Revisa la información e inténtalo nuevamente."
+                " El borrador continúa guardado en esta pantalla. Revisa la información e inténtalo nuevamente.",
             );
           }
 
@@ -2025,19 +1912,20 @@ export function useSales(
             return next;
           });
 
+          setKitchenPrintChoice(session, scope.location.id, id, printKitchen);
           if (quick) {
             try {
               const saved = await getOrder(token, id, scope);
 
               if (!quickSaleHasPayableTotal(saved)) {
                 throw new Error(
-                  "Falta verificar el estado o los importes definitivos de la API."
+                  "Falta verificar el estado o los importes definitivos de la API.",
                 );
               }
             } catch (cause) {
               throw new RecoveryError(
                 `La orden #${id} ya fue creada. ${messageOf(cause)} ` +
-                  "Actualiza su detalle; no vuelvas a crearla."
+                  "Actualiza su detalle; no vuelvas a crearla.",
               );
             }
           }
@@ -2050,6 +1938,12 @@ export function useSales(
         }
 
         if (!order) return;
+        setKitchenPrintChoice(
+          session,
+          scope.location.id,
+          order.id,
+          printKitchen,
+        );
 
         let additionPrintMessage = "";
 
@@ -2060,7 +1954,7 @@ export function useSales(
                 session,
                 scope,
                 order.id,
-                items
+                items,
               );
 
               additionPrintMessage = result.printingMessage;
@@ -2078,7 +1972,7 @@ export function useSales(
               throw new RecoveryError(
                 cause.message +
                   " Las adiciones no se guardaron y continúan pendientes. " +
-                  "Debes actualizar los datos antes de reintentar."
+                  "Debes actualizar los datos antes de reintentar.",
               );
             }
 
@@ -2104,15 +1998,12 @@ export function useSales(
           return confirm(order.id);
         }
 
-        return [
-          "Adiciones enviadas correctamente.",
-          additionPrintMessage,
-        ]
+        return ["Adiciones enviadas correctamente.", additionPrintMessage]
           .filter(Boolean)
           .join(" ");
       },
       "Pedido enviado.",
-      true
+      true,
     );
   }
 
@@ -2129,12 +2020,10 @@ export function useSales(
 
         if (alive.current) {
           setNotice(
-            (updated
-              ? "Consulta actualizada. "
-              : "No pudimos actualizar. ") +
+            (updated ? "Consulta actualizada. " : "No pudimos actualizar. ") +
               "La creación sigue sin verificar. Abre las cuentas activas " +
               "sin reenviar y recupera la orden desde Caja rápida. " +
-              "No se habilitará otro envío desde este borrador."
+              "No se habilitará otro envío desde este borrador.",
           );
         }
 
@@ -2148,12 +2037,9 @@ export function useSales(
 
         if (alive.current) {
           setNotice(
-            [
-              result.message,
-              !updated ? "Falta actualizar la pantalla." : "",
-            ]
+            [result.message, !updated ? "Falta actualizar la pantalla." : ""]
               .filter(Boolean)
-              .join(" ")
+              .join(" "),
           );
         }
 
@@ -2167,7 +2053,7 @@ export function useSales(
 
         if (id && !additions) {
           setNotice(
-            "Revisa los productos guardados y decide si las adiciones ya aparecen. No se enviará nada automáticamente."
+            "Revisa los productos guardados y decide si las adiciones ya aparecen. No se enviará nada automáticamente.",
           );
           return;
         }
@@ -2186,7 +2072,7 @@ export function useSales(
         setUncertain(false);
 
         setNotice(
-          "Cuentas actualizadas. Antes de reenviar, comprueba que el pedido o los productos no estén ya guardados."
+          "Cuentas actualizadas. Antes de reenviar, comprueba que el pedido o los productos no estén ya guardados.",
         );
       }
     } finally {
@@ -2211,8 +2097,7 @@ export function useSales(
       order.kitchenWorkflowMode !== "PRINT_ONLY" ||
       (order.serviceType === "TABLE" &&
         !hasPermission(session, "orders.manage")) ||
-      (order.serviceType !== "TABLE" &&
-        order.paymentStatus !== "VERIFIED") ||
+      (order.serviceType !== "TABLE" && order.paymentStatus !== "VERIFIED") ||
       confirmationIds[id] ||
       cancellationIds[id] ||
       Object.keys(drafts[id] ?? {}).length > 0 ||
@@ -2224,11 +2109,7 @@ export function useSales(
     return run(
       async () => {
         try {
-          const updated = await deliverPrintOnlyOrder(
-            token,
-            id,
-            scope
-          );
+          const updated = await deliverPrintOnlyOrder(token, id, scope);
           acceptOrder(updated);
         } catch (cause) {
           onFailure?.(messageOf(cause));
@@ -2249,9 +2130,9 @@ export function useSales(
         }
 
         throw new RecoveryError(
-          "La entrega todavía no está confirmada. Revisa el estado de la cuenta antes de volver a marcarla como entregada."
+          "La entrega todavía no está confirmada. Revisa el estado de la cuenta antes de volver a marcarla como entregada.",
         );
-      }
+      },
     );
   }
 
@@ -2262,9 +2143,7 @@ export function useSales(
     creationUncertain,
     hasPending:
       Object.values(localDrafts).some(hasQuickSaleDraftContent) ||
-      Object.values(drafts).some(
-        (draft) => Object.keys(draft).length > 0
-      ),
+      Object.values(drafts).some((draft) => Object.keys(draft).length > 0),
     selectedId,
     drafts,
     localDraft: localKey ? localDrafts[localKey] : null,

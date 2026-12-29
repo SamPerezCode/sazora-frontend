@@ -1,3 +1,5 @@
+import { KitchenPrintChoice } from "./KitchenPrintChoice";
+import { useKitchenPrintChoice } from "../hooks/useKitchenPrintChoice";
 import { useCallback, useState } from "react";
 import {
   ArrowLeft,
@@ -92,10 +94,13 @@ export function PreorderDetail({
   };
 }) {
   const { session, settings } = useAppShell();
+  const kitchenChoice = useKitchenPrintChoice(
+    session,
+    scope.location.id,
+    order.id,
+  );
 
-  const [paymentMode, setPaymentMode] = useState<
-    "pay" | "refund" | null
-  >(() =>
+  const [paymentMode, setPaymentMode] = useState<"pay" | "refund" | null>(() =>
     quick?.autoPay &&
     quickSaleHasPayableTotal(order) &&
     !quickSalePaymentPermissionIssue(session) &&
@@ -103,7 +108,7 @@ export function PreorderDetail({
     order.paymentStatus === "PENDING" &&
     hasPermission(session, "orders.payments.manage")
       ? "pay"
-      : null
+      : null,
   );
 
   const [saleToast, setSaleToast] = useState(false);
@@ -115,9 +120,9 @@ export function PreorderDetail({
   const [paymentDetail, setPaymentDetail] =
     useState<PreorderPaymentBatch | null>(null);
 
-  const [confirmation, setConfirmation] = useState<
-    "cancel" | "deliver" | null
-  >(null);
+  const [confirmation, setConfirmation] = useState<"cancel" | "deliver" | null>(
+    null,
+  );
 
   const [quickActionsTarget, setQuickActionsTarget] =
     useState<HTMLDivElement | null>(null);
@@ -130,16 +135,12 @@ export function PreorderDetail({
   const canManage = hasPermission(session, "orders.manage");
 
   const canReadKitchen = hasPermission(session, "orders.read");
-  const canReadPayment = hasPermission(
-    session,
-    "orders.payments.read"
-  );
+  const canReadPayment = hasPermission(session, "orders.payments.read");
 
   const canPay = hasPermission(session, "orders.payments.manage");
 
   const canRefund =
-    hasPermission(session, "orders.payments.refund") &&
-    canReadPayment;
+    hasPermission(session, "orders.payments.refund") && canReadPayment;
 
   const canCancel = hasPermission(session, "orders.cancel");
 
@@ -155,12 +156,7 @@ export function PreorderDetail({
           : Promise.resolve(null),
 
         order.status !== "OPEN" && canReadKitchen
-          ? getOrderKitchenHistory(
-              session.accessToken,
-              scope,
-              order.id,
-              signal
-            )
+          ? getOrderKitchenHistory(session.accessToken, scope, order.id, signal)
           : Promise.resolve(null),
       ]);
 
@@ -170,20 +166,16 @@ export function PreorderDetail({
           : "No fue posible consultar.";
 
       return {
-        payment:
-          payment.status === "fulfilled" ? payment.value : null,
+        payment: payment.status === "fulfilled" ? payment.value : null,
 
-        paymentError:
-          payment.status === "rejected" ? message(payment) : "",
+        paymentError: payment.status === "rejected" ? message(payment) : "",
 
-        history:
-          history.status === "fulfilled" ? history.value : null,
+        history: history.status === "fulfilled" ? history.value : null,
 
-        historyError:
-          history.status === "rejected" ? message(history) : "",
+        historyError: history.status === "rejected" ? message(history) : "",
       };
     },
-    [session, scope, order, canReadPayment, canReadKitchen]
+    [session, scope, order, canReadPayment, canReadKitchen],
   );
 
   const related = useCashResource(load, {
@@ -220,9 +212,10 @@ export function PreorderDetail({
   const verified = order.paymentStatus === "VERIFIED";
   const refunded = order.paymentStatus === "REFUNDED";
 
-  const pending = Object.values(
-    resource.drafts[order.id] ?? {}
-  ).reduce((sum, item) => sum + item.quantity, 0);
+  const pending = Object.values(resource.drafts[order.id] ?? {}).reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  );
 
   const blocked =
     resource.busy ||
@@ -236,9 +229,7 @@ export function PreorderDetail({
   const hasDelivered =
     !!resource.deliveredIds[order.id] ||
     !!history?.tickets.some((ticket) =>
-      ticket.items.some(
-        (item) => item.preparationStatus === "DELIVERED"
-      )
+      ticket.items.some((item) => item.preparationStatus === "DELIVERED"),
     );
 
   const cancellable =
@@ -247,9 +238,7 @@ export function PreorderDetail({
     (pendingPayment ||
       (refunded &&
         (order.status === "OPEN" ||
-          (order.status === "CONFIRMED" &&
-            !!history &&
-            !hasDelivered))));
+          (order.status === "CONFIRMED" && !!history && !hasDelivered))));
 
   const refundable =
     !terminal &&
@@ -257,14 +246,10 @@ export function PreorderDetail({
     canRefund &&
     (order.status === "OPEN" ||
       (deliveryDetail && order.status === "CONFIRMED") ||
-      (!!quick &&
-        order.status === "CONFIRMED" &&
-        !!history &&
-        !hasDelivered));
+      (!!quick && order.status === "CONFIRMED" && !!history && !hasDelivered));
 
   const printable =
-    !terminal &&
-    (order.status === "CONFIRMED" || order.status === "DELIVERED");
+    !terminal && (order.status === "CONFIRMED" || order.status === "DELIVERED");
 
   const directDelivery =
     order.serviceType === "TAKEAWAY" &&
@@ -280,7 +265,7 @@ export function PreorderDetail({
 
   const whatsapp = buildWhatsAppUrl(
     order.customerPhone,
-    "Hola, te contactamos sobre tu pedido #" + order.id + "."
+    "Hola, te contactamos sobre tu pedido #" + order.id + ".",
   );
 
   function update() {
@@ -295,8 +280,7 @@ export function PreorderDetail({
     setActionError("");
 
     if (confirmation === "deliver") {
-      if (!directDelivery || (pickupDetail && !deliveryChecked))
-        return;
+      if (!directDelivery || (pickupDetail && !deliveryChecked)) return;
 
       let deliveryError = "";
 
@@ -311,7 +295,7 @@ export function PreorderDetail({
           deliveryError
             ? deliveryError +
                 ". Consulta el estado del pedido antes de volver a intentar la entrega."
-            : "No se pudo confirmar la entrega. Consulta el estado del pedido antes de volver a intentarlo."
+            : "No se pudo confirmar la entrega. Consulta el estado del pedido antes de volver a intentarlo.",
         );
       }
 
@@ -329,17 +313,11 @@ export function PreorderDetail({
     const clean = reason.trim();
 
     if (clean.length < 3 || clean.length > 500) {
-      setActionError(
-        "El motivo debe contener entre 3 y 500 caracteres."
-      );
+      setActionError("El motivo debe contener entre 3 y 500 caracteres.");
       return;
     }
 
-    const result = await resource.cancelOrder(
-      order.id,
-      clean,
-      order.status
-    );
+    const result = await resource.cancelOrder(order.id, clean, order.status);
 
     if (result.ok) {
       setConfirmation(null);
@@ -348,7 +326,7 @@ export function PreorderDetail({
       setActionError(
         result.reason ??
           result.message ??
-          "Revisa el estado actualizado antes de reintentar."
+          "Revisa el estado actualizado antes de reintentar.",
       );
     }
   }
@@ -357,20 +335,12 @@ export function PreorderDetail({
     <>
       <div className="preorder-content">
         {saleToast && (
-          <SuccessToast
-            message="Venta finalizada"
-            onClose={closeSaleToast}
-          />
+          <SuccessToast message="Venta finalizada" onClose={closeSaleToast} />
         )}
 
-        {(pickupDetail || deliveryDetail) &&
-          order.status === "CLOSED" && (
-            <QuickSaleCompletedSummary
-              order={order}
-              scope={scope}
-              pickup
-            />
-          )}
+        {(pickupDetail || deliveryDetail) && order.status === "CLOSED" && (
+          <QuickSaleCompletedSummary order={order} scope={scope} pickup />
+        )}
         {quick && order.status === "CLOSED" && (
           <QuickSaleCompletedSummary order={order} scope={scope} />
         )}
@@ -398,16 +368,14 @@ export function PreorderDetail({
         {verified && order.status === "OPEN" && (
           <p className="preorder-banner" data-warning>
             {compact && <LockKeyhole size={17} aria-hidden="true" />}
-            La orden está bloqueada porque el pago ya fue verificado.
-            Para cancelarla debes devolver primero el pago.
+            La orden está bloqueada porque el pago ya fue verificado. Para
+            cancelarla debes devolver primero el pago.
           </p>
         )}
 
         {refunded && (
           <p className="preorder-banner" data-danger>
-            {compact && (
-              <TriangleAlert size={17} aria-hidden="true" />
-            )}
+            {compact && <TriangleAlert size={17} aria-hidden="true" />}
 
             {order.status === "CANCELLED"
               ? "El pago fue devuelto y la orden está cancelada."
@@ -418,8 +386,7 @@ export function PreorderDetail({
           <p className="preorder-banner">
             {quick
               ? "Orden confirmada. El pago sigue verificado."
-              : deliveryDetail &&
-                  order.kitchenWorkflowMode === "PRINT_ONLY"
+              : deliveryDetail && order.kitchenWorkflowMode === "PRINT_ONLY"
                 ? "Orden confirmada · Preparación con comandas impresas."
                 : "Orden confirmada y enviada a cocina."}
           </p>
@@ -427,24 +394,45 @@ export function PreorderDetail({
 
         {order.status === "DELIVERED" && (
           <p className="preorder-banner">
-            Orden entregada. Conserva el pago anticipado registrado;
-            no requiere un nuevo cobro.
+            Orden entregada. Conserva el pago anticipado registrado; no requiere
+            un nuevo cobro.
           </p>
         )}
 
         {terminal && !(compact && order.status === "CLOSED") && (
           <p className="preorder-banner">
-            Consulta histórica. Esta orden no admite nuevas
-            operaciones desde este detalle.
+            Consulta histórica. Esta orden no admite nuevas operaciones desde
+            este detalle.
           </p>
         )}
 
         {resource.notice && <p role="status">{resource.notice}</p>}
-        {!quick && <AdvancePaymentStatus order={order} scope={scope} onChanged={update}
-          legacyConfirm={order.status === "OPEN" && verified && canManage ? (
-            <Button disabled={blocked || pending > 0 || cancelling} loading={resource.sending}
-              onClick={() => void resource.retryConfirmation()}>Confirmar y enviar a cocina</Button>
-          ) : null} />}
+        {!quick && (
+          <AdvancePaymentStatus
+            order={order}
+            scope={scope}
+            onChanged={update}
+            legacyConfirm={
+              order.status === "OPEN" && verified && canManage ? (
+                <div className="kitchen-send-controls">
+                  <KitchenPrintChoice
+                    {...kitchenChoice}
+                    disabled={blocked || pending > 0 || cancelling}
+                  />
+                  <Button
+                    disabled={blocked || pending > 0 || cancelling}
+                    loading={resource.sending}
+                    onClick={() => void resource.retryConfirmation()}
+                  >
+                    {kitchenChoice.checked
+                      ? "Confirmar y enviar a cocina"
+                      : "Enviar a cocina sin imprimir comanda"}
+                  </Button>
+                </div>
+              ) : null
+            }
+          />
+        )}
 
         {resource.error && <p role="alert">{resource.error}</p>}
 
@@ -471,9 +459,7 @@ export function PreorderDetail({
 
                 <Button
                   disabled={resource.busy}
-                  onClick={() =>
-                    void resource.reconcile("not-applied")
-                  }
+                  onClick={() => void resource.reconcile("not-applied")}
                 >
                   Las adiciones no se guardaron
                 </Button>
@@ -491,10 +477,7 @@ export function PreorderDetail({
           </div>
         )}
 
-        <details
-          className="quick-disclosure"
-          open={!quick || compact}
-        >
+        <details className="quick-disclosure" open={!quick || compact}>
           <summary>
             Cliente y notas ·{" "}
             {order.customerName?.trim() || "Cliente ocasional"}
@@ -502,9 +485,7 @@ export function PreorderDetail({
           <section className="preorder-customer">
             <small>CLIENTE</small>
 
-            <strong>
-              {order.customerName?.trim() || "Cliente ocasional"}
-            </strong>
+            <strong>{order.customerName?.trim() || "Cliente ocasional"}</strong>
 
             {order.customerPhone && <p>{order.customerPhone}</p>}
 
@@ -549,10 +530,7 @@ export function PreorderDetail({
           onEdit={onEdit}
         />
 
-        <details
-          className="quick-disclosure"
-          open={!quick || compact}
-        >
+        <details className="quick-disclosure" open={!quick || compact}>
           <summary>Ver desglose de impuestos</summary>
 
           <dl className="preorder-totals">
@@ -583,9 +561,7 @@ export function PreorderDetail({
             <div>
               <dt>Total</dt>
               <dd>
-                {order.total
-                  ? money(cents(order.total))
-                  : "No disponible"}
+                {order.total ? money(cents(order.total)) : "No disponible"}
               </dd>
             </div>
           </dl>
@@ -641,9 +617,7 @@ export function PreorderDetail({
                     {refunded ? (
                       <>
                         Total devuelto{" "}
-                        <strong>
-                          {money(cents(batch.paidTotal))}
-                        </strong>
+                        <strong>{money(cents(batch.paidTotal))}</strong>
                         {batch.refundedAt && (
                           <>
                             {" · "}
@@ -655,15 +629,12 @@ export function PreorderDetail({
                       <>
                         {batch.verifiedAt && (
                           <>
-                            Verificado{" "}
-                            {cashDate(batch.verifiedAt, zone)}
+                            Verificado {cashDate(batch.verifiedAt, zone)}
                             {" · "}
                           </>
                         )}
                         Total pagado{" "}
-                        <strong>
-                          {money(cents(batch.paidTotal))}
-                        </strong>
+                        <strong>{money(cents(batch.paidTotal))}</strong>
                       </>
                     )}
                   </p>
@@ -674,25 +645,19 @@ export function PreorderDetail({
                         (row) =>
                           row.paymentMethodName +
                           " " +
-                          money(cents(row.amount))
+                          money(cents(row.amount)),
                       )
                       .join(" · ")}
                   </small>
                 </div>
               )}
 
-              {!related.loading &&
-                !batch &&
-                !related.data?.paymentError && (
-                  <p>No hay un lote de pago disponible.</p>
-                )}
+              {!related.loading && !batch && !related.data?.paymentError && (
+                <p>No hay un lote de pago disponible.</p>
+              )}
 
               {related.data?.paymentError && (
-                <Button
-                  size="sm"
-                  variant="soft"
-                  onClick={related.reload}
-                >
+                <Button size="sm" variant="soft" onClick={related.reload}>
                   Reintentar consulta
                 </Button>
               )}
@@ -702,14 +667,11 @@ export function PreorderDetail({
         {order.status !== "OPEN" &&
           !(deliveryDetail && order.status === "CONFIRMED") &&
           !(compact && order.status === "CLOSED") &&
-          (!quick ||
-            order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (
+          (!quick || order.kitchenWorkflowMode === "PRINT_AND_SCREEN") && (
             <section className="preorder-customer">
               <strong>Seguimiento de preparación</strong>
 
-              {related.loading && (
-                <p role="status">Consultando preparación…</p>
-              )}
+              {related.loading && <p role="status">Consultando preparación…</p>}
 
               {related.data?.historyError && (
                 <p role="alert">{related.data.historyError}</p>
@@ -729,9 +691,7 @@ export function PreorderDetail({
                         {item.quantity} × {item.productName}
                       </span>
 
-                      <small>
-                        {PREPARATION[item.preparationStatus]}
-                      </small>
+                      <small>{PREPARATION[item.preparationStatus]}</small>
                     </div>
                   ))}
                 </div>
@@ -742,30 +702,23 @@ export function PreorderDetail({
               )}
 
               {related.data?.historyError && (
-                <Button
-                  size="sm"
-                  variant="soft"
-                  onClick={related.reload}
-                >
+                <Button size="sm" variant="soft" onClick={related.reload}>
                   Reintentar seguimiento
                 </Button>
               )}
             </section>
           )}
 
-        {quick &&
-          !pendingPayment &&
-          !refunded &&
-          order.status !== "CLOSED" && (
-            <QuickSaleActions
-              key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
-              order={order}
-              resource={resource}
-              scope={scope}
-              onNew={quick.onNew}
-              actionsTarget={quickActionsTarget}
-            />
-          )}
+        {quick && !pendingPayment && !refunded && order.status !== "CLOSED" && (
+          <QuickSaleActions
+            key={`${order.id}:${order.status}:${order.paymentStatus ?? ""}`}
+            order={order}
+            resource={resource}
+            scope={scope}
+            onNew={quick.onNew}
+            actionsTarget={quickActionsTarget}
+          />
+        )}
 
         {printable && !(compact && order.status === "CLOSED") && (
           <OrderPrintPanel
@@ -811,9 +764,7 @@ export function PreorderDetail({
         <strong>
           <span>Total</span>{" "}
           <span>
-            {order.total
-              ? money(cents(order.total))
-              : "por consultar"}
+            {order.total ? money(cents(order.total)) : "por consultar"}
           </span>
         </strong>
 
@@ -852,14 +803,12 @@ export function PreorderDetail({
               Enviar a cocina
             </Button>
           )}
-          {quick &&
-            pendingPayment &&
-            !quickSaleHasPayableTotal(order) && (
-              <p role="alert">
-                Falta verificar el total y el desglose de la API.
-                Actualiza la orden.
-              </p>
-            )}
+          {quick && pendingPayment && !quickSaleHasPayableTotal(order) && (
+            <p role="alert">
+              Falta verificar el total y el desglose de la API. Actualiza la
+              orden.
+            </p>
+          )}
 
           {!!quick &&
             order.serviceType === "TAKEAWAY" &&
@@ -887,9 +836,7 @@ export function PreorderDetail({
                   resource.needsWriteVerification ||
                   cancelling ||
                   pending > 0 ||
-                  !order.items.some(
-                    (item) => item.status === "ACTIVE"
-                  ) ||
+                  !order.items.some((item) => item.status === "ACTIVE") ||
                   !quickSaleHasPayableTotal(order) ||
                   paymentMode !== null ||
                   paymentDetail !== null ||
@@ -899,6 +846,9 @@ export function PreorderDetail({
               />
             )}
 
+          {pendingPayment && canPay && canManage && (
+            <KitchenPrintChoice {...kitchenChoice} disabled={blocked} />
+          )}
           {pendingPayment && canPay && (
             <Button
               className="pending-pay"
@@ -929,19 +879,11 @@ export function PreorderDetail({
             </Button>
           )}
 
-          {compact &&
-            verified &&
-            canCancel &&
-            order.status === "OPEN" && (
-              <Button
-                className="pending-cancel"
-                variant="soft"
-                disabled
-              >
-                Cancelar orden
-              </Button>
-            )}
-
+          {compact && verified && canCancel && order.status === "OPEN" && (
+            <Button className="pending-cancel" variant="soft" disabled>
+              Cancelar orden
+            </Button>
+          )}
 
           {cancellable && (
             <Button
@@ -993,22 +935,14 @@ export function PreorderDetail({
                 setConfirmation("deliver");
               }}
             >
-              {pickupDetail
-                ? "Registrar entrega"
-                : "Marcar entregado"}
+              {pickupDetail ? "Registrar entrega" : "Marcar entregado"}
             </Button>
           )}
         </div>
 
-        {quick &&
-          !pendingPayment &&
-          !refunded &&
-          order.status !== "CLOSED" && (
-            <div
-              className="quick-footer-actions"
-              ref={setQuickActionsTarget}
-            />
-          )}
+        {quick && !pendingPayment && !refunded && order.status !== "CLOSED" && (
+          <div className="quick-footer-actions" ref={setQuickActionsTarget} />
+        )}
 
         {refunded && order.status === "CONFIRMED" && hasDelivered && (
           <p role="alert">
@@ -1038,9 +972,7 @@ export function PreorderDetail({
       {paymentDetail && canReadPayment && (
         <PreorderPaymentDetailDialog
           orderId={order.id}
-          batch={
-            batch?.id === paymentDetail.id ? batch : paymentDetail
-          }
+          batch={batch?.id === paymentDetail.id ? batch : paymentDetail}
           timeZone={zone}
           busy={resource.busy}
           refundDisabled={
@@ -1107,9 +1039,7 @@ export function PreorderDetail({
                   type="checkbox"
                   checked={deliveryChecked}
                   disabled={resource.busy}
-                  onChange={(event) =>
-                    setDeliveryChecked(event.target.checked)
-                  }
+                  onChange={(event) => setDeliveryChecked(event.target.checked)}
                 />
                 El cliente recibió todos los productos del pedido.
               </label>
@@ -1140,9 +1070,7 @@ export function PreorderDetail({
                 {actionError}
               </p>
             )}
-            {resource.notice && (
-              <p role="status">{resource.notice}</p>
-            )}
+            {resource.notice && <p role="status">{resource.notice}</p>}
 
             {resource.error && <p role="alert">{resource.error}</p>}
 
@@ -1168,18 +1096,13 @@ export function PreorderDetail({
               </Button>
 
               <Button
-                variant={
-                  confirmation === "cancel" ? "danger" : "primary"
-                }
+                variant={confirmation === "cancel" ? "danger" : "primary"}
                 loading={resource.busy}
                 disabled={
                   blocked ||
                   (confirmation === "cancel"
-                    ? !cancellable ||
-                      cancelling ||
-                      reason.trim().length < 3
-                    : !directDelivery ||
-                      (pickupDetail && !deliveryChecked))
+                    ? !cancellable || cancelling || reason.trim().length < 3
+                    : !directDelivery || (pickupDetail && !deliveryChecked))
                 }
                 onClick={() => void submitConfirmation()}
               >

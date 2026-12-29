@@ -1,3 +1,5 @@
+import { KitchenPrintChoice } from "../KitchenPrintChoice";
+import { useKitchenPrintChoice } from "../../hooks/useKitchenPrintChoice";
 import { useCallback, useMemo, useState } from "react";
 import { SuccessToast } from "../../../../components/ui/SuccessToast";
 import { ContextLink } from "../ContextLink";
@@ -35,13 +37,7 @@ import { PaymentBadge } from "../PreorderList";
 
 import { PublicRequestNotes } from "./PublicRequestNotes";
 
-import {
-  Address,
-  Badge,
-  External,
-  Items,
-  Service,
-} from "./PublicOrderShared";
+import { Address, Badge, External, Items, Service } from "./PublicOrderShared";
 
 import "../../preorders.css";
 import "../../payment-and-order-cards.css";
@@ -95,13 +91,18 @@ export function RequestDialog({
       setSuccessToast(succeeded ? { message, id: Date.now() } : null);
 
       saved(message);
-    }
+    },
   );
   const row = resource.data?.request;
   const order = resource.data?.order;
   const payment = resource.data?.payment;
 
   const orderId = order?.id ?? row?.orderId ?? resource.createdId;
+  const kitchenChoice = useKitchenPrintChoice(
+    session,
+    order?.locationId ?? row?.locationId ?? "",
+    orderId,
+  );
 
   const scope = useMemo(
     () =>
@@ -111,14 +112,12 @@ export function RequestDialog({
             location: order.location,
           }
         : null,
-    [order, session.business.id]
+    [order, session.business.id],
   );
 
-  const blocked =
-    resource.busy || resource.loading || !!resource.error;
+  const blocked = resource.busy || resource.loading || !!resource.error;
 
-  const has = (permission: string) =>
-    hasPermission(session, permission);
+  const has = (permission: string) => hasPermission(session, permission);
 
   const manageable =
     !!row &&
@@ -146,8 +145,8 @@ export function RequestDialog({
             !!resource.data?.history &&
             !resource.data.history.tickets.some((ticket) =>
               ticket.items.some(
-                (item) => item.preparationStatus === "DELIVERED"
-              )
+                (item) => item.preparationStatus === "DELIVERED",
+              ),
             )))));
 
   const canRefund =
@@ -166,8 +165,7 @@ export function RequestDialog({
   ]);
 
   const following =
-    !!order &&
-    ["CONFIRMED", "DELIVERED", "CLOSED"].includes(order.status);
+    !!order && ["CONFIRMED", "DELIVERED", "CLOSED"].includes(order.status);
 
   const printOnlyPickup =
     order?.serviceType === "TAKEAWAY" &&
@@ -214,7 +212,7 @@ export function RequestDialog({
         business.name +
         " sobre tu solicitud " +
         row.publicCode +
-        "."
+        ".",
     );
 
   function ask(next: Modal) {
@@ -229,10 +227,7 @@ export function RequestDialog({
     const ok =
       modal === "cancel"
         ? await resource.operate("cancel", reason)
-        : await resource.act(
-            modal === "accept" ? "accept" : "reject",
-            reason
-          );
+        : await resource.act(modal === "accept" ? "accept" : "reject", reason);
 
     if (ok) {
       setModal(null);
@@ -255,9 +250,7 @@ export function RequestDialog({
         variant="modal"
         className={
           "por-dialog por-request-dialog" +
-          (row?.serviceType === "DELIVERY"
-            ? " por-delivery-request"
-            : "")
+          (row?.serviceType === "DELIVERY" ? " por-delivery-request" : "")
         }
         headingContent={
           row?.serviceType === "DELIVERY" ? (
@@ -271,40 +264,48 @@ export function RequestDialog({
         onClose={close}
       >
         <div className="por-dialog-body">
-          {resource.loading && !row && (
-            <p role="status">Cargando solicitud…</p>
-          )}
+          {resource.loading && !row && <p role="status">Cargando solicitud…</p>}
 
           {resource.error && (
             <p className="por-error" role="alert">
               {resource.error}
             </p>
           )}
-          {order && scope && <AdvancePaymentStatus order={order} scope={scope}
-            onChanged={() => void resource.reload()}
-            legacyConfirm={verified && has("orders.manage") ? (
-              <Button disabled={blocked} loading={resource.busy} onClick={() => void resource.operate("confirm")}>
-                Confirmar pedido y enviar a cocina
-              </Button>
-            ) : null} />}
+          {order && scope && (
+            <AdvancePaymentStatus
+              order={order}
+              scope={scope}
+              onChanged={() => void resource.reload()}
+              legacyConfirm={
+                verified && has("orders.manage") ? (
+                  <div className="kitchen-send-controls">
+                    <KitchenPrintChoice {...kitchenChoice} disabled={blocked} />
+                    <Button
+                      disabled={blocked}
+                      loading={resource.busy}
+                      onClick={() => void resource.operate("confirm")}
+                    >
+                      {kitchenChoice.checked
+                        ? "Confirmar pedido y enviar a cocina"
+                        : "Enviar a cocina sin imprimir comanda"}
+                    </Button>
+                  </div>
+                ) : null
+              }
+            />
+          )}
 
           {(order?.serviceType === "TAKEAWAY" ||
             order?.serviceType === "DELIVERY") &&
             order.status === "CLOSED" &&
             scope && (
-              <QuickSaleCompletedSummary
-                order={order}
-                scope={scope}
-                pickup
-              />
+              <QuickSaleCompletedSummary order={order} scope={scope} pickup />
             )}
 
           {row && (
             <>
               {row.serviceType !== "DELIVERY" && (
-                <p className="por-muted">
-                  Para recoger · {row.locationName}
-                </p>
+                <p className="por-muted">Para recoger · {row.locationName}</p>
               )}
 
               <div className="por-toolbar">
@@ -315,9 +316,7 @@ export function RequestDialog({
                       cancelled || refunded ? "CANCELLED" : "ACCEPTED"
                     }
                   >
-                    {pending
-                      ? "Pedido creado · Pendiente de pago"
-                      : heading}
+                    {pending ? "Pedido creado · Pendiente de pago" : heading}
                   </span>
                 ) : (
                   <Badge value={row.status} />
@@ -360,10 +359,9 @@ export function RequestDialog({
                 </div>
               </dl>
 
-              {row.serviceType === "DELIVERY" &&
-                row.deliveryAddress && (
-                  <Address value={row.deliveryAddress} />
-                )}
+              {row.serviceType === "DELIVERY" && row.deliveryAddress && (
+                <Address value={row.deliveryAddress} />
+              )}
 
               <Items items={row.items} />
 
@@ -421,9 +419,7 @@ export function RequestDialog({
 
               <div className="por-toolbar">
                 <strong>
-                  {pending
-                    ? "Total que debe cubrirse"
-                    : "Total del pedido"}
+                  {pending ? "Total que debe cubrirse" : "Total del pedido"}
                 </strong>
 
                 <strong>
@@ -432,9 +428,7 @@ export function RequestDialog({
               </div>
 
               {resource.data?.paymentError && (
-                <p className="por-error">
-                  {resource.data.paymentError}
-                </p>
+                <p className="por-error">{resource.data.paymentError}</p>
               )}
 
               {payment && (
@@ -454,9 +448,7 @@ export function RequestDialog({
                     {payment.payments
                       .map(
                         (entry) =>
-                          entry.paymentMethodName +
-                          " " +
-                          price(entry.amount)
+                          entry.paymentMethodName + " " + price(entry.amount),
                       )
                       .join(" · ")}
                   </small>
@@ -478,8 +470,8 @@ export function RequestDialog({
 
               {verified && (
                 <p className="por-muted">
-                  Productos bloqueados por pago verificado. Para
-                  cancelar, devuelve primero el pago.
+                  Productos bloqueados por pago verificado. Para cancelar,
+                  devuelve primero el pago.
                 </p>
               )}
 
@@ -493,16 +485,13 @@ export function RequestDialog({
 
               {order.paymentStatus === "CONSUMED" && (
                 <p className="por-notice">
-                  El pago fue utilizado por la venta. No puede
-                  registrarse ni devolverse nuevamente desde este
-                  pedido.
+                  El pago fue utilizado por la venta. No puede registrarse ni
+                  devolverse nuevamente desde este pedido.
                 </p>
               )}
 
               {cancelled && !refunded && (
-                <p className="por-error">
-                  Pedido cancelado. Solo consulta.
-                </p>
+                <p className="por-error">Pedido cancelado. Solo consulta.</p>
               )}
 
               {order.serviceType === "DELIVERY" &&
@@ -530,43 +519,30 @@ export function RequestDialog({
                     ) : (
                       <>
                         {!resource.data?.history?.tickets.length && (
-                          <p>
-                            No hay comandas disponibles para
-                            consultar.
-                          </p>
+                          <p>No hay comandas disponibles para consultar.</p>
                         )}
 
-                        {resource.data?.history?.tickets.map(
-                          (ticket) => (
-                            <div
-                              className="por-order-ticket"
-                              key={ticket.id}
-                            >
-                              <strong>
-                                {ticket.preparationAreaName}
-                                {" · "}Comanda #{ticket.id}
-                              </strong>
+                        {resource.data?.history?.tickets.map((ticket) => (
+                          <div className="por-order-ticket" key={ticket.id}>
+                            <strong>
+                              {ticket.preparationAreaName}
+                              {" · "}Comanda #{ticket.id}
+                            </strong>
 
-                              {ticket.items.map((item) => (
-                                <div
-                                  className="por-toolbar"
-                                  key={item.id}
-                                >
-                                  <span>
-                                    {item.quantity} ×{" "}
-                                    {item.productName}
-                                  </span>
+                            {ticket.items.map((item) => (
+                              <div className="por-toolbar" key={item.id}>
+                                <span>
+                                  {item.quantity} × {item.productName}
+                                </span>
 
-                                  <span>
-                                    {preparationLabels[
-                                      item.preparationStatus
-                                    ] ?? item.preparationStatus}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )
-                        )}
+                                <span>
+                                  {preparationLabels[item.preparationStatus] ??
+                                    item.preparationStatus}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
                       </>
                     )}
                   </section>
@@ -610,20 +586,19 @@ export function RequestDialog({
                         : "Completa la preparación y registra la entrega de todos los productos desde Cocina. La solicitud se actualizará automáticamente."}
                     </p>
 
-                    {!printOnlyPickup &&
-                      canAccessKitchenDashboard(session) && (
-                        <span inert={resource.busy || undefined}>
-                          <ContextLink to="/cocina">
-                            Ir a Cocina para despachar
-                          </ContextLink>
-                        </span>
-                      )}
+                    {!printOnlyPickup && canAccessKitchenDashboard(session) && (
+                      <span inert={resource.busy || undefined}>
+                        <ContextLink to="/cocina">
+                          Ir a Cocina para despachar
+                        </ContextLink>
+                      </span>
+                    )}
 
                     {!printOnlyPickup &&
                       !canAccessKitchenDashboard(session) && (
                         <p>
-                          Una persona con acceso a Cocina debe
-                          registrar la entrega.
+                          Una persona con acceso a Cocina debe registrar la
+                          entrega.
                         </p>
                       )}
                   </section>
@@ -645,18 +620,13 @@ export function RequestDialog({
                 key={order.id}
                 orderId={order.id}
                 requestId={id}
-                disabled={
-                  resource.busy || !!resource.error || modal !== null
-                }
+                disabled={resource.busy || !!resource.error || modal !== null}
                 onChanged={() => void resource.reload()}
               />
             )}
         </div>
 
-        <div
-          className="por-dialog-footer"
-          inert={resource.busy || undefined}
-        >
+        <div className="por-dialog-footer" inert={resource.busy || undefined}>
           {manageable && (
             <>
               <Button
@@ -667,19 +637,14 @@ export function RequestDialog({
                 Rechazar solicitud
               </Button>
 
-              <Button
-                disabled={blocked}
-                onClick={() => ask("accept")}
-              >
+              <Button disabled={blocked} onClick={() => ask("accept")}>
                 Crear pedido y continuar con el pago
               </Button>
             </>
           )}
 
           {orderId && canOpen && (
-            <ContextLink
-              to={"/ventas?orderId=" + orderId + "&requestId=" + id}
-            >
+            <ContextLink to={"/ventas?orderId=" + orderId + "&requestId=" + id}>
               Abrir pedido
             </ContextLink>
           )}
@@ -698,6 +663,9 @@ export function RequestDialog({
             </Button>
           )}
 
+          {pending && has("orders.payments.manage") && (
+            <KitchenPrintChoice {...kitchenChoice} disabled={blocked} />
+          )}
           {pending && has("orders.payments.manage") && (
             <Button
               disabled={blocked || !order?.total}
@@ -742,7 +710,6 @@ export function RequestDialog({
               Registrar entrega
             </Button>
           )}
-
         </div>
       </BottomSheet>
 
@@ -758,9 +725,9 @@ export function RequestDialog({
         >
           <div className="por-dialog-body">
             <p>
-              Confirma únicamente cuando el cliente haya recibido
-              todos los productos. Esto registra la entrega; la
-              finalización de la venta se realiza después.
+              Confirma únicamente cuando el cliente haya recibido todos los
+              productos. Esto registra la entrega; la finalización de la venta
+              se realiza después.
             </p>
 
             <label className="por-check">
@@ -807,9 +774,7 @@ export function RequestDialog({
         </BottomSheet>
       )}
 
-      {(modal === "accept" ||
-        modal === "reject" ||
-        modal === "cancel") && (
+      {(modal === "accept" || modal === "reject" || modal === "cancel") && (
         <BottomSheet
           id="public-request-review"
           open
@@ -843,9 +808,7 @@ export function RequestDialog({
                     type="checkbox"
                     checked={checked}
                     disabled={resource.busy}
-                    onChange={(event) =>
-                      setChecked(event.target.checked)
-                    }
+                    onChange={(event) => setChecked(event.target.checked)}
                   />
 
                   {row?.serviceType === "DELIVERY"
@@ -857,8 +820,8 @@ export function RequestDialog({
               <>
                 {modal === "cancel" && (
                   <p>
-                    El pedido relacionado se cancelará completamente.
-                    Esta operación no rechaza la solicitud original.
+                    El pedido relacionado se cancelará completamente. Esta
+                    operación no rechaza la solicitud original.
                     {refunded && " El pago ya fue devuelto."}
                   </p>
                 )}

@@ -1,3 +1,7 @@
+import {
+  readKitchenPrintChoice,
+  resetKitchenPrintChoice,
+} from "./kitchen-print-choice.service";
 import { z } from "zod";
 
 import { request } from "../../../lib/http/client";
@@ -38,6 +42,7 @@ const intentionSchema = z.object({
   state: z.enum(["PENDING", "REVIEW", "DONE"]),
   before: z.record(z.string(), z.number()).nullable(),
   addedIds: z.array(z.string()),
+  printKitchen: z.boolean().optional(),
   enabled: z.boolean().nullable(),
   paperWidth: z.union([z.literal(58), z.literal(80)]).nullable(),
   targets: z.array(targetSchema),
@@ -48,11 +53,7 @@ type Intention = z.infer<typeof intentionSchema>;
 
 const locks = new Set<string>();
 
-function ownerKey(
-  session: AuthSession,
-  scope: SalesScope,
-  orderId: string
-) {
+function ownerKey(session: AuthSession, scope: SalesScope, orderId: string) {
   return JSON.stringify([
     session.user.id,
     session.business.id,
@@ -62,26 +63,14 @@ function ownerKey(
   ]);
 }
 
-function prefix(
-  session: AuthSession,
-  scope: SalesScope,
-  orderId: string
-) {
-  return `sazora.kitchen-addition.v1:${ownerKey(
-    session,
-    scope,
-    orderId
-  )}:`;
+function prefix(session: AuthSession, scope: SalesScope, orderId: string) {
+  return `sazora.kitchen-addition.v1:${ownerKey(session, scope, orderId)}:`;
 }
 
-function save(
-  session: AuthSession,
-  scope: SalesScope,
-  intention: Intention
-) {
+function save(session: AuthSession, scope: SalesScope, intention: Intention) {
   localStorage.setItem(
     prefix(session, scope, intention.orderId) + intention.id,
-    JSON.stringify(intentionSchema.parse(intention))
+    JSON.stringify(intentionSchema.parse(intention)),
   );
 
   window.dispatchEvent(new Event(eventName));
@@ -90,7 +79,7 @@ function save(
 export function readAdditionPrints(
   session: AuthSession,
   scope: SalesScope,
-  orderId: string
+  orderId: string,
 ) {
   const start = prefix(session, scope, orderId);
   const result: Intention[] = [];
@@ -114,9 +103,7 @@ export function readAdditionPrints(
     result.push(value);
   }
 
-  return result.sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt)
-  );
+  return result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function subscribeAdditionPrints(listener: () => void) {
@@ -132,12 +119,12 @@ export function subscribeAdditionPrints(listener: () => void) {
 async function processAddition(
   session: AuthSession,
   scope: SalesScope,
-  intention: Intention
+  intention: Intention,
 ): Promise<string> {
-  if (intention.state === "DONE") return intention.message;
+  if (intention.printKitchen === false || intention.state === "DONE")
+    return intention.message;
 
-  const lockKey =
-    prefix(session, scope, intention.orderId) + intention.id;
+  const lockKey = prefix(session, scope, intention.orderId) + intention.id;
 
   if (locks.has(lockKey)) {
     return "La impresión de esta adición está en proceso.";
@@ -152,7 +139,7 @@ async function processAddition(
       const settings = await getPrintTriggerSettings(
         session,
         scope.location.id,
-        signal
+        signal,
       );
 
       intention.enabled = settings.kitchenAutoPrintEnabled;
@@ -173,7 +160,7 @@ async function processAddition(
       session.accessToken,
       scope,
       intention.orderId,
-      signal
+      signal,
     );
 
     if (
@@ -186,7 +173,7 @@ async function processAddition(
     if (intention.targets.length === 0) {
       if (!intention.before || !intention.addedIds.length) {
         throw new Error(
-          "No se pudo identificar con certeza qué productos se guardaron. Revisa la cuenta; no vuelvas a enviar la adición."
+          "No se pudo identificar con certeza qué productos se guardaron. Revisa la cuenta; no vuelvas a enviar la adición.",
         );
       }
 
@@ -195,15 +182,15 @@ async function processAddition(
       intention.targets = history.tickets
         .filter((ticket) =>
           ticket.items.some((item) =>
-            intention.addedIds.includes(item.orderItemId)
-          )
+            intention.addedIds.includes(item.orderItemId),
+          ),
         )
         .map((ticket) => {
           const expected = (before[ticket.id] ?? 0) + 1;
 
           if (ticket.currentVersion !== expected) {
             throw new Error(
-              "La comanda cambió nuevamente. Revisa la versión antes de imprimir."
+              "La comanda cambió nuevamente. Revisa la versión antes de imprimir.",
             );
           }
 
@@ -215,7 +202,7 @@ async function processAddition(
 
       if (!intention.targets.length) {
         throw new Error(
-          "Todavía no se identifican las comandas de la adición."
+          "Todavía no se identifican las comandas de la adición.",
         );
       }
 
@@ -225,20 +212,15 @@ async function processAddition(
     const api = createKitchenPrintApi(session.accessToken, scope);
 
     for (const target of intention.targets) {
-      if (
-        target.outcome === "QUEUED" ||
-        target.outcome === "EXISTING"
-      ) {
+      if (target.outcome === "QUEUED" || target.outcome === "EXISTING") {
         continue;
       }
 
-      const ticket = history.tickets.find(
-        (entry) => entry.id === target.id
-      );
+      const ticket = history.tickets.find((entry) => entry.id === target.id);
 
       if (!ticket || ticket.currentVersion !== target.version) {
         throw new Error(
-          "La versión pendiente ya cambió. No se imprimirá otra versión automáticamente."
+          "La versión pendiente ya cambió. No se imprimirá otra versión automáticamente.",
         );
       }
 
@@ -251,15 +233,14 @@ async function processAddition(
       };
 
       if (!target.printId) {
-        const expectedType =
-          target.version === 1 ? "INITIAL" : "MODIFICATION";
+        const expectedType = target.version === 1 ? "INITIAL" : "MODIFICATION";
 
         let records = await api.history(sourceTicket);
 
         let document = records.find(
           (record) =>
             record.ticketVersion === target.version &&
-            record.printType === expectedType
+            record.printType === expectedType,
         );
 
         if (!document) {
@@ -272,7 +253,7 @@ async function processAddition(
             document = records.find(
               (record) =>
                 record.ticketVersion === target.version &&
-                record.printType === expectedType
+                record.printType === expectedType,
             );
 
             if (!document) throw cause;
@@ -284,9 +265,7 @@ async function processAddition(
           document.ticketVersion !== target.version ||
           document.printType !== expectedType
         ) {
-          throw new Error(
-            "El documento no corresponde a esta adición."
-          );
+          throw new Error("El documento no corresponde a esta adición.");
         }
 
         target.printId = document.id;
@@ -304,7 +283,7 @@ async function processAddition(
           },
           paperWidth: intention.paperWidth,
         },
-        signal
+        signal,
       );
 
       target.requestKey = result.requestKey;
@@ -316,8 +295,7 @@ async function processAddition(
     }
 
     intention.state = intention.targets.some(
-      (target) =>
-        target.outcome === "BLOCKED" || target.outcome === "SKIPPED"
+      (target) => target.outcome === "BLOCKED" || target.outcome === "SKIPPED",
     )
       ? "REVIEW"
       : "DONE";
@@ -325,7 +303,7 @@ async function processAddition(
     intention.message = intention.targets
       .map(
         (target) =>
-          `Comanda #${target.id}, versión ${target.version}: ${target.message}`
+          `Comanda #${target.id}, versión ${target.version}: ${target.message}`,
       )
       .join(" ");
 
@@ -342,10 +320,7 @@ async function processAddition(
     try {
       save(session, scope, intention);
     } catch {
-      return (
-        intention.message +
-        " No pudimos actualizar el registro local."
-      );
+      return intention.message + " No pudimos actualizar el registro local.";
     }
 
     return intention.message;
@@ -358,10 +333,10 @@ export async function resumeAdditionPrint(
   session: AuthSession,
   scope: SalesScope,
   orderId: string,
-  intentionId: string
+  intentionId: string,
 ) {
   const intention = readAdditionPrints(session, scope, orderId).find(
-    (entry) => entry.id === intentionId
+    (entry) => entry.id === intentionId,
   );
 
   if (!intention) {
@@ -375,18 +350,44 @@ export async function addItemsWithKitchenPrint(
   session: AuthSession,
   scope: SalesScope,
   orderId: string,
-  items: CreateOrderInput["items"]
+  items: CreateOrderInput["items"],
+  printKitchen = readKitchenPrintChoice(session, scope.location.id, orderId),
 ) {
+  if (!printKitchen) {
+    const intention: Intention = {
+      id: crypto.randomUUID(),
+      owner: ownerKey(session, scope, orderId),
+      orderId,
+      createdAt: new Date().toISOString(),
+      state: "DONE",
+      before: null,
+      addedIds: [],
+      printKitchen: false,
+      enabled: false,
+      paperWidth: null,
+      targets: [],
+      message: "Impresión de esta adición omitida por elección.",
+    };
+    save(session, scope, intention);
+    const added = await addSalesOrderItems(session.accessToken, orderId, items);
+    intention.addedIds = added.map((item) => item.id);
+    // The commercial addition succeeded; a local storage failure cannot ask the user to send it again.
+    try {
+      save(session, scope, intention);
+    } catch {
+      /* The pre-write opt-out remains saved. */
+    }
+    resetKitchenPrintChoice(session, scope.location.id, orderId);
+    return {
+      added,
+      printingMessage: "Adiciones enviadas sin imprimir comanda.",
+    };
+  }
   const signal = new AbortController().signal;
 
   const [settingsResult, historyResult] = await Promise.allSettled([
     getPrintTriggerSettings(session, scope.location.id, signal),
-    getOrderKitchenHistory(
-      session.accessToken,
-      scope,
-      orderId,
-      signal
-    ),
+    getOrderKitchenHistory(session.accessToken, scope, orderId, signal),
   ]);
 
   const intention: Intention = {
@@ -401,7 +402,7 @@ export async function addItemsWithKitchenPrint(
             historyResult.value.tickets.map((ticket) => [
               ticket.id,
               ticket.currentVersion,
-            ])
+            ]),
           )
         : null,
     addedIds: [],
@@ -421,28 +422,20 @@ export async function addItemsWithKitchenPrint(
   save(session, scope, intention);
 
   // No se repite este POST para recuperar una impresión.
-  const added = await addSalesOrderItems(
-    session.accessToken,
-    orderId,
-    items
-  );
+  const added = await addSalesOrderItems(session.accessToken, orderId, items);
 
-  let printingMessage =
-    "Adición guardada. Impresión pendiente de revisión.";
+  let printingMessage = "Adición guardada. Impresión pendiente de revisión.";
 
   try {
     intention.addedIds = added.map((item) => item.id);
     save(session, scope, intention);
 
-    printingMessage = await processAddition(
-      session,
-      scope,
-      intention
-    );
+    printingMessage = await processAddition(session, scope, intention);
   } catch {
     // Una falla posterior no convierte el guardado en fallido.
   }
 
+  resetKitchenPrintChoice(session, scope.location.id, orderId);
   return { added, printingMessage };
 }
 
@@ -453,14 +446,12 @@ export async function printSavedAddition(
   scope: SalesScope,
   orderId: string,
   ticketId: string,
-  printId: string
+  printId: string,
 ) {
-  const previous = readAdditionPrints(session, scope, orderId).find(
-    (entry) =>
-      entry.targets.some(
-        (target) =>
-          target.id === ticketId && target.printId === printId
-      )
+  const previous = readAdditionPrints(session, scope, orderId).find((entry) =>
+    entry.targets.some(
+      (target) => target.id === ticketId && target.printId === printId,
+    ),
   );
 
   if (previous) {
@@ -471,9 +462,7 @@ export async function printSavedAddition(
 
   // Buscar evidencia previa de un trabajo en cualquier ancho.
   const jobsResponse = await request(
-    `/print-jobs?locationId=${encodeURIComponent(
-      scope.location.id
-    )}&limit=100`,
+    `/print-jobs?locationId=${encodeURIComponent(scope.location.id)}&limit=100`,
     z.object({
       status: z.literal("success"),
       data: z.object({
@@ -488,7 +477,7 @@ export async function printSavedAddition(
               kitchenTicketId: z.string().optional(),
               kitchenTicketPrintId: z.string().optional(),
             }),
-          })
+          }),
         ),
       }),
     }),
@@ -496,7 +485,7 @@ export async function printSavedAddition(
       accessToken: session.accessToken,
       signal,
       cache: "no-store",
-    }
+    },
   );
 
   for (const job of jobsResponse.data.jobs) {
@@ -512,7 +501,7 @@ export async function printSavedAddition(
     (job) =>
       job.source.type === "KITCHEN_TICKET_PRINT" &&
       job.source.kitchenTicketId === ticketId &&
-      job.source.kitchenTicketPrintId === printId
+      job.source.kitchenTicketPrintId === printId,
   );
 
   if (existing) {
@@ -521,27 +510,18 @@ export async function printSavedAddition(
 
   if (jobsResponse.data.jobs.length >= 100) {
     throw new Error(
-      "No se pudo revisar todo el historial. Solicita una comprobación al administrador."
+      "No se pudo revisar todo el historial. Solicita una comprobación al administrador.",
     );
   }
 
   const [settings, history] = await Promise.all([
     getPrintTriggerSettings(session, scope.location.id, signal),
-    getOrderKitchenHistory(
-      session.accessToken,
-      scope,
-      orderId,
-      signal
-    ),
+    getOrderKitchenHistory(session.accessToken, scope, orderId, signal),
   ]);
 
-  const ticket = history.tickets.find(
-    (entry) => entry.id === ticketId
-  );
+  const ticket = history.tickets.find((entry) => entry.id === ticketId);
 
-  const document = ticket?.prints.find(
-    (entry) => entry.id === printId
-  );
+  const document = ticket?.prints.find((entry) => entry.id === printId);
 
   const reason = (document?.reason ?? "")
     .normalize("NFD")
@@ -556,7 +536,7 @@ export async function printSavedAddition(
     !reason.includes("adicion")
   ) {
     throw new Error(
-      "El registro no corresponde a la última adición de esta comanda."
+      "El registro no corresponde a la última adición de esta comanda.",
     );
   }
 
