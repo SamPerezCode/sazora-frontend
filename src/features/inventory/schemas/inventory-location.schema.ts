@@ -131,7 +131,7 @@ export const purchaseLineSchema = z.object({
   balanceBefore: numeric,
   balanceAfter: numeric,
   averageUnitCostBefore: numeric.nullable(),
-  averageUnitCostAfter: numeric,
+  averageUnitCostAfter: numeric.nullable(),
   inventoryValueBefore: numeric.nullable(),
   inventoryValueAfter: numeric,
 });
