@@ -36,7 +36,12 @@ export function buildWhatsAppUrl(
 ): string | null {
   const number = normalizeWhatsAppPhone(phone);
 
-  return number
-    ? `https://wa.me/${number}?text=${encodeURIComponent(message)}`
-    : null;
+  if (!number) return null;
+
+  // Use the official send endpoint directly, without the wa.me redirect.
+  // The message stays plain text until URLSearchParams encodes it once.
+  const url = new URL("https://api.whatsapp.com/send");
+  url.searchParams.set("phone", number);
+  url.searchParams.set("text", message);
+  return url.toString();
 }

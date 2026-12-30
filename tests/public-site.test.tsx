@@ -245,7 +245,9 @@ describe("Páginas públicas", () => {
     expect(floating?.getAttribute("target")).toBe("_blank");
     expect(floating?.getAttribute("rel")).toContain("noopener");
     const whatsapp = new URL(floating!.href);
-    expect(whatsapp.pathname).toBe("/573006018709");
+    expect(whatsapp.origin).toBe("https://api.whatsapp.com");
+    expect(whatsapp.pathname).toBe("/send");
+    expect(whatsapp.searchParams.get("phone")).toBe("573006018709");
     expect(whatsapp.searchParams.get("text")).toBe(
       "Hola, me gustaría recibir más información sobre los productos de Le Mokaï Pan y Café."
     );
@@ -273,7 +275,7 @@ describe("Páginas públicas", () => {
     expect(contact.mapUrl).toContain(
       "maps.app.goo.gl/f1d2S3F93GJuaLqNA"
     );
-    expect(contact.whatsappUrl).toContain("wa.me/573006018709?");
+    expect(new URL(contact.whatsappUrl!).searchParams.get("phone")).toBe("573006018709");
     expect(
       new URL(contact.whatsappUrl!).searchParams.get("text")
     ).toBe(
@@ -291,20 +293,20 @@ describe("Páginas públicas", () => {
     ).toContain("Hacer pedido");
     expect(
       container.querySelector(
-        'nav a[href^="https://wa.me/573006018709"]'
+        'nav a[href^="https://api.whatsapp.com/send?phone=573006018709"]'
       )
     ).not.toBeNull();
     expect(container.querySelectorAll("footer")).toHaveLength(1);
     expect(
       container.querySelector(
-        'footer a[href^="https://wa.me/573006018709"]'
+        'footer a[href^="https://api.whatsapp.com/send?phone=573006018709"]'
       )?.textContent
     ).toBe("3006018709");
     expect(
-      container.querySelectorAll('footer a[href^="https://wa.me/"]')
+      container.querySelectorAll('footer a[href^="https://api.whatsapp.com/send?"]')
     ).toHaveLength(1);
     expect(
-      container.querySelector('footer a[href^="https://wa.me/"] svg')
+      container.querySelector('footer a[href^="https://api.whatsapp.com/send?"] svg')
     ).not.toBeNull();
     expect(
       container.querySelector(
