@@ -36,6 +36,7 @@ export const productEditSchema = z.object({
     .transform((value) => value || null)
     .optional(),
   priceIncludesTax: z.boolean().optional(),
+  isPubliclyVisible: z.boolean().optional(),
   categoryId: productIdSchema,
   preparationAreaId: productIdSchema,
   fulfillmentMode: fulfillmentModeSchema,

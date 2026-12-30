@@ -28,6 +28,7 @@ export const productDetailSchema = z.object({
   description: z.string().nullable(),
   imageUrl: z.string().nullable(),
   currentPrice: z.string().regex(/^\d+(?:\.\d{1,2})?$/),
+  isPubliclyVisible: z.boolean().default(true),
   isActive: z.boolean(),
   isCombo: z.boolean().optional(),
   hasInventory: z.boolean().optional(),

@@ -87,6 +87,11 @@ export function ProductDetail({
           </div>
 
           <div>
+            <dt>Menú público</dt>
+            <dd>{detail.isPubliclyVisible ? "Visible" : "Oculto"}</dd>
+          </div>
+
+          <div>
             <dt>Tipo</dt>
             <dd>{product.isCombo ? "Combo" : "Normal"}</dd>
           </div>

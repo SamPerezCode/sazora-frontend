@@ -1,3 +1,4 @@
+import { Toggle } from "../../../components/forms/Toggle";
 import { ProductTaxFields } from "./ProductTaxFields";
 import { useRef, useState } from "react";
 import { Boxes, Save } from "lucide-react";
@@ -62,6 +63,7 @@ export function ProductForm({
     fulfillmentMode: original?.fulfillmentMode ?? "PREPARE_TO_ORDER",
     taxClassId: original?.taxClassId ?? "",
     priceIncludesTax: original?.priceIncludesTax ?? true,
+    isPubliclyVisible: original?.isPubliclyVisible ?? true,
   });
 
   const [components, setComponents] = useState<ComboComponent[]>(
@@ -257,6 +259,19 @@ export function ProductForm({
               change("description", event.target.value)
             }
           />
+        </section>
+
+        <section className="product-form-section">
+          <h3>Menú público</h3>
+          <Toggle label="Mostrar en el menú público" checked={draft.isPubliclyVisible}
+            disabled={busy} description="Desactiva para ocultarlo solo del menú público."
+            onChange={event => {
+              setDraft(previous => ({ ...previous, isPubliclyVisible: event.target.checked }));
+              setMessage("");
+            }} />
+          <p className="product-modal-help" role="status">
+            {draft.isPubliclyVisible ? "Habilitado para mostrarse en el menú público." : "Oculto en el menú público."}
+          </p>
         </section>
 
         <ProductTaxFields
