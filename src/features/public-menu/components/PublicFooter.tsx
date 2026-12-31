@@ -2,6 +2,7 @@ import type {
   PublicLocation,
   PublicMenu,
 } from "../schemas/public-menu.schema";
+import { whatsAppLinkProps } from "../../../lib/whatsapp";
 import { publicContact } from "../utils/public-site";
 import { ClosedBadge } from "./ClosedBadge";
 import { WhatsAppIcon } from "./WhatsAppIcon";
@@ -48,18 +49,10 @@ export function PublicFooter({
                 {contact.phone && (
                   <a
                     className="pf-channel-link"
-                    href={
+                    {...whatsAppLinkProps(
                       contact.whatsappUrl ??
                       "tel:" + contact.phone.replace(/[^\d+]/g, "")
-                    }
-                    target={
-                      contact.whatsappUrl ? "_blank" : undefined
-                    }
-                    rel={
-                      contact.whatsappUrl
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
+                    )}
                     aria-label={
                       contact.whatsappUrl
                         ? `WhatsApp: ${contact.phone}`

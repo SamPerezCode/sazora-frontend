@@ -10,6 +10,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import type { PublicMenu } from "../schemas/public-menu.schema";
+import { whatsAppLinkProps } from "../../../lib/whatsapp";
 import { money } from "../../../lib/money";
 import { resolveFileUrl } from "../../../lib/files";
 import { themeFor } from "../utils/public-menu-theme";
@@ -134,9 +135,7 @@ export function PublicSiteContent({
               )}
               {contact.whatsappUrl && (
                 <a
-                  href={contact.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...whatsAppLinkProps(contact.whatsappUrl)}
                 >
                   <MessageCircle size={22} aria-hidden />
                   <strong>WhatsApp</strong>

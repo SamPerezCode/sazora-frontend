@@ -404,3 +404,34 @@ describe("Páginas públicas", () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });
+
+describe("WhatsApp public contact on Android", () => {
+  function checkAndroidContactLinks(expected: number) {
+    const links=container.querySelectorAll<HTMLAnchorElement>('a[href^="intent://send?"]');
+    expect(links).toHaveLength(expected);
+    expect(container.querySelectorAll('a[href^="https://api.whatsapp.com/send"]')).toHaveLength(0);
+    for(const link of links) {
+      expect(link.getAttribute("target")).toBeNull();
+      const native=link.getAttribute("href")!.split("#Intent;")[0];
+      const url=new URL(native.replace("intent:","whatsapp:"));
+      expect(url.searchParams.get("phone")).toBe("573006018709");
+      expect(url.searchParams.get("text")).toBe(
+        "Hola, me gustaría recibir más información sobre los productos de Le Mokaï Pan y Café."
+      );
+    }
+  }
+  beforeEach(()=>vi.spyOn(navigator,"userAgent","get").mockReturnValue("Mozilla/5.0 (Linux; Android 14) Chrome/143 Mobile"));
+  it.each(["landing","catalog"] as const)("uses native links in %s and its footer",async(view)=>{
+    await render(view);
+    checkAndroidContactLinks(view==="landing"?2:1);
+  });
+  it("uses native links in the order menu floating button and footer",async()=>{
+    await act(async()=>root.render(
+      <MemoryRouter>
+        <MenuContent menu={menu} refreshing={false} loadError="" onRefresh={()=>{}} />
+      </MemoryRouter>
+    ));
+    checkAndroidContactLinks(2);
+    expect(container.querySelector('.pm-floating-whatsapp')?.getAttribute('href')).toMatch(/^intent:/);
+  });
+});

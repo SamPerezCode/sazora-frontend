@@ -45,3 +45,41 @@ export function buildWhatsAppUrl(
   url.searchParams.set("text", message);
   return url.toString();
 }
+
+/** Open the native Android handler from the original user gesture.
+ * Keep the standard HTTPS link as Chrome's fallback and on other platforms.
+ * Do not decode user text manually: literal percent signs must survive too.
+ */
+export function whatsAppLinkProps(
+  url: string,
+  userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent
+): { href: string; target?: "_blank"; rel?: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { href: url };
+  }
+  if (
+    parsed.origin !== "https://api.whatsapp.com" ||
+    !/^\/send\/?$/.test(parsed.pathname)
+  ) return { href: url };
+
+  const phone = parsed.searchParams.get("phone");
+  const message = parsed.searchParams.get("text");
+  if (!phone || !/^[1-9]\d{9,14}$/.test(phone) || message === null) {
+    return { href: url };
+  }
+
+  if (/Android/i.test(userAgent)) {
+    // A VIEW intent bypasses HTTPS app-link interception and the intermediate
+    // web page. No package is forced, so WhatsApp Business can handle it too.
+    const nativeQuery = "phone=" + phone + "&text=" + encodeURIComponent(message);
+    return {
+      href: "intent://send?" + nativeQuery +
+        "#Intent;scheme=whatsapp;S.browser_fallback_url=" +
+        encodeURIComponent(url) + ";end",
+    };
+  }
+  return { href: url, target: "_blank", rel: "noopener noreferrer" };
+}
