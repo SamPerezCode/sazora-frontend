@@ -1,0 +1,81 @@
+.hp-filter {
+  display: grid;
+  grid-template-columns: minmax(220px, 360px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: end;
+  min-width: 0;
+}
+.hp-filter .select-field {
+  min-width: 0;
+}
+.hp-selected {
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+  align-self: center;
+}
+.hp-selected p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--sazora-muted);
+}
+.hp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.hp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--sazora-outline);
+  border-radius: 1rem;
+  background: var(--sazora-secondary);
+  color: var(--sazora-heading);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.hp-chip span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hp-chip svg {
+  flex-shrink: 0;
+}
+.hp-clear {
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--sazora-heading);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hp-error {
+  grid-column: 1/-1;
+  font-size: 0.8rem;
+  color: var(--sazora-muted);
+}
+.hp-error button {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.hp-filter button:focus-visible {
+  outline: 2px solid var(--sazora-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .hp-filter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .hp-chip {
+    min-height: 36px;
+  }
+  .hp-filter .select-field-trigger {
+    width: 100%;
+  }
+}

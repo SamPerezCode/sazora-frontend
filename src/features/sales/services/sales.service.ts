@@ -1,3 +1,4 @@
+import { historyProductIdsQuery } from "./sales-history-products.service";
 import { z } from "zod";
 
 import { ApiError, request } from "../../../lib/http/client";
@@ -93,7 +94,8 @@ export async function getOrdersPage(
   scope: SalesScope,
   status: Order["status"],
   page: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  productIds: readonly string[] = []
 ) {
   const query = new URLSearchParams({
     locationId: scope.location.id,
@@ -101,6 +103,9 @@ export async function getOrdersPage(
     page: String(page),
     pageSize: "100",
   });
+
+  const productFilter = historyProductIdsQuery(productIds);
+  if (productFilter) query.set("productIds", productFilter);
 
   const response = await request(
     `/orders?${query}`,
@@ -119,7 +124,8 @@ export async function getOrdersForStatuses(
   token: string,
   scope: SalesScope,
   statuses: readonly Order["status"][],
-  signal: AbortSignal
+  signal: AbortSignal,
+  productIds: readonly string[] = []
 ) {
   const groups = await Promise.all(
     statuses.map(async (status) => {
@@ -136,7 +142,8 @@ export async function getOrdersForStatuses(
           scope,
           status,
           page,
-          signal
+          signal,
+          productIds
         );
 
         rows.push(

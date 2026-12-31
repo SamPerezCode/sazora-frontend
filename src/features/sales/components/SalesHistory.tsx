@@ -1,3 +1,5 @@
+import { HistoryProductFilter } from "./HistoryProductFilter";
+import { getOrderHistoryProducts, type HistoryProduct } from "../services/sales-history-products.service";
 import { useEffect, useId, useState } from "react";
 import { ArrowLeft, Eye, RefreshCw, Search } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
@@ -71,9 +73,19 @@ export function SalesHistory({
 
   const [snapshot, setSnapshot] = useState<{
     revision: number;
+    productKey: string;
     rows: OrderSummary[];
     error: string;
   } | null>(null);
+
+  const [productIds, setProductIds] = useState<string[]>([]);
+  const productKey = productIds.join(",");
+  const [catalog, setCatalog] = useState<{products:HistoryProduct[];error:string;revision:number}|null>(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    void getOrderHistoryProducts(token,scope,controller.signal).then(products=>{if(!controller.signal.aborted)setCatalog({products,error:"",revision});}).catch((cause:unknown)=>{if(!controller.signal.aborted)setCatalog({products:[],error:cause instanceof Error?cause.message:"No pudimos cargar los productos del historial.",revision});});
+    return ()=>controller.abort();
+  },[token,scope,revision]);
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
@@ -93,12 +105,13 @@ export function SalesHistory({
   useEffect(() => {
     const controller = new AbortController();
 
-    void getOrdersForStatuses(token, scope, states, controller.signal)
+    void getOrdersForStatuses(token, scope, states, controller.signal, productKey ? productKey.split(",") : [])
       .then((rows) => {
         if (controller.signal.aborted) return;
 
         setSnapshot({
           revision,
+          productKey,
           rows,
           error: "",
         });
@@ -115,6 +128,7 @@ export function SalesHistory({
 
         setSnapshot({
           revision,
+          productKey,
           rows: [],
           error:
             cause instanceof Error
@@ -124,9 +138,9 @@ export function SalesHistory({
       });
 
     return () => controller.abort();
-  }, [token, scope, revision, onLocationLost]);
+  }, [token, scope, revision, onLocationLost, productKey]);
 
-  const loading = snapshot?.revision !== revision;
+  const loading = snapshot?.revision !== revision || snapshot.productKey !== productKey;
   const rows = loading ? [] : snapshot.rows;
   const dateError = !!from && !!until && from > until;
 
@@ -259,6 +273,8 @@ export function SalesHistory({
             onChange={(event) => change(setQuery, event.target.value)}
           />
         </label>
+
+        <HistoryProductFilter products={catalog?.products??[]} selected={productIds} loading={catalog?.revision!==revision} error={catalog?.error??""} onRetry={()=>setRevision(v=>v+1)} onChange={ids=>{setProductIds(ids);setPage(1);}}/>
 
         <ResponsiveFilter
           label="Estado de la orden"
