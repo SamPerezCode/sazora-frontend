@@ -4,6 +4,7 @@ import { RoleSelectionPage } from "../../features/auth/pages/RoleSelectionPage";
 import { ConfigurationPage } from "../../features/business/pages/ConfigurationPage";
 import { CategoriesPage } from "../../features/categories/pages/CategoriesPage";
 import { DashboardPage } from "../../features/dashboard/pages/DashboardPage";
+import { DailyProductionPage } from "../../features/inventory/pages/DailyProductionPage";
 import { InventoryPage } from "../../features/inventory/pages/InventoryPage";
 import { KitchenPage } from "../../features/kitchen/pages/KitchenPage";
 import { ProductsPage } from "../../features/products/pages/ProductsPage";
@@ -117,6 +118,7 @@ export function AppRouter() {
               />{" "}
               <Route path="/cocina" element={<KitchenPage />} />
               <Route path="/inventario" element={<InventoryPage />} />
+              <Route path="/inventario/produccion-diaria" element={<DailyProductionPage />} />
               <Route path="/productos" element={<ProductsPage />} />
               <Route
                 path="/productos/simulador-precios"

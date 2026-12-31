@@ -101,6 +101,13 @@ const modules: readonly ModuleDefinition[] = [
     permission: "business.settings.read",
     available: true,
   },
+  {
+    id: "daily-production",
+    label: "Producción diaria",
+    path: "/inventario/produccion-diaria",
+    permission: "production.reports.read",
+    available: true,
+  },
 ];
 
 function authorizedModules(session: CurrentSession) {

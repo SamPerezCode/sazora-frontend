@@ -141,10 +141,31 @@ const navigation: readonly NavigationItem[] = [
     label: "Inventario",
     description: "Existencias, movimientos y producción.",
     icon: Boxes,
-    roles: ["ADMIN", "PRODUCTION"],
+    roles: null,
     group: "main",
-    status: "ready",
-    to: "/inventario",
+    status: "group",
+    children: [
+      {
+        id: "inventory-overview",
+        label: "Gestión de inventario",
+        description: "Existencias, compras y movimientos",
+        icon: Boxes,
+        roles: null,
+        group: "main",
+        status: "ready",
+        to: "/inventario",
+      },
+      {
+        id: "daily-production",
+        label: "Producción diaria",
+        description: "Cantidades por producto y período",
+        icon: ClipboardList,
+        roles: null,
+        group: "main",
+        status: "ready",
+        to: "/inventario/produccion-diaria",
+      },
+    ],
   },
   {
     id: "products",
@@ -190,8 +211,7 @@ const navigation: readonly NavigationItem[] = [
   {
     id: "statistics",
     label: "Dashboard e informes",
-    description:
-      "Resumen, ventas, cancelaciones y operación de cocina.",
+    description: "Resumen, ventas, cancelaciones y operación de cocina.",
     icon: ChartNoAxesColumnIncreasing,
     roles: ["ADMIN"],
     group: "main",
@@ -220,9 +240,7 @@ const navigation: readonly NavigationItem[] = [
   },
 ];
 
-export function getNavigation(
-  session: CurrentSession
-): NavigationItem[] {
+export function getNavigation(session: CurrentSession): NavigationItem[] {
   const access = resolveSessionAccess(session);
   const visible: NavigationItem[] = [];
 
@@ -250,7 +268,7 @@ export function getNavigation(
       });
     } else if (item.id === "inventory") {
       const module = access.workspaces.find(
-        (workspace) => workspace.path === "/inventario"
+        (workspace) => workspace.path === "/inventario",
       );
 
       visible.push({
