@@ -402,6 +402,8 @@ export function InventoryKardex({
           />
 
           <Choice
+            searchable
+            searchPlaceholder="Buscar por nombre o SKU…"
             label="Artículo"
             value={filters.inventoryItemId}
             onValueChange={(inventoryItemId) =>
@@ -414,7 +416,8 @@ export function InventoryKardex({
               },
               ...data.items.map((item) => ({
                 value: item.id,
-                label: item.name,
+                label: item.name +
+                  (item.sku ? " · " + item.sku : ""),
               })),
             ]}
           />

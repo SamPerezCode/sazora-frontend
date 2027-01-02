@@ -196,6 +196,8 @@ export function InventoryLocationPurchases({
         />
 
         <Choice
+          searchable
+          searchPlaceholder="Buscar por nombre o SKU…"
           label="Artículo"
           value={itemId}
           onValueChange={(value) => {
@@ -206,7 +208,8 @@ export function InventoryLocationPurchases({
             { value: "", label: "Todos los artículos" },
             ...data.items.map((item) => ({
               value: item.id,
-              label: item.name,
+              label: item.name +
+                (item.sku ? " · " + item.sku : ""),
             })),
           ]}
         />

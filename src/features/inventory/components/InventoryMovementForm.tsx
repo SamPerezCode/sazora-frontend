@@ -360,6 +360,8 @@ export function InventoryMovementForm({
                           </div>
                         ) : (
                           <SelectField
+                            searchable
+                            searchPlaceholder="Buscar por nombre o SKU…"
                             label={`Artículo de la línea ${index + 1}`}
                             hideLabel
                             value={line.inventoryItemId}

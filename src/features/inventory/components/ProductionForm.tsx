@@ -234,6 +234,8 @@ export function ProductionForm({
                       <div className="inv-line" key={line.key}>
                         <div className="production-line-fields">
                           <SelectField
+                            searchable
+                            searchPlaceholder="Buscar por nombre o SKU…"
                             label={
                               group === "inputs"
                                 ? "Insumo"
@@ -245,7 +247,8 @@ export function ProductionForm({
                               .filter((value) => value.isActive)
                               .map((value) => ({
                                 value: value.id,
-                                label: value.name,
+                                label: value.name +
+                                  (value.sku ? " · " + value.sku : ""),
                                 disabled: selected.some(
                                   (other) =>
                                     other.key !== line.key &&

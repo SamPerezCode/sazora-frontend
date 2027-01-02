@@ -276,6 +276,8 @@ export function InventoryLocalMovement({
           >
             <div className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
               <Choice
+                searchable
+                searchPlaceholder="Buscar por nombre o SKU…"
                 label="Artículo"
                 placeholder="Selecciona un artículo"
                 value={line.inventoryItemId}
@@ -289,7 +291,8 @@ export function InventoryLocalMovement({
                   .filter((item) => item.isActive)
                   .map((item) => ({
                     value: item.id,
-                    label: item.name,
+                    label: item.name +
+                      (item.sku ? " · " + item.sku : ""),
                   }))}
               />
 

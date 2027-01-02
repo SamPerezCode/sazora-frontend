@@ -709,6 +709,8 @@ export function InventoryTransferDialog({
 
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
                         <Choice
+                          searchable
+                          searchPlaceholder="Buscar por nombre o SKU…"
                           label="Artículo"
                           value={line.inventoryItemId}
                           disabled={!source || pending || !!readError}

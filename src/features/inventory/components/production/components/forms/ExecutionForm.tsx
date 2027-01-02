@@ -332,6 +332,8 @@ export function ExecutionForm({
                 >
                   <div className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_10rem_auto]">
                     <Choice
+                      searchable
+                      searchPlaceholder="Buscar por nombre o SKU…"
                       label="Artículo"
                       value={line.inventoryItemId}
                       onValueChange={(inventoryItemId) =>

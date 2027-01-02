@@ -257,6 +257,8 @@ export function EditOrderForm({
             }))}
           />
           <Choice
+            searchable
+            searchPlaceholder="Buscar receta por nombre o código…"
             label="Receta"
             value={recipeId}
             onValueChange={setRecipe}

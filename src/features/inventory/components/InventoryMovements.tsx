@@ -225,6 +225,8 @@ export function InventoryMovements({
         />
 
         <SelectField
+          searchable
+          searchPlaceholder="Buscar por nombre o SKU…"
           label="Artículo"
           hideLabel
           value={itemId}
@@ -232,7 +234,8 @@ export function InventoryMovements({
             { value: "", label: "Todos los artículos" },
             ...items.map((item) => ({
               value: item.id,
-              label: item.name,
+              label: item.name +
+                (item.sku ? " · " + item.sku : ""),
             })),
           ]}
           onValueChange={(value) => {

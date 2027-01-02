@@ -506,6 +506,8 @@ function PurchaseLine({
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Choice
+          searchable
+          searchPlaceholder="Buscar por nombre o SKU…"
           label="Artículo"
           value={line.inventoryItemId}
           onValueChange={(value) =>
@@ -518,11 +520,14 @@ function PurchaseLine({
             .filter((item) => item.isActive)
             .map((item) => ({
               value: item.id,
-              label: item.name,
+              label: item.name +
+                (item.sku ? " · " + item.sku : ""),
             }))}
         />
 
         <Choice
+          searchable
+          searchPlaceholder="Buscar presentación…"
           label="Presentación"
           value={line.presentation?.id ?? ""}
           disabled={!item || query.pending || !!query.error}

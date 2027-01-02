@@ -87,6 +87,8 @@ export function ProductionQuickLines({
                 >
                   <div className="col-span-2 min-w-0 md:col-span-1">
                     <Choice
+                      searchable
+                      searchPlaceholder="Buscar por nombre o SKU…"
                       label="Artículo"
                       value={line.inventoryItemId}
                       placeholder="Selecciona un artículo"

@@ -682,6 +682,8 @@ function ConsumptionForm({
             </div>
           ) : (
             <SelectField
+              searchable
+              searchPlaceholder="Buscar por nombre o SKU…"
               label="Producto *"
               required
               value={draft.productId}
@@ -697,6 +699,8 @@ function ConsumptionForm({
           )}
 
           <SelectField
+            searchable
+            searchPlaceholder="Buscar por nombre o SKU…"
             label="Artículo de inventario *"
             required
             value={draft.inventoryItemId}

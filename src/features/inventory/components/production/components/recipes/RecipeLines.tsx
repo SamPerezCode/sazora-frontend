@@ -70,6 +70,8 @@ export function RecipeLines({
                 >
                   <div className="col-span-full min-w-0 md:col-span-1">
                     <Choice
+                      searchable
+                      searchPlaceholder="Buscar por nombre o SKU…"
                       label="Artículo"
                       value={line.inventoryItemId}
                       placeholder="Selecciona un artículo"
@@ -93,7 +95,8 @@ export function RecipeLines({
                           value: row.id,
                           label:
                             row.name +
-                            (row.isActive ? "" : " · No disponible"),
+                            (row.isActive ? "" : " · No disponible") +
+                            (row.sku ? " · " + row.sku : ""),
                           disabled: !row.isActive,
                         }))}
                     />

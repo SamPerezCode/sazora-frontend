@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import type { SelectFieldProps } from "./SelectField";
 
@@ -6,7 +8,8 @@ const normalize = (value: string) =>
   value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("es");
+    .toLocaleLowerCase("es")
+    .trim();
 
 // Variante buscable del mismo control: conserva colores, opciones y contrato.
 export function SearchableSelectField({
@@ -32,22 +35,73 @@ export function SearchableSelectField({
   const labelId = triggerId + "-label",
     listId = triggerId + "-list";
   const wrapper = useRef<HTMLDivElement>(null),
+    popup = useRef<HTMLDivElement>(null),
     trigger = useRef<HTMLButtonElement>(null),
     input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(""),
     [active, setActive] = useState(0);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
+  const [placement, setPlacement] = useState<CSSProperties>({});
   const filtered = options.filter((option) =>
-    normalize(option.label).includes(normalize(query))
+    normalize(option.label).includes(normalize(query)),
   );
   const current = options.find((option) => option.value === value);
   const activeOption = filtered[active];
   const popupOpen = open && !disabled;
+  useLayoutEffect(() => {
+    if (!popupOpen || !container) return;
+    const position = () => {
+      const anchor = trigger.current?.getBoundingClientRect();
+      if (!anchor) return;
+      const viewport = window.visualViewport;
+      const topEdge = (viewport?.offsetTop ?? 0) + 8;
+      const leftEdge = (viewport?.offsetLeft ?? 0) + 8;
+      const bottomEdge =
+        topEdge + (viewport?.height ?? window.innerHeight) - 16;
+      const rightEdge = leftEdge + (viewport?.width ?? window.innerWidth) - 16;
+      const below = Math.max(0, bottomEdge - anchor.bottom - 6);
+      const above = Math.max(0, anchor.top - topEdge - 6);
+      const upward = below < 220 && above > below;
+      const height = Math.min(320, upward ? above : below);
+      const width = Math.max(0, Math.min(anchor.width, rightEdge - leftEdge));
+      setPlacement({
+        position: "fixed",
+        left: Math.max(leftEdge, Math.min(anchor.left, rightEdge - width)),
+        top: upward ? undefined : anchor.bottom + 6,
+        bottom: upward ? window.innerHeight - anchor.top + 6 : undefined,
+        width,
+        maxWidth: width,
+        maxHeight: height,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        zIndex: 1000,
+      });
+    };
+    position();
+    const scroll = (event: Event) => {
+      if (!popup.current?.contains(event.target as Node)) position();
+    };
+    window.addEventListener("resize", position);
+    document.addEventListener("scroll", scroll, true);
+    window.visualViewport?.addEventListener("resize", position);
+    window.visualViewport?.addEventListener("scroll", position);
+    return () => {
+      window.removeEventListener("resize", position);
+      document.removeEventListener("scroll", scroll, true);
+      window.visualViewport?.removeEventListener("resize", position);
+      window.visualViewport?.removeEventListener("scroll", position);
+    };
+  }, [popupOpen, container]);
   useEffect(() => {
     if (!popupOpen) return;
     input.current?.focus();
     const closeOutside = (event: Event) => {
-      if (!wrapper.current?.contains(event.target as Node))
+      if (
+        !wrapper.current?.contains(event.target as Node) &&
+        !popup.current?.contains(event.target as Node)
+      )
         setOpen(false);
     };
     document.addEventListener("pointerdown", closeOutside);
@@ -74,6 +128,12 @@ export function SearchableSelectField({
   }
   function show() {
     if (!disabled) {
+      setContainer(
+        trigger.current?.closest("dialog") ??
+          (document.fullscreenElement instanceof HTMLElement
+            ? document.fullscreenElement
+            : (wrapper.current ?? document.body)),
+      );
       setQuery("");
       setActive(0);
       setOpen(true);
@@ -93,12 +153,7 @@ export function SearchableSelectField({
         {label}
       </label>
       {name && (
-        <input
-          type="hidden"
-          name={name}
-          value={value}
-          disabled={disabled}
-        />
+        <input type="hidden" name={name} value={value} disabled={disabled} />
       )}
       <button
         ref={trigger}
@@ -134,103 +189,98 @@ export function SearchableSelectField({
         <span>{current?.label ?? placeholder}</span>
         <ChevronDown size={16} aria-hidden />
       </button>
-      {popupOpen && (
-        <div
-          className={`select-field-content select-field-search-content ${contentClassName}`}
-          style={contentStyle}
-        >
-          <div className="select-field-search">
-            <Search size={16} aria-hidden />
-            <input
-              ref={input}
-              type="search"
-              aria-label={searchPlaceholder}
-              placeholder={searchPlaceholder}
-              value={query}
-              aria-controls={listId}
-              aria-activedescendant={
-                activeOption && !activeOption.disabled
-                  ? `${listId}-${active}`
-                  : undefined
-              }
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActive(0);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  close();
+      {popupOpen &&
+        container &&
+        createPortal(
+          <div
+            ref={popup}
+            className={`select-field-content select-field-search-content ${contentClassName}`}
+            style={{ ...contentStyle, ...placement }}
+          >
+            <div className="select-field-search" style={{ flexShrink: 0 }}>
+              <Search size={16} aria-hidden />
+              <input
+                ref={input}
+                type="search"
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                value={query}
+                aria-controls={listId}
+                aria-activedescendant={
+                  activeOption && !activeOption.disabled
+                    ? `${listId}-${active}`
+                    : undefined
                 }
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  choose(activeOption);
-                }
-                if (
-                  event.key === "ArrowDown" ||
-                  event.key === "ArrowUp"
-                ) {
-                  event.preventDefault();
-                  const direction =
-                    event.key === "ArrowDown" ? 1 : -1;
-                  for (
-                    let step = 1;
-                    step <= filtered.length;
-                    step++
-                  ) {
-                    const next =
-                      (active + direction * step + filtered.length) %
-                      filtered.length;
-                    if (!filtered[next].disabled) {
-                      setActive(next);
-                      break;
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActive(0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close();
+                  }
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    choose(activeOption);
+                  }
+                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    const direction = event.key === "ArrowDown" ? 1 : -1;
+                    for (let step = 1; step <= filtered.length; step++) {
+                      const next =
+                        (active + direction * step + filtered.length) %
+                        filtered.length;
+                      if (!filtered[next].disabled) {
+                        setActive(next);
+                        break;
+                      }
                     }
                   }
-                }
-              }}
-            />
-          </div>
-          <div
-            id={listId}
-            role="listbox"
-            aria-labelledby={labelId}
-            className="select-field-search-options"
-          >
-            {filtered.map((option, index) => (
-              <button
-                key={option.value}
-                id={`${listId}-${index}`}
-                type="button"
-                role="option"
-                tabIndex={-1}
-                aria-selected={option.value === value}
-                disabled={option.disabled}
-                className="select-field-option"
-                data-highlighted={index === active || undefined}
-                data-state={
-                  option.value === value ? "checked" : "unchecked"
-                }
-                onMouseEnter={() => setActive(index)}
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => choose(option)}
-              >
-                <span>{option.label}</span>
-                {option.value === value && (
-                  <span className="select-field-check">
-                    <Check size={16} aria-hidden />
-                  </span>
-                )}
-              </button>
-            ))}
-            {!filtered.length && (
-              <p role="status" className="select-field-search-empty">
-                Sin coincidencias
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+                }}
+              />
+            </div>
+            <div
+              id={listId}
+              role="listbox"
+              aria-labelledby={labelId}
+              className="select-field-search-options"
+              style={{ minHeight: 0, maxHeight: "none", flex: "1 1 auto" }}
+            >
+              {filtered.map((option, index) => (
+                <button
+                  key={option.value}
+                  id={`${listId}-${index}`}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={option.value === value}
+                  disabled={option.disabled}
+                  className="select-field-option"
+                  data-highlighted={index === active || undefined}
+                  data-state={option.value === value ? "checked" : "unchecked"}
+                  onMouseEnter={() => setActive(index)}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => choose(option)}
+                >
+                  <span>{option.label}</span>
+                  {option.value === value && (
+                    <span className="select-field-check">
+                      <Check size={16} aria-hidden />
+                    </span>
+                  )}
+                </button>
+              ))}
+              {!filtered.length && (
+                <p role="status" className="select-field-search-empty">
+                  Sin coincidencias
+                </p>
+              )}
+            </div>
+          </div>,
+          container,
+        )}
       {error && (
         <p id={`${triggerId}-error`} className="text-xs text-danger">
           {error}

@@ -137,7 +137,8 @@ export function InventoryCompositionDialog({
     .filter((value) => value.isActive && !value.isCombo)
     .map((value) => ({
       value: value.id,
-      label: value.name,
+      label: value.name +
+        (value.sku ? " · " + value.sku : ""),
     }));
 
   if (
@@ -146,7 +147,8 @@ export function InventoryCompositionDialog({
   ) {
     productOptions.push({
       value: product.id,
-      label: product.name + " (no disponible)",
+      label: product.name + " (no disponible)" +
+        (product.sku ? " · " + product.sku : ""),
     });
   }
 
@@ -194,6 +196,8 @@ export function InventoryCompositionDialog({
       }}
     >
       <Choice
+        searchable
+        searchPlaceholder="Buscar por nombre o SKU…"
         label="Producto *"
         value={draft.productId}
         disabled={productId !== undefined || !ready}
@@ -247,7 +251,8 @@ export function InventoryCompositionDialog({
           .filter((value) => value.isActive)
           .map((value) => ({
             value: value.id,
-            label: value.name,
+            label: value.name +
+              (value.sku ? " · " + value.sku : ""),
             disabled: draft.rows.some(
               (other) =>
                 other.key !== row.key &&
@@ -275,6 +280,8 @@ export function InventoryCompositionDialog({
         return (
           <div key={row.key} className="inv-composition-row">
             <Choice
+              searchable
+              searchPlaceholder="Buscar por nombre o SKU…"
               label="Artículo de inventario *"
               value={row.inventoryItemId}
               options={itemOptions}

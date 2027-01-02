@@ -165,6 +165,8 @@ export function ProductionCreateDialog(props: ProductionCreateProps) {
                   {!quick && (
                     <>
                       <Choice
+                        searchable
+                        searchPlaceholder="Buscar receta por nombre o código…"
                         label="Receta"
                         value={form.recipeId}
                         placeholder="Selecciona una receta"

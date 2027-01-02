@@ -464,6 +464,8 @@ export function ProductionReports({
           />
 
           <Choice
+            searchable
+            searchPlaceholder="Buscar por nombre o SKU…"
             label="Producto obtenido"
             value={filters.outputInventoryItemId}
             className={choiceClass}

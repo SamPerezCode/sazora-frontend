@@ -343,6 +343,8 @@ function InventoryProductionActivity({
           />
 
           <Choice
+            searchable
+            searchPlaceholder="Buscar por nombre o SKU…"
             label="Artículo"
             value={itemId}
             onValueChange={change(setItemId)}
