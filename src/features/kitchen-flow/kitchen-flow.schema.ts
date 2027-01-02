@@ -8,22 +8,16 @@ export const kitchenWorkflowModeSchema = z.enum([
   "PRINT_AND_SCREEN",
 ]);
 
-export type KitchenWorkflowMode = z.infer<
-  typeof kitchenWorkflowModeSchema
->;
+export type KitchenWorkflowMode = z.infer<typeof kitchenWorkflowModeSchema>;
 
 export const WORKFLOW_LABELS: Record<KitchenWorkflowMode, string> = {
   PRINT_ONLY: "Solo comandas impresas",
   PRINT_AND_SCREEN: "Comandas impresas + pantalla",
 };
 
-export const WORKFLOW_DESCRIPTIONS: Record<
-  KitchenWorkflowMode,
-  string
-> = {
+export const WORKFLOW_DESCRIPTIONS: Record<KitchenWorkflowMode, string> = {
   PRINT_ONLY: "La cocina trabaja con las comandas impresas.",
-  PRINT_AND_SCREEN:
-    "La cocina gestiona la preparación desde su pantalla.",
+  PRINT_AND_SCREEN: "La cocina gestiona la preparación desde su pantalla.",
 };
 
 export function resolveKitchenMode(
@@ -31,11 +25,9 @@ export function resolveKitchenMode(
     status: string;
     kitchenWorkflowMode: KitchenWorkflowMode | null;
   },
-  locationMode: KitchenWorkflowMode | null
+  locationMode: KitchenWorkflowMode | null,
 ): KitchenWorkflowMode | null {
-  return order.status === "OPEN"
-    ? locationMode
-    : order.kitchenWorkflowMode;
+  return order.status === "OPEN" ? locationMode : order.kitchenWorkflowMode;
 }
 
 export const kitchenSettingsSchema = z.object({
@@ -54,9 +46,7 @@ export const kitchenSettingsSchema = z.object({
   updatedAt: date.nullable(),
 });
 
-export type LocationKitchenSettings = z.infer<
-  typeof kitchenSettingsSchema
->;
+export type LocationKitchenSettings = z.infer<typeof kitchenSettingsSchema>;
 
 export const kitchenSettingsResponseSchema = z.object({
   status: z.literal("success"),
@@ -66,6 +56,14 @@ export const kitchenSettingsResponseSchema = z.object({
 });
 
 export const kitchenPrintSnapshotSchema = z.object({
+  customer: z
+    .object({
+      name: z.string().nullable(),
+      phone: z.string().nullable(),
+      email: z.string().nullable(),
+      address: z.string().nullable(),
+    })
+    .optional(),
   businessId: id,
   businessName: z.string(),
   kitchenTicketFooter: z.string().nullable(),
@@ -88,7 +86,7 @@ export const kitchenPrintSnapshotSchema = z.object({
       quantity: z.number().int().positive(),
       notes: z.string().nullable(),
       preparationStatus: z.string(),
-    })
+    }),
   ),
 });
 
@@ -159,8 +157,7 @@ export function kitchenErrorMessage(cause: unknown): string {
       "Esta orden debe completar su proceso desde la pantalla de cocina.",
     KITCHEN_SCREEN_WORKFLOW_DISABLED:
       "Esta orden trabaja únicamente con comandas impresas.",
-    ORDER_NOT_CONFIRMED:
-      "El estado de la orden cambió. Actualiza la cuenta.",
+    ORDER_NOT_CONFIRMED: "El estado de la orden cambió. Actualiza la cuenta.",
   };
 
   if (

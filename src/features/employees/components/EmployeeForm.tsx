@@ -12,6 +12,7 @@ import {
   assignableRoles,
   employeeCreateSchema,
   employeeIdentitySchema,
+  employeeUpdateSchema,
   employeeRolesSchema,
 } from "../schemas/employee.schema";
 import type {
@@ -37,8 +38,7 @@ export function EmployeeForm({
   submitLabel,
   onDirtyChange,
 }: Props) {
-  const employee =
-    editor.kind === "create" ? undefined : editor.employee;
+  const employee = editor.kind === "create" ? undefined : editor.employee;
 
   const [draft, setDraft] = useState({
     fullName: employee?.fullName ?? "",
@@ -66,7 +66,9 @@ export function EmployeeForm({
         ? [...roles].sort().join("|") !==
           [...editor.employee.roles].sort().join("|")
         : draft.fullName !== editor.employee.fullName ||
-          draft.email !== editor.employee.email;
+          draft.email !== editor.employee.email ||
+          draft.password.length > 0 ||
+          draft.passwordConfirmation.length > 0;
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -107,9 +109,7 @@ export function EmployeeForm({
 
         const unchanged =
           values.roles.length === editor.employee.roles.length &&
-          values.roles.every((role) =>
-            editor.employee.roles.includes(role)
-          );
+          values.roles.every((role) => editor.employee.roles.includes(role));
 
         if (unchanged) {
           onCancel();
@@ -123,7 +123,12 @@ export function EmployeeForm({
         };
       } else {
         const values = employeeIdentitySchema.parse(draft);
-        const input: { fullName?: string; email?: string } = {};
+        const input: {
+          fullName?: string;
+          email?: string;
+          password?: string;
+          passwordConfirmation?: string;
+        } = {};
 
         if (values.fullName !== editor.employee.fullName) {
           input.fullName = values.fullName;
@@ -131,6 +136,11 @@ export function EmployeeForm({
 
         if (values.email !== editor.employee.email) {
           input.email = values.email;
+        }
+
+        if (draft.password || draft.passwordConfirmation) {
+          input.password = draft.password;
+          input.passwordConfirmation = draft.passwordConfirmation;
         }
 
         if (!Object.keys(input).length) {
@@ -141,7 +151,7 @@ export function EmployeeForm({
         action = {
           kind: "edit",
           membershipId: editor.employee.membershipId,
-          input,
+          input: employeeUpdateSchema.parse(input),
         };
       }
 
@@ -181,10 +191,7 @@ export function EmployeeForm({
         }
 
         setMessage(
-          employeeErrorMessage(
-            error,
-            "No pudimos guardar el empleado."
-          )
+          employeeErrorMessage(error, "No pudimos guardar el empleado."),
         );
       }
 
@@ -192,9 +199,7 @@ export function EmployeeForm({
 
       requestAnimationFrame(() => {
         if (form.isConnected) {
-          form
-            .querySelector<HTMLElement>('[aria-invalid="true"]')
-            ?.focus();
+          form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
         }
       });
     } finally {
@@ -221,7 +226,7 @@ export function EmployeeForm({
                 ? "Los roles definen qué puede hacer " +
                   editor.employee.fullName +
                   "."
-                : "Solo se modifican el nombre y el correo."}
+                : "Modifica el nombre, el correo y, si lo necesitas, la contraseña."}
             </p>
           )}
 
@@ -237,9 +242,7 @@ export function EmployeeForm({
                 autoComplete="name"
                 value={draft.fullName}
                 error={errors.fullName}
-                onChange={(event) =>
-                  change("fullName", event.target.value)
-                }
+                onChange={(event) => change("fullName", event.target.value)}
               />
 
               <TextField
@@ -252,34 +255,38 @@ export function EmployeeForm({
                 autoComplete="email"
                 value={draft.email}
                 error={errors.email}
-                onChange={(event) =>
-                  change("email", event.target.value)
-                }
+                onChange={(event) => change("email", event.target.value)}
               />
             </>
           )}
 
-          {editor.kind === "create" && (
+          {editor.kind !== "roles" && (
             <>
               <PasswordField
                 name="password"
-                label="Contraseña inicial"
+                label={
+                  editor.kind === "create"
+                    ? "Contraseña inicial"
+                    : "Nueva contraseña (opcional)"
+                }
                 placeholder="Mínimo 12 caracteres"
-                required
+                required={editor.kind === "create"}
                 autoComplete="new-password"
                 disabled={busy}
                 value={draft.password}
                 error={errors.password}
-                onChange={(event) =>
-                  change("password", event.target.value)
-                }
+                onChange={(event) => change("password", event.target.value)}
               />
 
               <PasswordField
                 name="passwordConfirmation"
-                label="Confirmar contraseña"
+                label={
+                  editor.kind === "create"
+                    ? "Confirmar contraseña"
+                    : "Confirmar nueva contraseña"
+                }
                 placeholder="Repite la contraseña"
-                required
+                required={editor.kind === "create"}
                 autoComplete="new-password"
                 disabled={busy}
                 value={draft.passwordConfirmation}
@@ -290,9 +297,16 @@ export function EmployeeForm({
               />
 
               <p className="text-xs text-muted">
-                Usa al menos 12 caracteres. Los caracteres especiales
-                pueden ocupar más de un byte; el máximo es 72 bytes.
+                Usa al menos 12 caracteres. Los caracteres especiales pueden
+                ocupar más de un byte; el máximo es 72 bytes.
               </p>
+              {editor.kind === "edit" && (
+                <p className="text-xs text-muted">
+                  Deja ambos campos vacíos para conservar la contraseña actual.
+                  Al cambiarla se cerrarán las sesiones de esa cuenta y deberá
+                  iniciar sesión con la nueva contraseña.
+                </p>
+              )}
             </>
           )}
 
@@ -339,8 +353,7 @@ export function EmployeeForm({
                               />
                               {presentation.label}
                             </span>
-                            {(role === "PRODUCTION" ||
-                              role === "KITCHEN") && (
+                            {(role === "PRODUCTION" || role === "KITCHEN") && (
                               <span className="mt-1 block text-xs font-normal text-muted">
                                 {presentation.description}
                               </span>
@@ -359,9 +372,7 @@ export function EmployeeForm({
                           setRoles((previous) =>
                             checked
                               ? [...previous, role]
-                              : previous.filter(
-                                  (value) => value !== role
-                                )
+                              : previous.filter((value) => value !== role),
                           );
 
                           setErrors((previous) => ({
@@ -378,21 +389,20 @@ export function EmployeeForm({
               </div>
 
               <p className="text-xs text-muted">
-                Cocina atiende comandas y pedidos. Producción trabaja
-                con procesos de planta y productos destinados a
-                inventario o despacho.
+                Cocina atiende comandas y pedidos. Producción trabaja con
+                procesos de planta y productos destinados a inventario o
+                despacho.
               </p>
 
-              {editor.kind === "roles" &&
-                roles.includes("PRODUCTION") && (
-                  <p
-                    role="status"
-                    className="rounded-xl border border-outline bg-secondary/30 p-3 text-sm text-heading"
-                  >
-                    Después de guardar, verifica que el empleado tenga
-                    acceso a una planta de producción.
-                  </p>
-                )}
+              {editor.kind === "roles" && roles.includes("PRODUCTION") && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-outline bg-secondary/30 p-3 text-sm text-heading"
+                >
+                  Después de guardar, verifica que el empleado tenga acceso a
+                  una planta de producción.
+                </p>
+              )}
 
               {errors.roles && (
                 <p id={rolesErrorId} className="text-xs text-danger">

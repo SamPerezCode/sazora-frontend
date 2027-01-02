@@ -12,7 +12,7 @@ export const employeeLocationSummarySchema = z.object({
       name: z.string(),
       locationType: z.enum(["POINT_OF_SALE", "PRODUCTION_WAREHOUSE"]),
       isDefault: z.boolean(),
-    })
+    }),
   ),
 });
 
@@ -40,7 +40,7 @@ export const employeeListResponseSchema = z.object({
     employees: z.array(
       employeeSchema.extend({
         locationAccess: employeeLocationSummarySchema,
-      })
+      }),
     ),
   }),
 });
@@ -74,7 +74,7 @@ export const employeeRolesSchema = z
     z
       .array(assignableRoleSchema)
       .min(1, "Selecciona al menos un rol.")
-      .max(assignableRoles.length, "Puedes asignar hasta ocho roles.")
+      .max(assignableRoles.length, "Puedes asignar hasta ocho roles."),
   );
 
 export const employeeCreateSchema = employeeIdentitySchema
@@ -84,7 +84,7 @@ export const employeeCreateSchema = employeeIdentitySchema
       .min(12, "Usa al menos 12 caracteres.")
       .refine(
         (value) => new TextEncoder().encode(value).length <= 72,
-        "La contraseña no puede superar 72 bytes."
+        "La contraseña no puede superar 72 bytes.",
       ),
     passwordConfirmation: z.string(),
     roles: employeeRolesSchema,
@@ -96,17 +96,40 @@ export const employeeCreateSchema = employeeIdentitySchema
 
 export const employeeUpdateSchema = employeeIdentitySchema
   .partial()
+  .extend({
+    password: employeeCreateSchema.shape.password.optional(),
+    passwordConfirmation: z.string().optional(),
+  })
   .refine(
     (value) => Object.keys(value).length > 0,
-    "No hay cambios para guardar."
-  );
+    "No hay cambios para guardar.",
+  )
+  .superRefine((value, context) => {
+    if (
+      value.password !== undefined &&
+      value.password !== value.passwordConfirmation
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["passwordConfirmation"],
+        message: "Las contraseñas no coinciden.",
+      });
+    if (
+      value.password === undefined &&
+      value.passwordConfirmation !== undefined
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: "Escribe la nueva contraseña.",
+      });
+  });
 
 export type Employee = z.infer<typeof employeeSchema>;
 export type AssignableRole = z.infer<typeof assignableRoleSchema>;
 
 export type EmployeeEditor =
-  | { kind: "create" }
-  | { kind: "edit" | "roles"; employee: Employee };
+  { kind: "create" } | { kind: "edit" | "roles"; employee: Employee };
 
 export type EmployeeAction =
   | {
@@ -131,13 +154,12 @@ export type EmployeeAction =
 
 export function employeePermissions(
   employee: Employee,
-  ownMembershipId: string
+  ownMembershipId: string,
 ) {
   const self = employee.membershipId === ownMembershipId;
-  const admin = employee.roles.includes("ADMIN");
 
   return {
-    edit: !admin,
+    edit: true,
     roles: !self,
     status: !self,
   };
